@@ -159,6 +159,7 @@ impl AssetSource for Assets {
    "chevron-down-hi"=>include_bytes!("../assets/hugeicons/chevron-down-hi.svg"),
    "check-hi"=>include_bytes!("../assets/hugeicons/check-hi.svg"),
    "monocode.png"=>include_bytes!("../assets/monocode.png"),
+   "monocode-dark.png"=>include_bytes!("../assets/monocode-dark.png"),
    "codex.svg"=>include_bytes!("../assets/codex.svg"),
    "codex-glyph.svg"=>include_bytes!("../assets/codex-glyph.svg"),
    "prompt.svg"=>include_bytes!("../assets/prompt.svg"),
