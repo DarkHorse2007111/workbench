@@ -115,7 +115,15 @@ pub(crate) fn glyph(name: &'static str, side: f32) -> gpui::Div {
         return gpui::div()
             .size(gpui::px(side))
             .flex_shrink_0()
-            .child(gpui::img("monocode.png").size(gpui::px(side)));
+            // The logo is a white glyph; light themes need the dark copy to see it.
+            .child(
+                gpui::img(if crate::theme::is_light() {
+                    "monocode-dark.png"
+                } else {
+                    "monocode.png"
+                })
+                .size(gpui::px(side)),
+            );
     }
     gpui::div()
         .size(gpui::px(side))
