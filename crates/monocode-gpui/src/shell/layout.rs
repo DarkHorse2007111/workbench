@@ -574,18 +574,18 @@ impl Shell {
         let mut tabs = vec![
             (
                 "right-panel-explorer",
-                "Explorer",
+                "文件浏览器",
                 "file-script",
                 RightTab::Files,
             ),
-            ("right-panel-history", "History", "clock", RightTab::Graph),
+            ("right-panel-history", "历史记录", "clock", RightTab::Graph),
         ];
         if self.terminal_in_panel(cx) {
             tabs.insert(
                 1,
                 (
                     "right-panel-terminal",
-                    "Terminal",
+                    "终端",
                     "terminal",
                     RightTab::Terminal,
                 ),
@@ -602,7 +602,7 @@ impl Shell {
                         div()
                             .id("right-panel-corner-tabs")
                             .role(Role::TabList)
-                            .aria_label("Project")
+                            .aria_label("项目")
                             .flex_shrink_0()
                             .flex()
                             .items_center()

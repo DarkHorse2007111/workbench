@@ -5,7 +5,7 @@ use super::*;
 use crate::popover::{Menu, MenuAction, MenuEvent, MenuItem, Popover, menu_popover};
 
 const CATEGORIES: [(&str, &str, &str); 6] = [
-    ("time", "Scheduled", "clock"),
+    ("time", "定时", "clock"),
     ("github", "GitHub", "inbox-github"),
     ("linear", "Linear", "inbox-linear"),
     ("jira", "Jira", "inbox-jira"),
@@ -77,12 +77,12 @@ impl TriggerMenu {
                         .collect(),
                 )
             } else {
-                action.disabled(true).value("Not connected")
+                action.disabled(true).value("未连接")
             };
             items.push(action.into());
         }
         if items.len() == 1 {
-            items.push(MenuItem::Note("No matching triggers".into()));
+            items.push(MenuItem::Note("没有匹配的触发条件".into()));
         }
         items
     }
@@ -92,13 +92,13 @@ impl TriggerMenu {
         cx: &mut Context<Self>,
     ) -> Self {
         let input =
-            cx.new(|cx| Input::field("Search triggers", "Search triggers", content(0.35), cx));
+            cx.new(|cx| Input::field("搜索触发条件", "搜索触发条件", content(0.35), cx));
         let search = cx.new(|_| SearchHeader {
             input: input.clone(),
         });
         let items = Self::items(&search, &connected, cx);
         let menu = cx.new(|cx| {
-            Menu::new("Choose automation trigger", items, window, cx)
+            Menu::new("选择自动化的触发条件", items, window, cx)
                 .width(250.)
                 .row_metrics(36., 14.)
                 .search_navigation()

@@ -58,7 +58,7 @@ pub(in crate::settings) struct MobileState {
     removing: Option<String>,
     copied: bool,
     copied_reset: Option<Task<()>>,
-    /// "Connect away from home" is open.
+    /// "从外部网络连接" is open.
     away: bool,
     remote: Option<Entity<Input>>,
     qr: Option<(String, Arc<Qr>)>,
@@ -90,9 +90,9 @@ pub(super) fn qr(text: &str) -> Option<Qr> {
 /// PairPhoneDialog.tsx's status line.
 pub(super) fn countdown(left: u64) -> String {
     if left == 0 {
-        "Code expired".into()
+        "配对码已过期".into()
     } else {
-        format!("Expires in {}:{:02}", left / 60, left % 60)
+        format!("{}:{:02} 后过期", left / 60, left % 60)
     }
 }
 
@@ -204,7 +204,7 @@ impl SettingsView {
             })
             .flatten();
         if let Some(device) = paired {
-            self.mobile.notice = Some(format!("{} is paired.", device.name));
+            self.mobile.notice = Some(format!("{} 已配对。", device.name));
             self.mobile.known = None;
             cx.emit(SettingsEvent::MobileCancelInvite);
         }
@@ -273,8 +273,8 @@ impl SettingsView {
         let initial = status.remote_address.clone();
         let field = cx.new(|cx| {
             let mut input = Input::field(
-                "Remote address",
-                "Public hostname or VPN IP, optionally :port",
+                "远程地址",
+                "公网主机名或 VPN IP，可附加 :端口",
                 content(0.35),
                 cx,
             );
@@ -332,7 +332,7 @@ impl SettingsView {
                     .border_color(content(0.1))
                     .bg(content(0.03))
                     .child(note(
-                        "Mobile access isn’t available on this desktop right now.",
+                        "此桌面目前无法提供移动端访问。",
                     ))
                     .into_any_element(),
             );
@@ -405,7 +405,7 @@ impl SettingsView {
                                 div()
                                     .text_size(px(13.))
                                     .font_weight(FontWeight::SEMIBOLD)
-                                    .child("Your phones"),
+                                    .child("你的手机"),
                             )
                             .child(
                                 div()
@@ -418,14 +418,14 @@ impl SettingsView {
                                     .text_size(px(10.))
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(content(0.6))
-                                    .child("Invite-only beta"),
+                                    .child("邀请制测试版"),
                             ),
                     )
                     .child(paragraph(
-                        "Check on projects and conversations from the MonoCode mobile app. Your phone connects straight to this desktop.",
+                        "通过 MonoCode 手机应用查看项目和对话。手机会直接连接此桌面。",
                     ))
                     .child(
-                        paragraph("The iPhone app is in beta on TestFlight.")
+                        paragraph("iPhone 应用正在 TestFlight 上测试。")
                             .flex()
                             .flex_wrap()
                             .gap_x_1()
@@ -434,20 +434,20 @@ impl SettingsView {
                                     .id("mobile-testflight")
                                     .debug_selector(|| "mobile-testflight".into())
                                     .role(Role::Link)
-                                    .aria_label("Get the iPhone app on TestFlight")
+                                    .aria_label("从 TestFlight 获取 iPhone 应用")
                                     .text_color(content(0.7))
                                     .underline()
                                     .cursor_pointer()
                                     .hover(|s| s.text_color(content(1.)))
-                                    .child("Get the iPhone app")
+                                    .child("获取 iPhone 应用")
                                     .on_click(|_, _, cx| cx.open_url(TESTFLIGHT_URL)),
                             ),
                     ),
             )
             .child(
-                secondary_button("pair-phone", "Pair phone", false, !can_pair)
+                secondary_button("pair-phone", "配对手机", false, !can_pair)
                     .child(icon("plus", 16.))
-                    .child("Pair phone")
+                    .child("配对手机")
                     .when(can_pair, |d| {
                         d.on_click(cx.listener(|this, _, _, cx| this.pair_phone(cx)))
                     }),
@@ -459,9 +459,9 @@ impl SettingsView {
     fn mobile_access(&self, status: &Status, cx: &mut Context<Self>) -> AnyElement {
         let stuck = status.enabled && !status.listening;
         let description: SharedString = if status.listening {
-            "Your phones can reach this desktop.".into()
+            "你的手机可以连接此桌面。".into()
         } else {
-            "Your phones can’t connect because this desktop isn’t accepting connections right now."
+            "此桌面目前未接受连接，因此手机无法连接。"
                 .into()
         };
         let (open_router, remote) = (status.open_router, status.remote_address.clone());
@@ -469,8 +469,8 @@ impl SettingsView {
         if stuck {
             let remote = remote.clone();
             controls.push(
-                secondary_button("mobile-reconnect", "Reconnect", false, false)
-                    .child("Reconnect")
+                secondary_button("mobile-reconnect", "重新连接", false, false)
+                    .child("重新连接")
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.configure_mobile(true, open_router, remote.clone(), cx)
                     }))
@@ -479,7 +479,7 @@ impl SettingsView {
         }
         controls.push(self.toggle(
             "mobile-enabled",
-            "Accept connections",
+            "接受连接",
             status.enabled,
             false,
             cx,
@@ -501,7 +501,7 @@ impl SettingsView {
             .child(self.row(
                 None,
                 true,
-                "Accept connections",
+                "接受连接",
                 Some(description),
                 controls,
             ))
@@ -520,7 +520,7 @@ impl SettingsView {
                 .text_center()
                 .text_size(px(13.))
                 .text_color(content(0.45))
-                .child("Pair your iPhone or Android phone to get started.")
+                .child("配对 iPhone 或 Android 手机以开始使用。")
                 .into_any_element();
         }
         let last = status.devices.len() == 1;
@@ -563,13 +563,13 @@ impl SettingsView {
                                             .mt_1()
                                             .text_size(px(12.))
                                             .text_color(content(0.5))
-                                            .child("Paired"),
+                                            .child("已配对"),
                                     ),
                             )
                             .child(
                                 icon_action(
                                     SharedString::from(format!("mobile-remove-{id}")),
-                                    format!("Remove {name}"),
+                                    format!("移除 {name}"),
                                     "trash",
                                     32.,
                                     16.,
@@ -591,7 +591,7 @@ impl SettingsView {
                             div()
                                 .id(SharedString::from(format!("mobile-confirm-{id}")))
                                 .role(Role::Group)
-                                .aria_label(format!("Confirm removing {name}"))
+                                .aria_label(format!("确认移除 {name}"))
                                 .flex()
                                 .flex_col()
                                 .gap_3()
@@ -608,10 +608,10 @@ impl SettingsView {
                                         .text_size(px(13.))
                                         .font_weight(FontWeight::MEDIUM)
                                         .text_color(content(1.))
-                                        .child(format!("Remove {name}?")),
+                                        .child(format!("移除 {name}？")),
                                 )
                                 .child(
-                                    "It disconnects right away and can’t reach this desktop again until you pair it with a new code.",
+                                    "将立即断开连接，使用新配对码重新配对后才能再次连接此桌面。",
                                 )
                                 .child(
                                     div()
@@ -620,11 +620,11 @@ impl SettingsView {
                                         .child(
                                             secondary_button(
                                                 "mobile-confirm-remove",
-                                                "Remove phone",
+                                                "移除手机",
                                                 true,
                                                 false,
                                             )
-                                            .child("Remove phone")
+                                            .child("移除手机")
                                             .on_click(cx.listener(move |this, _, _, cx| {
                                                 cx.emit(SettingsEvent::MobileRevoke(id.clone()));
                                                 if last && !showing {
@@ -636,19 +636,19 @@ impl SettingsView {
                                                 }
                                                 this.mobile.removing = None;
                                                 this.mobile.notice =
-                                                    Some(format!("{name} was removed."));
+                                                    Some(format!("已移除 {name}。"));
                                                 cx.notify();
                                             })),
                                         )
                                         .child(
                                             secondary_button(
                                                 "mobile-cancel-remove",
-                                                "Cancel",
+                                                "取消",
                                                 false,
                                                 false,
                                             )
                                             .border_0()
-                                            .child("Cancel")
+                                            .child("取消")
                                             .on_click(cx.listener(|this, _, _, cx| {
                                                 this.mobile.removing = None;
                                                 cx.notify();
@@ -661,7 +661,7 @@ impl SettingsView {
             .into_any_element()
     }
 
-    /// MobileSettings.tsx's "Connect away from home" details.
+    /// MobileSettings.tsx's "从外部网络连接" details.
     fn mobile_away(&mut self, status: &Status, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let open = self.mobile.away;
         let mut page = vec![
@@ -670,16 +670,16 @@ impl SettingsView {
                 .relative()
                 .child(self.reveal_probe("mobile-remote"))
                 .role(Role::Button)
-                .aria_label("Connect away from home")
+                .aria_label("从外部网络连接")
                 .aria_expanded(open)
                 .mt_8()
                 .text_size(px(12.))
                 .text_color(content(0.45))
                 .cursor_pointer()
                 .child(if open {
-                    "▾ Connect away from home"
+                    "▾ 从外部网络连接"
                 } else {
-                    "▸ Connect away from home"
+                    "▸ 从外部网络连接"
                 })
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.mobile.away = !this.mobile.away;
@@ -713,7 +713,7 @@ impl SettingsView {
                 .flex_col()
                 .gap_3()
                 .child(paragraph(
-                    "On the same Wi-Fi, phones connect without any setup. To reach this desktop from anywhere else, it needs a public address. Keep the desktop awake.".into(),
+                    "在同一 Wi-Fi 下，手机无需配置即可连接。从其他网络连接需要公网地址。请保持桌面唤醒。".into(),
                 ))
                 .child(
                     div()
@@ -724,7 +724,7 @@ impl SettingsView {
                         .text_color(content(0.7))
                         .child(self.toggle(
                             "mobile-open-router",
-                            "Open the router port automatically",
+                            "自动开放路由器端口",
                             status.open_router,
                             false,
                             cx,
@@ -732,7 +732,7 @@ impl SettingsView {
                                 this.configure_mobile(enabled, on, remote.clone(), cx)
                             },
                         ))
-                        .child("Open the router port automatically"),
+                        .child("自动开放路由器端口"),
                 )
                 .when(!status.router_status.is_empty(), |d| {
                     d.child(paragraph(status.router_status.clone().into()))
@@ -744,7 +744,7 @@ impl SettingsView {
                         .gap(px(6.))
                         .text_size(px(12.))
                         .text_color(content(0.65))
-                        .child("Remote address")
+                        .child("远程地址")
                         .child(
                             div()
                                 .flex()
@@ -766,11 +766,11 @@ impl SettingsView {
                                 .child(
                                     secondary_button(
                                         "mobile-save-remote",
-                                        "Save",
+                                        "保存",
                                         false,
                                         !unsaved,
                                     )
-                                    .child("Save")
+                                    .child("保存")
                                     .when(unsaved, |d| {
                                         d.on_click(cx.listener(|this, _, _, cx| {
                                             this.save_remote_address(cx)
@@ -780,7 +780,7 @@ impl SettingsView {
                         ),
                 )
                 .child(paragraph(
-                    "Automatic mapping needs a public IP. Otherwise, forward UDP port 38416 to this desktop or use a VPN address. Set the address before making a pairing code.".into(),
+                    "自动映射需要公网 IP。否则，请将 UDP 38416 端口转发到此桌面，或使用 VPN 地址。请先设置地址，再生成配对码。".into(),
                 ))
                 .child(
                     div()
@@ -790,14 +790,14 @@ impl SettingsView {
                         .text_size(px(12.))
                         .line_height(px(19.5))
                         .text_color(content(0.45))
-                        .child(format!("This desktop: {}", status.name))
+                        .child(format!("此桌面：{}", status.name))
                         .when_some(status.fingerprint.as_deref(), |d, fingerprint| {
-                            d.child(format!("Fingerprint: {}", short_fingerprint(fingerprint)))
+                            d.child(format!("指纹：{}", short_fingerprint(fingerprint)))
                         })
                         .child(if addresses.is_empty() {
-                            "Not reachable on any network yet.".to_owned()
+                            "目前无法通过任何网络连接。".to_owned()
                         } else {
-                            format!("Reachable at {addresses}")
+                            format!("可通过 {addresses} 连接")
                         }),
                 )
                 .into_any_element(),
@@ -829,16 +829,16 @@ impl SettingsView {
         let max_height = (viewport.height.as_f32() - 32.).max(0.);
         // Keep the QR square on narrow windows, without growing past size-96.
         let qr_side = QR_SIDE.min((width - 50.).max(0.));
-        let lead = "Open MonoCode on your phone, tap ";
-        let action = "Connect to desktop";
-        let instructions = format!("{lead}{action}, and scan the code.");
+        let lead = "在手机上打开 MonoCode，点按";
+        let action = "连接桌面";
+        let instructions = format!("{lead}{action}，然后扫描配对码。");
         let bold = lead.len()..lead.len() + action.len();
         let url = invite.url.clone();
         let code = div()
             .id("mobile-pair-code")
             .debug_selector(|| "mobile-pair-code".into())
             .role(Role::Image)
-            .aria_label("Scan this one-use pairing code in the MonoCode mobile app")
+            .aria_label("在 MonoCode 手机应用中扫描此一次性配对码")
             .relative()
             .size(px(qr_side))
             .flex_shrink_0()
@@ -867,7 +867,7 @@ impl SettingsView {
                                 .id("mobile-new-code-expired")
                                 .debug_selector(|| "mobile-new-code-expired".into())
                                 .role(Role::Button)
-                                .aria_label("New code")
+                                .aria_label("新建配对码")
                                 .rounded_lg()
                                 .bg(rgb(0x000000))
                                 .px_3()
@@ -875,7 +875,7 @@ impl SettingsView {
                                 .text_size(px(13.))
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(rgb(0xffffff))
-                                .child("New code")
+                                .child("新建配对码")
                                 .map(|d| {
                                     if busy {
                                         d.opacity(0.4)
@@ -910,9 +910,9 @@ impl SettingsView {
                 pairing_icon_action(
                     "mobile-copy-link",
                     if self.mobile.copied {
-                        "Copied pairing link"
+                        "已拷贝配对链接"
                     } else {
-                        "Copy pairing link"
+                        "拷贝配对链接"
                     },
                     if self.mobile.copied {
                         "check"
@@ -929,7 +929,7 @@ impl SettingsView {
             .child(
                 pairing_icon_action(
                     "mobile-new-code",
-                    "Make a new code",
+                    "生成新配对码",
                     "refresh-cw",
                     false,
                     busy,
@@ -950,7 +950,7 @@ impl SettingsView {
                     .line_height(px(33.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(content(1.))
-                    .child("Connect a phone to this desktop"),
+                    .child("将手机连接到此桌面"),
             )
             .child(
                 div()
@@ -986,7 +986,7 @@ impl SettingsView {
                     .text_size(px(12.))
                     .line_height(px(19.5))
                     .text_color(content(0.45))
-                    .child("Can’t scan? Copy the link and open it on your phone. Each code works once."),
+                    .child("无法扫描？拷贝链接并在手机上打开。每个配对码只能使用一次。"),
             );
         Some(
             div()
@@ -1011,7 +1011,7 @@ impl SettingsView {
                         .id("mobile-pair-dialog")
                         .debug_selector(|| "mobile-pair-dialog".into())
                         .role(Role::Dialog)
-                        .aria_label("Pair a phone")
+                        .aria_label("配对手机")
                         .relative()
                         .w(px(width))
                         .max_h(px(max_height))

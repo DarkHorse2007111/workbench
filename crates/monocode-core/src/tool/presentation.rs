@@ -72,10 +72,10 @@ pub(super) fn present(call: &ToolCall, fallback_cwd: Option<&str>) -> ToolPresen
     if call.is_compaction() {
         return ToolPresentation {
             action: match call.state {
-                ToolState::Running => "Compacting context…",
-                ToolState::Completed => "Context compacted",
-                ToolState::Failed => "Context compaction failed",
-                ToolState::Cancelled => "Context compaction cancelled",
+                ToolState::Running => "正在压缩上下文…",
+                ToolState::Completed => "上下文已压缩",
+                ToolState::Failed => "上下文压缩失败",
+                ToolState::Cancelled => "上下文压缩已取消",
             }
             .into(),
             target: String::new(),
@@ -107,17 +107,17 @@ pub(super) fn present(call: &ToolCall, fallback_cwd: Option<&str>) -> ToolPresen
     if let Some(step) = visual_tool(&call.name) {
         let running = call.state == ToolState::Running;
         let input = serde_json::from_str::<Value>(&call.input).unwrap_or(Value::Null);
-        let title = string(&input, &["title"]).unwrap_or_else(|| "a chart".into());
+        let title = string(&input, &["title"]).unwrap_or_else(|| "图表".into());
         let (action, target) = match step {
             VisualStep::Docs => (
-                if running { "Planning" } else { "Planned" },
-                "a chart".into(),
+                if running { "正在规划" } else { "已规划" },
+                "图表".into(),
             ),
             VisualStep::Check => (
-                if running { "Checking" } else { "Checked" },
-                "a chart".into(),
+                if running { "正在检查" } else { "已检查" },
+                "图表".into(),
             ),
-            VisualStep::Show => (if running { "Drawing" } else { "Drew" }, title),
+            VisualStep::Show => (if running { "正在绘制" } else { "已绘制" }, title),
         };
         return ToolPresentation {
             action: action.into(),
@@ -391,29 +391,29 @@ pub fn app_cli_action(command: &str) -> Option<&str> {
 /// once done, and what to.
 pub fn app_activity(action: &str, running: bool) -> (&'static str, &'static str) {
     let (doing, done, target) = match action {
-        "memory.add" | "memory.replace" | "memory.remove" => ("Remembering", "Remembered", "that"),
-        "memory.read" | "memory.search" => ("Checking", "Checked", "memory"),
-        "sessions.start" => ("Starting", "Started", "a session"),
-        "sessions.send" | "sessions.draft" => ("Messaging", "Messaged", "a session"),
-        "sessions.list" | "sessions.read" => ("Checking", "Checked", "sessions"),
+        "memory.add" | "memory.replace" | "memory.remove" => ("正在记住", "已记住", "这条信息"),
+        "memory.read" | "memory.search" => ("正在检查", "已检查", "记忆"),
+        "sessions.start" => ("正在启动", "已启动", "会话"),
+        "sessions.send" | "sessions.draft" => ("正在发消息给", "已发消息给", "会话"),
+        "sessions.list" | "sessions.read" => ("正在检查", "已检查", "会话列表"),
         "sessions.stop" | "sessions.archive" | "sessions.delete" => {
-            ("Updating", "Updated", "a session")
+            ("正在更新", "已更新", "会话")
         }
-        "artifacts.write" => ("Writing", "Wrote", "a document"),
-        "artifacts.list" | "artifacts.read" => ("Reading", "Read", "documents"),
-        "notes.write" => ("Writing", "Wrote", "a note"),
-        "notes.list" | "notes.read" => ("Reading", "Read", "notes"),
-        "habits.list" => ("Checking", "Checked", "habits"),
-        "habits.run" => ("Running", "Ran", "a habit"),
-        a if a.starts_with("habits.") => ("Updating", "Updated", "habits"),
-        "soul.update" => ("Updating", "Updated", "instructions"),
-        "soul.read" => ("Checking", "Checked", "instructions"),
-        "models.list" => ("Checking", "Checked", "models"),
-        "chat.card" => ("Preparing", "Prepared", "a card"),
+        "artifacts.write" => ("正在写入", "已写入", "文档"),
+        "artifacts.list" | "artifacts.read" => ("正在读取", "已读取", "文档"),
+        "notes.write" => ("正在写入", "已写入", "笔记"),
+        "notes.list" | "notes.read" => ("正在读取", "已读取", "笔记"),
+        "habits.list" => ("正在检查", "已检查", "习惯"),
+        "habits.run" => ("正在运行", "已运行", "习惯"),
+        a if a.starts_with("habits.") => ("正在更新", "已更新", "习惯"),
+        "soul.update" => ("正在更新", "已更新", "指令"),
+        "soul.read" => ("正在检查", "已检查", "指令"),
+        "models.list" => ("正在检查", "已检查", "模型列表"),
+        "chat.card" => ("正在准备", "已准备", "卡片"),
         a if a.starts_with("worktrees.") || a.starts_with("folders.") => {
-            ("Organizing", "Organized", "the project")
+            ("正在整理", "已整理", "项目")
         }
-        _ => ("Using", "Used", "the app"),
+        _ => ("正在使用", "已使用", "应用"),
     };
     (if running { doing } else { done }, target)
 }
@@ -863,7 +863,7 @@ mod tests {
         let shown = running.presentation();
         assert_eq!(
             (shown.action.as_str(), shown.target.as_str()),
-            ("Starting", "a session")
+            ("正在启动", "会话")
         );
         let mut done = call(
             "Bash",
@@ -873,7 +873,7 @@ mod tests {
         let shown = done.presentation();
         assert_eq!(
             (shown.action.as_str(), shown.target.as_str()),
-            ("Remembered", "that")
+            ("已记住", "这条信息")
         );
     }
 
@@ -1096,7 +1096,7 @@ mod visual_tests {
         let shown = call.presentation();
         assert_eq!(
             (shown.action.as_str(), shown.target.as_str()),
-            ("Drew", "Stars per week")
+            ("已绘制", "Stars per week")
         );
     }
 }

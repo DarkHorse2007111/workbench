@@ -40,10 +40,10 @@ impl SettingsView {
         }
         self.management_generation += 1;
         let (label, placeholder) = match target {
-            Target::Cli(_) => ("CLI path", "Auto-detected path"),
-            Target::Mcp => ("Name (optional with mcpServers)", "my-server"),
-            Target::Skill => ("Skill name", "skill-name"),
-            _ => ("New branch name", "feature/my-task"),
+            Target::Cli(_) => ("CLI 路径", "自动检测到的路径"),
+            Target::Mcp => ("名称（使用 mcpServers 时可不填）", "my-server"),
+            Target::Skill => ("技能名称", "skill-name"),
+            _ => ("新分支名称", "feature/my-task"),
         };
         let name = cx.new(|cx| {
             let mut input = Input::field(label, placeholder, content(0.35), cx);
@@ -68,7 +68,7 @@ impl SettingsView {
                 input.set_text(monocode_core::skills::slug_name(&self.skill_query), cx);
             });
         }
-        let body=cx.new(|cx|Input::multiline_field("JSON configuration", "{\"mcpServers\":{\"my-server\":{\"command\":\"npx\",\"args\":[\"-y\",\"example-mcp\"]}}}",cx));
+        let body=cx.new(|cx|Input::multiline_field("JSON 配置", "{\"mcpServers\":{\"my-server\":{\"command\":\"npx\",\"args\":[\"-y\",\"example-mcp\"]}}}",cx));
         let subscriptions = vec![
             cx.subscribe(&name, |_, _, _: &input::Changed, cx| cx.notify()),
             cx.subscribe(&body, |_, _, _: &input::Changed, cx| cx.notify()),
@@ -298,12 +298,12 @@ impl SettingsView {
                     ..Default::default()
                 }
                 .label();
-                rows.push(note(format!("Its soul goes back to the default and its name to {default}. Changes to its soul can't be recovered.")));
+                rows.push(note(format!("它的灵魂会恢复为默认状态，名字会改回 {default}。对灵魂做过的修改将无法找回。")));
                 rows.push(
                     div()
                         .text_size(px(12.))
                         .text_color(content(0.5))
-                        .child("Its conversation, projects, memory and habits will be kept.")
+                        .child("它的对话、项目、记忆和习惯都会保留。")
                         .into_any_element(),
                 );
             }
@@ -326,23 +326,23 @@ impl SettingsView {
                                 .text_size(px(10.))
                                 .text_color(content(0.5))
                                 .child(format!(
-                                    "Global path · {}",
+                                    "全局路径 · {}",
                                     if error.is_some() {
-                                        "Needs attention"
+                                        "需要处理"
                                     } else if pending {
-                                        "Restart required"
+                                        "需要重启"
                                     } else if overridden {
-                                        "Configured"
+                                        "已配置"
                                     } else {
-                                        "Auto-detected"
+                                        "自动检测"
                                     }
                                 )),
                         )
                         .into_any_element(),
                 );
                 if editing {
-                    rows.push(form_field("CLI path", name, 32.));
-                    rows.push(note("Enter the absolute path to the CLI executable. Changes apply after restarting MonoCode."));
+                    rows.push(form_field("CLI 路径", name, 32.));
+                    rows.push(note("请输入 CLI 可执行文件的绝对路径。更改在重启 MonoCode 后生效。"));
                 } else {
                     rows.push(
                         div()
@@ -359,9 +359,9 @@ impl SettingsView {
                                         .map(|i| i.path.display().to_string())
                                         .unwrap_or_else(|| {
                                             if busy {
-                                                "Checking the selected CLI…".into()
+                                                "正在检查所选的 CLI…".into()
                                             } else {
-                                                "CLI could not be resolved".into()
+                                                "找不到 CLI".into()
                                             }
                                         }),
                                 ),
@@ -369,9 +369,9 @@ impl SettingsView {
                             .child(div().mt_1().text_color(content(0.4)).child(
                                 inspection.map(|i| i.version).unwrap_or_else(|| {
                                     if busy {
-                                        "Checking version…".into()
+                                        "正在检查版本…".into()
                                     } else {
-                                        "Retry to check this CLI".into()
+                                        "点击“重试”以检查此 CLI".into()
                                     }
                                 }),
                             ))
@@ -388,17 +388,17 @@ impl SettingsView {
                 }) - 46.)
                     / 2.;
                 rows.push(note(
-                    "Paste a server configuration and choose where to add it.",
+                    "粘贴一段服务器配置，并选择要添加到哪里。",
                 ));
                 rows.push(
                     div()
                         .flex()
                         .gap_3()
                         .child(labeled_control(
-                            "Provider",
+                            "服务商",
                             self.select(
                                 "mcp-provider",
-                                "Provider",
+                                "服务商",
                                 &provider,
                                 [
                                     ("claude", "Claude Code"),
@@ -427,10 +427,10 @@ impl SettingsView {
                             ),
                         ))
                         .child(labeled_control(
-                            "Scope",
+                            "范围",
                             self.select(
                                 "mcp-scope",
-                                "Scope",
+                                "范围",
                                 &scope,
                                 scopes(&provider)
                                     .iter()
@@ -438,9 +438,9 @@ impl SettingsView {
                                         (
                                             s.to_string(),
                                             SharedString::from(match *s {
-                                                "local" => "Local",
-                                                "project" => "Project",
-                                                _ => "User",
+                                                "local" => "本地",
+                                                "project" => "项目",
+                                                _ => "用户",
                                             }),
                                             None,
                                         )
@@ -458,17 +458,17 @@ impl SettingsView {
                         ))
                         .into_any_element(),
                 );
-                rows.push(form_field("Name (optional with mcpServers)", name, 32.));
-                rows.push(form_field("JSON configuration", body, 140.));
-                rows.push(note("Paste one entry from an mcpServers block, or a single server object with a name above."));
+                rows.push(form_field("名称（使用 mcpServers 时可不填）", name, 32.));
+                rows.push(form_field("JSON 配置", body, 140.));
+                rows.push(note("粘贴 mcpServers 块中的一个条目，或粘贴单个服务器对象并在上方填写名称。"));
             }
             Target::Skill => {
-                rows.push(form_field("Skill name", name, 32.));
+                rows.push(form_field("技能名称", name, 32.));
                 rows.push(self.segmented(
                     "skill-scope",
-                    "Skill scope",
+                    "技能范围",
                     &scope,
-                    &[("project", "Project"), ("user", "Personal")],
+                    &[("project", "项目"), ("user", "个人")],
                     cx,
                     |this, v, cx| {
                         if let Some(e) = &mut this.management {
@@ -478,20 +478,20 @@ impl SettingsView {
                     },
                 ));
                 rows.push(note(
-                    "Creates a starter SKILL.md in .agents/skills. Edit it in your file editor.",
+                    "在 .agents/skills 中创建一个初始 SKILL.md。可在文件编辑器中编辑它。",
                 ));
             }
             Target::Worktree => {
-                rows.push(note(format!("An independent working copy of {}. Existing uncommitted changes stay in their current working copy.",self.selected_project)));
+                rows.push(note(format!("{} 的一份独立工作副本。现有的未提交更改会留在它们当前的工作副本中。",self.selected_project)));
                 rows.push(self.select(
                     "worktree-type",
-                    "Branch type",
+                    "分支类型",
                     if existing { "existing" } else { "new" },
                     vec![
-                        ("new".into(), "Create a new branch".into(), None),
+                        ("new".into(), "创建新分支".into(), None),
                         (
                             "existing".into(),
-                            "Use an existing local branch".into(),
+                            "使用已有的本地分支".into(),
                             None,
                         ),
                     ],
@@ -510,7 +510,7 @@ impl SettingsView {
                     rows.push(
                         self.select(
                             "worktree-branch",
-                            "Existing branch",
+                            "已有分支",
                             &selected,
                             self.discovery
                                 .worktrees
@@ -530,8 +530,8 @@ impl SettingsView {
                         ),
                     );
                 } else {
-                    rows.push(form_field("New branch name", name, 36.));
-                    let mut options = vec![("HEAD".into(), "Current commit".into(), None)];
+                    rows.push(form_field("新分支名称", name, 36.));
+                    let mut options = vec![("HEAD".into(), "当前提交".into(), None)];
                     options.extend(self.discovery.worktrees.branches.iter().map(|b| {
                         let label = b
                             .remote
@@ -542,7 +542,7 @@ impl SettingsView {
                     }));
                     rows.push(self.select(
                         "worktree-base",
-                        "Start from",
+                        "起点",
                         &base,
                         options,
                         None,
@@ -556,7 +556,7 @@ impl SettingsView {
                     ));
                 }
                 rows.push(note(format!(
-                    "Created in {}",
+                    "将创建在 {}",
                     self.discovery.worktrees.default_root.display()
                 )));
             }
@@ -570,7 +570,7 @@ impl SettingsView {
                     })
                     .count();
                 rows.push(note(
-                    "This permanently deletes the working copy and everything inside it.",
+                    "此操作会永久删除该工作副本及其中的所有内容。",
                 ));
                 let mut consequences = div()
                     .rounded_lg()
@@ -585,11 +585,11 @@ impl SettingsView {
                     .child(tree.tree.path.clone());
                 if count > 0 {
                     consequences = consequences.child(format!(
-                        "{count} sessions using this worktree are {}",
+                        "使用此工作树的 {count} 个会话将{}",
                         if deleting {
-                            "permanently deleted."
+                            "被永久删除。"
                         } else {
-                            "kept. Select a branch or worktree to continue them."
+                            "被保留。选择一个分支或工作树即可继续这些会话。"
                         }
                     ));
                 }
@@ -597,16 +597,16 @@ impl SettingsView {
                     consequences = consequences.child(
                         div()
                             .text_color(gpui::rgb(0xfbbf24))
-                            .child("All uncommitted and untracked changes here are discarded."),
+                            .child("这里所有未提交和未跟踪的更改都会被丢弃。"),
                     );
                 }
                 consequences = consequences.child(format!(
-                    "The {} branch and its commits are kept.",
-                    tree.tree.branch.as_deref().unwrap_or("worktree")
+                    "{} 分支及其提交会保留。",
+                    tree.tree.branch.as_deref().unwrap_or("工作树")
                 ));
                 if tree.unpushed > 0 {
                     consequences = consequences.child(format!(
-                        "{} unpublished commits stay on the branch.",
+                        "{} 个未发布的提交会保留在该分支上。",
                         tree.unpushed
                     ));
                 }
@@ -623,10 +623,10 @@ impl SettingsView {
                             .border_1()
                             .border_color(content(0.1))
                             .text_size(px(12.5))
-                            .child("Also delete associated sessions")
+                            .child("同时删除关联的会话")
                             .child(self.toggle(
                                 "delete-worktree-sessions",
-                                "Also delete associated sessions",
+                                "同时删除关联的会话",
                                 deleting,
                                 busy,
                                 cx,
@@ -659,8 +659,8 @@ impl SettingsView {
                 if self.management.as_ref().is_some_and(|e| e.error.is_some()) {
                     actions =
                         actions.child(
-                            secondary_button("retry-cli", "Retry CLI inspection", false, busy)
-                                .child("Retry")
+                            secondary_button("retry-cli", "重新检查 CLI", false, busy)
+                                .child("重试")
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.inspect_cli(kind, false, cx)
                                 })),
@@ -673,8 +673,8 @@ impl SettingsView {
                     .map(|i| i.path.clone());
                 actions = actions
                     .child(
-                        secondary_button("reveal-cli", "Open CLI location", false, path.is_none())
-                            .child("Open location")
+                        secondary_button("reveal-cli", "打开 CLI 所在位置", false, path.is_none())
+                            .child("打开所在位置")
                             .on_click(move |_, _, cx| {
                                 if let Some(path) = &path {
                                     cx.reveal_path(path);
@@ -682,8 +682,8 @@ impl SettingsView {
                             }),
                     )
                     .child(
-                        secondary_button("edit-cli", "Edit CLI path", false, busy)
-                            .child("Edit path")
+                        secondary_button("edit-cli", "编辑 CLI 路径", false, busy)
+                            .child("编辑路径")
                             .on_click(cx.listener(|this, _, window, cx| {
                                 if let Some(e) = &mut this.management {
                                     e.editing = true;
@@ -701,8 +701,8 @@ impl SettingsView {
                     .into_any_element();
             } else if self.prefs.binary_paths.contains_key(kind.id()) {
                 actions = actions.child(
-                    secondary_button("auto-cli", "Use auto-detected path", false, busy)
-                        .child("Use auto-detected path")
+                    secondary_button("auto-cli", "使用自动检测到的路径", false, busy)
+                        .child("使用自动检测到的路径")
                         .on_click(cx.listener(move |this, _, _, cx| {
                             if let Some(e) = &mut this.management {
                                 e.name.update(cx, |i, cx| i.set_text(String::new(), cx));
@@ -713,41 +713,41 @@ impl SettingsView {
             }
         }
         let label = match target {
-            Target::Cli(_) => "Save path",
+            Target::Cli(_) => "保存路径",
             Target::Mcp => {
                 if busy {
-                    "Adding…"
+                    "正在添加…"
                 } else {
-                    "Add server"
+                    "添加服务器"
                 }
             }
             Target::Skill => {
                 if busy {
-                    "Creating…"
+                    "正在创建…"
                 } else {
-                    "Create skill"
+                    "创建技能"
                 }
             }
-            Target::Worktree => "Create worktree",
+            Target::Worktree => "创建工作树",
             Target::ResetMono(_) => {
                 if busy {
-                    "Resetting…"
+                    "正在重置…"
                 } else {
-                    "Reset Mono"
+                    "重置 Mono"
                 }
             }
             Target::DeleteTree(_) => {
                 if deleting {
-                    "Delete worktree and sessions"
+                    "删除工作树和会话"
                 } else {
-                    "Delete worktree"
+                    "删除工作树"
                 }
             }
         };
         actions = actions
             .child(
                 crate::modal::disabled(
-                    crate::modal::ghost_button("cancel-management", "Cancel"),
+                    crate::modal::ghost_button("cancel-management", "取消"),
                     busy,
                 )
                 .on_click(cx.listener(|this, _, window, cx| this.close_management(window, cx))),
@@ -781,11 +781,11 @@ impl SettingsView {
             return None;
         }
         let title = match target {
-            Target::Cli(kind) => format!("{} CLI details", kind.label()),
-            Target::Mcp => "Add MCP server".into(),
-            Target::Worktree => "Create worktree".into(),
-            Target::DeleteTree(_) => "Delete worktree?".into(),
-            Target::ResetMono(ref mono) => format!("Reset {} to its defaults?", mono.name),
+            Target::Cli(kind) => format!("{} CLI 详情", kind.label()),
+            Target::Mcp => "添加 MCP 服务器".into(),
+            Target::Worktree => "创建工作树".into(),
+            Target::DeleteTree(_) => "删除工作树？".into(),
+            Target::ResetMono(ref mono) => format!("将 {} 重置为默认状态？", mono.name),
             _ => String::new(),
         };
         let form = self.management_form(cx);
@@ -852,7 +852,7 @@ impl SettingsView {
                             .child(
                                 secondary_button(
                                     "close-management",
-                                    "Close dialog",
+                                    "关闭对话框",
                                     false,
                                     self.management.as_ref().is_some_and(|e| e.busy),
                                 )
@@ -895,7 +895,7 @@ fn form_field(label: &str, input: Entity<Input>, height: f32) -> AnyElement {
                 .border_1()
                 .border_color(content(0.1))
                 .bg(content(0.04))
-                .when(label == "JSON configuration", |d| {
+                .when(label == "JSON 配置", |d| {
                     d.font_family(crate::fonts::mono())
                 })
                 .child(input),

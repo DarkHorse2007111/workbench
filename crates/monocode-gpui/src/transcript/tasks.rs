@@ -39,7 +39,7 @@ fn task_list(list: &TaskList, start: usize) -> AnyElement {
     div()
         .id(("task-progress", start))
         .role(Role::Group)
-        .aria_label(format!("Task progress: {}", list.progress()))
+        .aria_label(format!("任务进度：{}", list.progress()))
         .w_full()
         .min_w_0()
         .my_1()
@@ -64,7 +64,7 @@ fn task_list(list: &TaskList, start: usize) -> AnyElement {
                                 .flex_1()
                                 .text_size(px(12.))
                                 .text_color(content(0.85))
-                                .child("Tasks"),
+                                .child("任务"),
                         )
                         .child(
                             div()
@@ -100,7 +100,7 @@ fn task_list(list: &TaskList, start: usize) -> AnyElement {
                             .py_1()
                             .text_size(px(12.))
                             .text_color(content(0.5))
-                            .child("No tasks"),
+                            .child("没有任务"),
                     )
                 })
                 .children(
@@ -159,7 +159,7 @@ fn task_list(list: &TaskList, start: usize) -> AnyElement {
                             .py_1()
                             .text_size(px(11.))
                             .text_color(content(0.45))
-                            .child(format!("Showing 100 of {} tasks", list.items.len())),
+                            .child(format!("共 {} 个任务，显示前 100 个", list.items.len())),
                     )
                 }),
         )
@@ -404,9 +404,9 @@ fn agent(
             Role::Label
         })
         .aria_label(if has_detail {
-            format!("{} {name}'s work", if open { "Hide" } else { "Show" })
+            format!("{} {name} 的工作过程", if open { "隐藏" } else { "显示" })
         } else {
-            format!("Subagent: {name}")
+            format!("子智能体：{name}")
         })
         .when(has_detail, |d| d.aria_expanded(open))
         .tooltip({
@@ -693,9 +693,9 @@ fn agent_trail(
             .count();
         let title = if failed_agents > 0 {
             if failed_agents == 1 {
-                "Subagent failed".to_owned()
+                "子智能体失败".to_owned()
             } else {
-                format!("{failed_agents} subagents failed")
+                format!("{failed_agents} 个子智能体失败")
             }
         } else {
             phase
@@ -704,7 +704,7 @@ fn agent_trail(
                 .filter(|text| !text.is_empty())
                 .unwrap_or_else(|| {
                     if calls.is_empty() {
-                        if live { "Thinking" } else { "Thought" }.to_owned()
+                        if live { "思考中" } else { "已思考" }.to_owned()
                     } else {
                         crate::activity::summary(&calls, live).0
                     }
@@ -751,8 +751,8 @@ fn agent_trail(
                     .id("header")
                     .role(if inert { Role::Label } else { Role::Button })
                     .aria_label(format!(
-                        "{} the steps for {title}",
-                        if open { "Hide" } else { "Show" }
+                        "{}步骤：{title}",
+                        if open { "隐藏" } else { "显示" }
                     ))
                     .when(!inert, |d| d.aria_expanded(open).cursor_pointer())
                     .group("agent-phase")
@@ -918,9 +918,9 @@ fn agent_step(
                 .role(Role::Button)
                 .aria_expanded(open)
                 .aria_label(format!(
-                    "{} {}: {summary}",
-                    if open { "Hide" } else { "Show" },
-                    if reasoning { "thinking" } else { "note" }
+                    "{}{}：{summary}",
+                    if open { "隐藏" } else { "显示" },
+                    if reasoning { "思考" } else { "备注" }
                 ))
                 .flex()
                 .items_center()
@@ -938,7 +938,7 @@ fn agent_step(
                         .min_w_0()
                         .truncate()
                         .child(if open && reasoning {
-                            "Thinking".to_owned()
+                            "思考".to_owned()
                         } else {
                             summary
                         }),

@@ -42,7 +42,7 @@ impl Conversation {
             .items_center()
             .gap(px(6.))
             .child(
-                approval_button("approval-deny", "Deny")
+                approval_button("approval-deny", "拒绝")
                     .text_color(content(0.5))
                     .hover(|s| s.bg(content(0.08)).text_color(content(0.9)))
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -51,7 +51,7 @@ impl Conversation {
             )
             .when(approval.can_remember, |d| {
                 d.child(
-                    approval_button("approval-session", "Allow for this session")
+                    approval_button("approval-session", "本次会话内允许")
                         .bg(content(0.06))
                         .hover(|s| s.bg(content(0.1)))
                         .on_click(cx.listener(move |this, _, _, cx| {
@@ -60,7 +60,7 @@ impl Conversation {
                 )
             })
             .child(
-                approval_button("approval-allow", "Allow once")
+                approval_button("approval-allow", "允许一次")
                     .bg(content(1.))
                     .text_color(ink)
                     .font_weight(gpui::FontWeight::MEDIUM)

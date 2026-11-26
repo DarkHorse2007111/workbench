@@ -10,7 +10,7 @@ pub(crate) struct Palette {
 pub(crate) const PALETTES: &[(&str, &str, Palette, Palette)] = &[
     (
         "default",
-        "Default",
+        "默认",
         Palette {
             surface: 0x0d0d0d,
             panel: 0x060606,
@@ -28,7 +28,7 @@ pub(crate) const PALETTES: &[(&str, &str, Palette, Palette)] = &[
     ),
     (
         "harbor",
-        "Harbor",
+        "港湾",
         Palette {
             surface: 0x0b1018,
             panel: 0x060a10,
@@ -46,7 +46,7 @@ pub(crate) const PALETTES: &[(&str, &str, Palette, Palette)] = &[
     ),
     (
         "moss",
-        "Moss",
+        "苔藓",
         Palette {
             surface: 0x0d110e,
             panel: 0x070a08,
@@ -64,7 +64,7 @@ pub(crate) const PALETTES: &[(&str, &str, Palette, Palette)] = &[
     ),
     (
         "ember",
-        "Ember",
+        "余烬",
         Palette {
             surface: 0x120e0c,
             panel: 0x0a0706,
@@ -82,7 +82,7 @@ pub(crate) const PALETTES: &[(&str, &str, Palette, Palette)] = &[
     ),
     (
         "orchid",
-        "Orchid",
+        "兰花",
         Palette {
             surface: 0x110d16,
             panel: 0x09070c,
@@ -100,7 +100,7 @@ pub(crate) const PALETTES: &[(&str, &str, Palette, Palette)] = &[
     ),
     (
         "tidepool",
-        "Tidepool",
+        "潮池",
         Palette {
             surface: 0x0a1213,
             panel: 0x050a0b,
@@ -118,7 +118,7 @@ pub(crate) const PALETTES: &[(&str, &str, Palette, Palette)] = &[
     ),
     (
         "dune",
-        "Dune",
+        "沙丘",
         Palette {
             surface: 0x13110d,
             panel: 0x0b0a07,
@@ -136,7 +136,7 @@ pub(crate) const PALETTES: &[(&str, &str, Palette, Palette)] = &[
     ),
     (
         "rosewood",
-        "Rosewood",
+        "红木",
         Palette {
             surface: 0x140e10,
             panel: 0x0b0809,
@@ -154,7 +154,7 @@ pub(crate) const PALETTES: &[(&str, &str, Palette, Palette)] = &[
     ),
     (
         "glacier",
-        "Glacier",
+        "冰川",
         Palette {
             surface: 0x0e1114,
             panel: 0x080a0c,
@@ -172,7 +172,7 @@ pub(crate) const PALETTES: &[(&str, &str, Palette, Palette)] = &[
     ),
     (
         "arcade",
-        "Arcade",
+        "街机",
         Palette {
             surface: 0x0f0b1a,
             panel: 0x08060f,
@@ -190,7 +190,7 @@ pub(crate) const PALETTES: &[(&str, &str, Palette, Palette)] = &[
     ),
     (
         "ink",
-        "Ink",
+        "墨色",
         Palette {
             surface: 0x000000,
             panel: 0x000000,

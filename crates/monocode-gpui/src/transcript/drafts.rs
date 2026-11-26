@@ -159,7 +159,7 @@ impl TranscriptView {
                                             .text_size(px(12.))
                                             .text_color(content(0.5))
                                             .child(icon("circle-dashed-hi", 14.))
-                                            .child("Draft"),
+                                            .child("草稿"),
                                     )
                                     .child(
                                         div()
@@ -169,22 +169,22 @@ impl TranscriptView {
                                             .child(
                                                 draft_button(
                                                     "remove-message-draft",
-                                                    "Remove draft",
+                                                    "移除草稿",
                                                 )
                                                 .px_2()
                                                 .text_color(content(0.55))
                                                 .child(icon("trash", 14.))
-                                                .child("Remove")
+                                                .child("移除")
                                                 .on_click(cx.listener(|_, _, _, cx| {
                                                     cx.emit(ResponseRequest::Draft { send: false })
                                                 })),
                                             )
                                             .child(
-                                                draft_button("send-message-draft", "Send draft")
+                                                draft_button("send-message-draft", "发送草稿")
                                                     .px(px(10.))
                                                     .bg(white(1.))
                                                     .text_color(black(1.))
-                                                    .child("Send")
+                                                    .child("发送")
                                                     .child(icon("send", 14.).text_color(black(1.)))
                                                     .on_click(cx.listener(|_, _, _, cx| {
                                                         cx.emit(ResponseRequest::Draft {

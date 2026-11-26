@@ -24,7 +24,7 @@ const CLOSE_MS: f32 = 260.;
 const OPEN_EASE: fx::Ease = (0.22, 1., 0.36, 1.);
 const CLOSE_EASE: fx::Ease = (0.4, 0., 0.2, 1.);
 const BURST_MS: f32 = 1900.;
-const MODEL_NOTE: &str = "Answer side questions with another model.";
+const MODEL_NOTE: &str = "用其他模型回答侧问。";
 const BLOCK_CHARS: usize = 8_000;
 
 fn supported(kind: Kind) -> bool {
@@ -174,7 +174,7 @@ impl Btw {
             if let Some(value) = store.setting(&format!("btw:{session}"))? {
                 return serde_json::from_str::<Saved>(&value)
                     .map(Some)
-                    .map_err(|error| format!("Could not restore side questions: {error}"));
+                    .map_err(|error| format!("无法恢复侧问：{error}"));
             }
             let imported = store.desktop_side_threads(session)?;
             let accounts = store.provider_accounts()?;
@@ -488,7 +488,7 @@ impl Btw {
                     title: if *selection {
                         monocode_core::notes::title(text)
                     } else {
-                        "Side question".into()
+                        "侧问".into()
                     },
                     body: text.clone(),
                     tags: Vec::new(),
@@ -615,7 +615,7 @@ impl Btw {
         cx.spawn(async move |this, cx| {
             if let Err(error) = work.await {
                 let _ = this.update(cx, |this, cx| {
-                    this.error = Some(format!("Could not save side questions: {error}"));
+                    this.error = Some(format!("无法保存侧问：{error}"));
                     cx.notify();
                 });
             }
@@ -707,7 +707,7 @@ impl Btw {
                 if settings.account.id != monocode_core::accounts::DEFAULT {
                     let store = locked(&store)?;
                     if !store.provider_accounts()?.exists(provider, &settings.account.id) {
-                        return Err("This provider account was removed. Choose another account before retrying the side question.".into());
+                        return Err("此服务商账号已被移除。请选择其他账号后再重试侧问。".into());
                     }
                     settings.account.root = store.data_dir().map(std::path::Path::to_path_buf);
                 }
@@ -715,8 +715,8 @@ impl Btw {
                 provider::run(Request { kind:provider, binary, cwd:cwd.into(), prompt, provider_id:None, model, settings }, cancel.clone(), |events| {
                     for event in events {
                         match event {
-                            Event::Text(text) => tx.send_blocking(Stream::Text(text)).map_err(|_| "Side question closed".to_owned())?,
-                            Event::Tool(_) | Event::Approval(_) | Event::Question(_) => return Err("The side-question provider attempted to use tools or request input.".into()),
+                            Event::Text(text) => tx.send_blocking(Stream::Text(text)).map_err(|_| "侧问已关闭".to_owned())?,
+                            Event::Tool(_) | Event::Approval(_) | Event::Question(_) => return Err("侧问的服务商试图使用工具或请求输入。".into()),
                             _ => {}
                         }
                     }
@@ -838,7 +838,7 @@ impl Btw {
             Ok(models) => models,
             Err(error) => {
                 items.push(MenuItem::Note(
-                    format!("Couldn't load models: {error}").into(),
+                    format!("无法加载模型：{error}").into(),
                 ));
                 return items;
             }
@@ -871,7 +871,7 @@ impl Btw {
             .checked(selected);
             if !model.efforts.is_empty() {
                 let mut efforts = vec![
-                    MenuAction::new(target(None), "Default")
+                    MenuAction::new(target(None), "默认")
                         .checked(selected && thread.effort.is_none()),
                 ];
                 efforts.extend(model.efforts.iter().map(|effort| {
@@ -883,7 +883,7 @@ impl Btw {
             items.push(option.into());
         }
         if items.len() == 1 {
-            items.push(MenuItem::Note("No models are available.".into()));
+            items.push(MenuItem::Note("没有可用的模型。".into()));
         }
         items
     }
@@ -910,7 +910,7 @@ impl Btw {
             Some(models) => self.model_items(Ok(models)),
             None => vec![
                 MenuItem::Note(MODEL_NOTE.into()),
-                MenuItem::Note("Loading models…".into()),
+                MenuItem::Note("正在加载模型…".into()),
             ],
         };
         let menu = cx.new(|cx| {
@@ -1036,7 +1036,7 @@ fn compact_question(text: Option<&str>) -> String {
     let compact = text
         .map(|text| text.split_whitespace().collect::<Vec<_>>().join(" "))
         .filter(|text| !text.is_empty())
-        .unwrap_or_else(|| "New question".into());
+        .unwrap_or_else(|| "新问题".into());
     if compact.chars().count() > 48 {
         format!("{}…", bounded(&compact, 45))
     } else {
@@ -1186,7 +1186,7 @@ impl Btw {
                         div()
                             .id(format!("btw-tab-{id}"))
                             .role(Role::Tab)
-                            .aria_label(question.unwrap_or("New question").to_owned())
+                            .aria_label(question.unwrap_or("新问题").to_owned())
                             .aria_selected(selected)
                             .cursor_pointer()
                             .h_full()
@@ -1209,9 +1209,9 @@ impl Btw {
                             .id(format!("btw-remove-{remove_id}"))
                             .role(Role::Button)
                             .aria_label(if persisted {
-                                format!("Delete “{label}”")
+                                format!("删除“{label}”")
                             } else {
-                                "Discard new question".into()
+                                "丢弃新问题".into()
                             })
                             .cursor_pointer()
                             .mr(px(4.))
@@ -1248,7 +1248,7 @@ impl Btw {
                 div()
                     .id("btw-tabs")
                     .role(Role::TabList)
-                    .aria_label("Side questions")
+                    .aria_label("侧问")
                     .flex_1()
                     .min_w_0()
                     .flex()
@@ -1258,13 +1258,13 @@ impl Btw {
                     .children(tabs),
             )
             .child(
-                header_button("btw-new", "New side question", "plus", 14.)
+                header_button("btw-new", "新建侧问", "plus", 14.)
                     .on_click(cx.listener(|this, _, _, cx| this.new_thread(cx))),
             )
             .child(
                 header_button(
                     "btw-close",
-                    "Back to the conversation (Esc)",
+                    "返回对话 (Esc)",
                     "chevron-down",
                     16.,
                 )
@@ -1284,7 +1284,7 @@ impl Btw {
                     .filter(|e| !e.is_empty())
                     .unwrap_or_else(|| {
                         format!(
-                            "{} could not answer this side question.",
+                            "{} 无法回答这个侧问。",
                             Kind::from_id(&thread.provider).label()
                         )
                     })
@@ -1314,7 +1314,7 @@ impl Btw {
                                     .text_size(px(10.))
                                     .font_weight(gpui::FontWeight::MEDIUM)
                                     .text_color(red(0xfecaca, 0.7))
-                                    .child("COULDN’T FINISH"),
+                                    .child("未能完成"),
                             )
                             .child(
                                 div()
@@ -1330,7 +1330,7 @@ impl Btw {
                             div()
                                 .id("btw-retry")
                                 .role(Role::Button)
-                                .aria_label("Retry side question")
+                                .aria_label("重试侧问")
                                 .cursor_pointer()
                                 .flex_shrink_0()
                                 .h(px(24.))
@@ -1345,7 +1345,7 @@ impl Btw {
                                 .hover(|s| s.bg(red(0xfecaca, 0.1)).text_color(red(0xfef2f2, 1.)))
                                 .when(running, |d| d.opacity(0.5))
                                 .child(icon("refresh-cw", 12.))
-                                .child("Retry")
+                                .child("重试")
                                 .on_click(cx.listener(|this, _, _, cx| this.retry(cx))),
                         )
                     }),
@@ -1369,7 +1369,7 @@ impl Btw {
                     ),
                 )
             })
-            .unwrap_or_else(|| (self.target.provider.id().into(), "Model".into()));
+            .unwrap_or_else(|| (self.target.provider.id().into(), "模型".into()));
         let focused = self.input.focus_handle(cx).is_focused(window);
         div().flex_shrink_0().px(px(6.)).pb(px(6.)).child(
             div()
@@ -1404,7 +1404,7 @@ impl Btw {
                         .px_2()
                         .pb(px(10.))
                         .child(
-                            tool_pill("btw-model", "Model")
+                            tool_pill("btw-model", "模型")
                                 .min_w_0()
                                 .max_w(px(220.))
                                 .flex_shrink(1.)
@@ -1438,7 +1438,7 @@ impl Btw {
                         .child(
                             send_button(
                                 "btw-send",
-                                if running { "Stop" } else { "Send" },
+                                if running { "停止" } else { "发送" },
                                 running,
                                 "send",
                                 running || can_submit,
@@ -1503,7 +1503,7 @@ impl Render for Btw {
             .flex()
             .flex_col()
             .role(Role::Dialog)
-            .aria_label("By-the-way conversations")
+            .aria_label("侧问对话")
             .when(open, |d| {
                 d.on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             })
@@ -1851,7 +1851,7 @@ impl Conversation {
         self.attach_account(cx);
         let Some(target) = self.btw_target(cx) else {
             self.status =
-                "Finish a supported conversation turn before asking a side question.".into();
+                "请先完成一轮受支持的对话，再提出侧问。".into();
             cx.notify();
             return false;
         };

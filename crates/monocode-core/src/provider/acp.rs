@@ -330,14 +330,45 @@ impl Protocol {
         let kind = self.request.kind;
         let settings = &self.request.settings;
         let planning = settings.plan || settings.access == AccessMode::ReadOnly;
+        let modes = setup["modes"]["availableModes"]
+            .as_array()
+            .filter(|modes| !modes.is_empty());
+        let has_mode = |id: &str| modes.is_some_and(|modes| modes.iter().any(|m| m["id"] == id));
         let mode = match kind {
             Kind::Antigravity => {
                 if planning {
-                    "default"
+                    if has_mode("plan") {
+                        "plan"
+                    } else {
+                        "default"
+                    }
                 } else {
                     match settings.access {
-                        AccessMode::FullAccess => "yolo",
-                        AccessMode::AutoAcceptEdits => "auto_edit",
+                        AccessMode::FullAccess => {
+                            if has_mode("auto") {
+                                "auto"
+                            } else if has_mode("yolo") || modes.is_none() {
+                                "yolo"
+                            } else {
+                                ""
+                            }
+                        }
+                        AccessMode::Auto => {
+                            if has_mode("auto") {
+                                "auto"
+                            } else {
+                                "default"
+                            }
+                        }
+                        AccessMode::AutoAcceptEdits => {
+                            if has_mode("accept-edits") {
+                                "accept-edits"
+                            } else if has_mode("auto_edit") || modes.is_none() {
+                                "auto_edit"
+                            } else {
+                                ""
+                            }
+                        }
                         _ => "default",
                     }
                 }
@@ -383,13 +414,10 @@ impl Protocol {
             Kind::Cursor => "",
             _ => "",
         };
-        let modes = setup["modes"]["availableModes"].as_array();
         if !mode.is_empty()
-            && (modes.is_some_and(|modes| modes.iter().any(|m| m["id"] == mode))
-                || matches!(
-                    kind,
-                    Kind::Antigravity | Kind::Hermes | Kind::Devin | Kind::Fx
-                ))
+            && (has_mode(mode)
+                || matches!(kind, Kind::Hermes | Kind::Devin | Kind::Fx)
+                || (kind == Kind::Antigravity && modes.is_none()))
         {
             self.acp.mode = Some(mode);
         }
@@ -1700,5 +1728,52 @@ mod tests {
             assert!(events.is_empty());
             assert_eq!(last(&mut out)["result"]["outcome"]["optionId"], "no");
         }
+    }
+    #[test]
+    fn antigravity_maps_access_modes_to_advertised_new_and_legacy_acp_modes() {
+        let new_modes = json!({"modes":{"availableModes":[
+            {"id":"default"},{"id":"accept-edits"},{"id":"auto"},{"id":"plan"}
+        ]}});
+        for (access, plan, expected) in [
+            (AccessMode::FullAccess, false, Some("auto")),
+            (AccessMode::Auto, false, Some("auto")),
+            (AccessMode::AutoAcceptEdits, false, Some("accept-edits")),
+            (AccessMode::Supervised, false, Some("default")),
+            (AccessMode::ReadOnly, false, Some("plan")),
+            (AccessMode::FullAccess, true, Some("plan")),
+        ] {
+            let mut p = protocol(Kind::Antigravity);
+            p.request.settings.access = access;
+            p.request.settings.plan = plan;
+            p.acp_options(&new_modes).unwrap();
+            assert_eq!(p.acp.mode, expected);
+        }
+
+        let legacy_modes = json!({"modes":{"availableModes":[
+            {"id":"default"},{"id":"auto_edit"},{"id":"yolo"}
+        ]}});
+        for (access, plan, expected) in [
+            (AccessMode::FullAccess, false, Some("yolo")),
+            (AccessMode::Auto, false, Some("default")),
+            (AccessMode::AutoAcceptEdits, false, Some("auto_edit")),
+            (AccessMode::ReadOnly, false, Some("default")),
+        ] {
+            let mut p = protocol(Kind::Antigravity);
+            p.request.settings.access = access;
+            p.request.settings.plan = plan;
+            p.acp_options(&legacy_modes).unwrap();
+            assert_eq!(p.acp.mode, expected);
+        }
+
+        let mut p = protocol(Kind::Antigravity);
+        p.request.settings.access = AccessMode::FullAccess;
+        p.acp_options(&json!({"modes":{"availableModes":[{"id":"custom"}]}}))
+            .unwrap();
+        assert_eq!(p.acp.mode, None);
+
+        let mut p = protocol(Kind::Antigravity);
+        p.request.settings.access = AccessMode::FullAccess;
+        p.acp_options(&json!({})).unwrap();
+        assert_eq!(p.acp.mode, Some("yolo"));
     }
 }

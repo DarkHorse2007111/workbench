@@ -41,7 +41,7 @@ impl Conversation {
             return;
         }
         if self.busy || self.stopping || !self.follow_ups.state.messages.is_empty() {
-            self.status = "Wait for the current turn and queued messages before /visualize.".into();
+            self.status = "请等当前轮次和已排队的消息处理完，再使用 /visualize。".into();
             cx.notify();
             return;
         }
@@ -53,7 +53,7 @@ impl Conversation {
             || self.settings.mono.is_some()
             || self.settings.worktree_removed
         {
-            self.status = "/visualize is not available in this session.".into();
+            self.status = "此会话无法使用 /visualize。".into();
             cx.notify();
             return;
         }
@@ -87,21 +87,21 @@ impl Conversation {
         }
         if self.busy || !self.follow_ups.state.messages.is_empty() {
             self.status =
-                "Wait for the current turn and queued messages before compacting context.".into();
+                "请等当前轮次和已排队的消息处理完，再压缩上下文。".into();
             cx.notify();
             return;
         }
         let kind = Kind::from_id(&self.summary.provider);
         if !provider::supports_compact(kind) {
             self.status = format!(
-                "Context compaction is not supported by the native {} transport.",
+                "{} 的原生传输不支持压缩上下文。",
                 kind.label()
             );
             cx.notify();
             return;
         }
         if self.summary.provider_id.is_none() {
-            self.status = "Send a message before compacting this chat.".into();
+            self.status = "请先发送一条消息，再压缩此聊天。".into();
             cx.notify();
             return;
         }
@@ -136,7 +136,7 @@ impl Conversation {
         self.busy = true;
         self.submission_generation = self.submission_generation.wrapping_add(1);
         let generation = self.submission_generation;
-        self.status = "Compacting context…".into();
+        self.status = "正在压缩上下文…".into();
         let compact_start = self.transcript.read(cx).source_rows().len();
         let mut compact_tool = ToolCall::new(
             &format!(

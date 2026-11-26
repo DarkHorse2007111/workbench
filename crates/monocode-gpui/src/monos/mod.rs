@@ -504,9 +504,9 @@ impl Monos {
             .map(|chat| chat.read(cx).mono_status())
             .unwrap_or("idle");
         let status = match state {
-            "working" => "Working",
-            "needs-you" => "Needs you",
-            _ => "Idle",
+            "working" => "工作中",
+            "needs-you" => "需要你处理",
+            _ => "空闲",
         };
         div()
             .id("original-mono-title")
@@ -600,7 +600,7 @@ impl Monos {
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
         if self.roster.get(id).is_none() {
-            return Err("Mono is no longer available".into());
+            return Err("Mono 已不可用".into());
         }
         self.ensure_chat(id, cx);
         self.enqueue(id, text, attachments, false, cx);
@@ -683,11 +683,11 @@ impl Monos {
         let work = cx.background_executor().spawn(async move {
             let db = locked(&store)?;
             if let Some(missing) = &mono.unavailable_session {
-                return Err(format!("This Mono's saved conversation ({missing}) is unavailable. Its identity and history have been preserved."));
+                return Err(format!("此 Mono 保存的对话（{missing}）已不可用。它的身份和历史记录已保留。"));
             }
             if let Some(session) = mono.session_id {
                 let summary = db.mono_session(session)?
-                    .ok_or("This Mono's saved conversation is unavailable. Reset its conversation explicitly to start a new one.")?;
+                    .ok_or("此 Mono 保存的对话已不可用。请重置对话以开始新的对话。")?;
                 let delivered = mono
                     .outbox
                     .iter()
@@ -1020,9 +1020,13 @@ impl Monos {
         let Some(message) = self
             .roster
             .get(id)
-            .and_then(|m| m.outbox.iter().find(|message| !busy || !message.internal))
+            .and_then(|m| {
+                m.outbox
+                    .iter()
+                    .find(|message| message.error.is_none() && (!busy || !message.internal))
+            })
             .cloned()
-            .filter(|m| m.error.is_none() && self.persisted_messages.contains(&m.id))
+            .filter(|m| self.persisted_messages.contains(&m.id))
         else {
             return;
         };
@@ -1056,7 +1060,7 @@ impl Monos {
         if finished {
             if let Some(mut sent) = self.inflight.remove(id) {
                 let (ok, status) = self.chats[id].read(cx).external_outcome(cx);
-                if !ok && !status.starts_with("Stopped") {
+                if !ok && !status.starts_with("已停止") {
                     if let Some(mono) = self.roster.get_mut(id) {
                         if let Some(queued) = mono.outbox.iter_mut().find(|m| m.id == sent.id) {
                             queued.error = Some(status);
@@ -1263,15 +1267,15 @@ impl Monos {
                             .text_size(px(12.))
                             .line_height(px(20.))
                             .text_color(content(0.5))
-                            .child("Monos"),
+                            .child("Mono"),
                     )
                 })
         } else {
-            section_label("Monos")
+            section_label("Mono")
         }
         .when(has, |d| {
             d.child(
-                icon_button("new-mono", "New mono", "plus")
+                icon_button("new-mono", "新建 Mono", "plus")
                     .debug_selector(|| "sidebar-mono-button".into())
                     .size(px(20.))
                     // Centred on the sidebar's trailing column, with the
@@ -1295,7 +1299,7 @@ impl Monos {
                         .id("new-mono-row")
                         .debug_selector(|| "new-mono".into())
                         .role(Role::Button)
-                        .aria_label("New mono")
+                        .aria_label("新建 Mono")
                         .h(px(32.))
                         .when(original, |d| {
                             d.ml(px(6.)).mr_2().font_weight(gpui::FontWeight::MEDIUM)
@@ -1309,7 +1313,7 @@ impl Monos {
                         .text_color(content(0.5))
                         .hover(|s| s.bg(content(0.1)).text_color(content(1.)))
                         .child(icon("plus", 16.))
-                        .child("New mono")
+                        .child("新建 Mono")
                         .on_click(cx.listener(move |this, _, w, cx| {
                             this.create(project.clone().into_iter().collect(), w, cx)
                         })),
@@ -1463,7 +1467,7 @@ impl Monos {
                                 .invisible()
                                 .group_hover("mono-rail-row", |s| s.visible())
                                 .child(
-                                    icon_button("mono-options", "Mono options", "more-horizontal")
+                                    icon_button("mono-options", "Mono 选项", "more-horizontal")
                                         .debug_selector({
                                             let id = mono.id.clone();
                                             move || format!("mono-rail-options-{id}")
@@ -1557,7 +1561,7 @@ impl Monos {
                         .id("close-mono-tab")
                         .debug_selector(|| "close-mono-tab-button".into())
                         .role(Role::Button)
-                        .aria_label("Close Mono tab")
+                        .aria_label("关闭 Mono 标签页")
                         .absolute()
                         .right_1()
                         .top(px(10.))

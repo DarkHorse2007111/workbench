@@ -187,9 +187,9 @@ pub(crate) fn summary(tools: &[ToolCall], live: bool) -> (String, &'static str) 
     if failed_agents > 0 {
         return (
             if failed_agents == 1 {
-                "Subagent failed".into()
+                "子智能体失败".into()
             } else {
-                format!("{failed_agents} subagents failed")
+                format!("{failed_agents} 个子智能体失败")
             },
             "bot",
         );
@@ -205,7 +205,7 @@ pub(crate) fn summary(tools: &[ToolCall], live: bool) -> (String, &'static str) 
                 .unwrap_or("")
                 .to_owned()
         } else {
-            format!("{} files", paths.len())
+            format!("{} 个文件", paths.len())
         }
     };
     let title = order
@@ -214,67 +214,67 @@ pub(crate) fn summary(tools: &[ToolCall], live: bool) -> (String, &'static str) 
             let live = *kind == current;
             match *kind {
                 "research" if searches > 0 && !reads.is_empty() => if live {
-                    "Exploring the project"
+                    "正在探索项目"
                 } else {
-                    "Explored the project"
+                    "已探索项目"
                 }
                 .into(),
                 "research" if !reads.is_empty() => format!(
                     "{} {}",
-                    if live { "Reading" } else { "Read" },
+                    if live { "正在读取" } else { "已读取" },
                     file_label(&reads)
                 ),
                 "research" => if live {
-                    "Searching the project"
+                    "正在搜索项目"
                 } else {
-                    "Searched the project"
+                    "已搜索项目"
                 }
                 .into(),
                 "edit" => format!(
                     "{} {}",
-                    if live { "Editing" } else { "Edited" },
+                    if live { "正在编辑" } else { "已编辑" },
                     file_label(&edits)
                 ),
                 "run" => format!(
                     "{} {}",
-                    if live { "Running" } else { "Ran" },
+                    if live { "正在运行" } else { "已运行" },
                     if commands == 1 {
-                        "a command".into()
+                        "1 条命令".into()
                     } else {
-                        format!("{commands} commands")
+                        format!("{commands} 条命令")
                     }
                 ),
                 "visual" if charts == 0 => if live {
-                    "Planning a chart"
+                    "正在规划图表"
                 } else {
-                    "Planned a chart"
+                    "已规划图表"
                 }
                 .into(),
                 "visual" => format!(
                     "{} {}",
-                    if live { "Drawing" } else { "Drew" },
+                    if live { "正在绘制" } else { "已绘制" },
                     if charts == 1 {
-                        "a chart".into()
+                        "1 个图表".into()
                     } else {
-                        format!("{charts} charts")
+                        format!("{charts} 个图表")
                     }
                 ),
                 "agent" => format!(
                     "{} {}",
-                    if live { "Running" } else { "Ran" },
+                    if live { "正在运行" } else { "已运行" },
                     if agents == 1 {
-                        "a subagent".into()
+                        "1 个子智能体".into()
                     } else {
-                        format!("{agents} subagents")
+                        format!("{agents} 个子智能体")
                     }
                 ),
                 _ => format!(
                     "{} {}",
-                    if live { "Running" } else { "Ran" },
+                    if live { "正在运行" } else { "已运行" },
                     if others == 1 {
-                        "a tool".into()
+                        "1 个工具".into()
                     } else {
-                        format!("{others} tools")
+                        format!("{others} 个工具")
                     }
                 ),
             }

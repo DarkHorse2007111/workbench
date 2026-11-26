@@ -348,7 +348,7 @@ impl Shell {
             .and_then(|name| name.to_str())
             .unwrap_or(&session.summary.cwd);
         let git_label = if saved.is_some_and(|details| details.worktree_removed) {
-            "No branch".to_string()
+            "无分支".to_string()
         } else {
             match branch.filter(|branch| !branch.is_empty()) {
                 Some(branch) if !repo.is_empty() => format!("{repo}/{branch}"),
@@ -503,7 +503,7 @@ impl Shell {
             .aria_label(session.display_title())
             .aria_selected(selected || active)
             .aria_description(format!(
-                "{} conversation",
+                "{} 对话",
                 Kind::from_id(&session.summary.provider).label()
             ))
             .cursor_pointer()
@@ -679,28 +679,28 @@ impl Shell {
                 .text_color(rgb(0xfbbf24))
                 .child(icon("circle-alert", 12.))
                 .child(if self.orchestration_summaries.contains_key(&id) {
-                    "Needs input"
+                    "需要输入"
                 } else {
-                    "Need approval"
+                    "需要批准"
                 })
                 .into_any_element()
         } else if session.responding() {
             status
                 .text_color(crate::theme::accent_color())
                 .children(self.session_marks.get(&id).cloned())
-                .child("Working...")
+                .child("工作中…")
                 .into_any_element()
         } else if self.unseen_finished.contains(&id) {
             status
                 .text_color(rgb(0x34d399))
                 .child(icon("check", 12.))
-                .child("Done")
+                .child("已完成")
                 .into_any_element()
         } else if session.has_saved_draft() {
             status
                 .text_color(content(0.55))
                 .child(icon("circle-dashed-hi", 12.))
-                .child("Draft")
+                .child("草稿")
                 .into_any_element()
         } else {
             status
@@ -736,13 +736,13 @@ impl Shell {
                             "{} {}",
                             summary.tasks.len(),
                             if summary.tasks.len() == 1 {
-                                "agent"
+                                "个智能体"
                             } else {
-                                "agents"
+                                "个智能体"
                             }
                         ))
                         .child(format!(
-                            "{}/{} done",
+                            "已完成 {}/{}",
                             summary
                                 .tasks
                                 .iter()
@@ -790,7 +790,7 @@ impl Shell {
                             .id(("rail-agent", (lead as usize) << 8 | ix))
                             .debug_selector(move || format!("rail-agent-{lead}-{ix}"))
                             .role(Role::Button)
-                            .aria_label(format!("Agent details: {}", task.title))
+                            .aria_label(format!("智能体详情：{}", task.title))
                             .aria_expanded(open)
                             .group(group.clone())
                             .h(px(if classic { 28.5 } else { 28. }))
@@ -948,7 +948,7 @@ impl Shell {
                                         .gap_1()
                                         .when_some(worker, |d, worker| {
                                             d.child(
-                                                solid("rail-agent-open", "See details").on_click(
+                                                solid("rail-agent-open", "查看详情").on_click(
                                                     cx.listener(move |this, _, window, cx| {
                                                         this.open(worker, window, cx)
                                                     }),
@@ -957,7 +957,7 @@ impl Shell {
                                         })
                                         .when_some(worker.filter(|_| running), |d, worker| {
                                             d.child(
-                                                solid("rail-agent-cancel", "Cancel task").on_click(
+                                                solid("rail-agent-cancel", "取消任务").on_click(
                                                     cx.listener(move |this, _, _, cx| {
                                                         if let Some(view) =
                                                             this.sessions.get(&worker)

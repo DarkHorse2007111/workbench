@@ -75,9 +75,9 @@ impl ReviewTab {
                 .map_or_else(|| path.clone(), |p| p.to_string_lossy().into_owned()),
             Self::Changes { staged, .. } => {
                 if *staged == Some(true) {
-                    "Staged Changes".into()
+                    "已暂存的更改".into()
                 } else {
-                    "Changes".into()
+                    "更改".into()
                 }
             }
             Self::Commit {
@@ -90,7 +90,7 @@ impl ReviewTab {
                     subject.into()
                 }
             }
-            Self::Session { .. } => "Session Changes".into(),
+            Self::Session { .. } => "会话更改".into(),
         }
     }
     /// `editorTabKey`: one Changes tab per checkout and side, one per commit.
@@ -328,7 +328,7 @@ fn entries(files: &[ChangedFile], staged: Option<bool>) -> Vec<(String, bool, Ch
 /// SessionChangesDiff's list: the recorded turn's files, as a commit lists them.
 type Listed = (Vec<ChangedFile>, Option<HashMap<String, FileDiffVersion>>);
 fn session_files(cwd: &str, session: i64) -> Result<Listed, String> {
-    let store = monocode_core::checkpoint::store().ok_or("Session changes are unavailable")?;
+    let store = monocode_core::checkpoint::store().ok_or("会话更改不可用")?;
     let status = store.exclusive(|s| s.status(&session.to_string(), cwd))?;
     Ok((
         status
@@ -348,7 +348,7 @@ fn session_files(cwd: &str, session: i64) -> Result<Listed, String> {
     ))
 }
 fn session_file_diff(cwd: &str, session: i64, relative: &str) -> Result<FileDiff, String> {
-    let store = monocode_core::checkpoint::store().ok_or("Session changes are unavailable")?;
+    let store = monocode_core::checkpoint::store().ok_or("会话更改不可用")?;
     store.exclusive(|s| s.file_diff(&session.to_string(), cwd, relative))
 }
 
@@ -688,9 +688,9 @@ impl ReviewPane {
             .join(", ");
         let answer = window.prompt(
             gpui::PromptLevel::Warning,
-            &format!("Save changes to {names}?"),
-            Some("Your unsaved edits will be lost if you discard them."),
-            &["Save", "Discard", "Cancel"],
+            &format!("要保存对 {names} 的更改吗？"),
+            Some("如果选择丢弃，未保存的编辑将会丢失。"),
+            &["保存", "丢弃", "取消"],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -1230,7 +1230,7 @@ impl ReviewPane {
                         format!(
                             "{} ({})",
                             file.relative,
-                            if kind { "Staged" } else { "Unstaged" }
+                            if kind { "已暂存" } else { "未暂存" }
                         )
                     } else {
                         file.relative.clone()
@@ -1242,16 +1242,16 @@ impl ReviewPane {
                         binary: loaded.is_some_and(|l| l.diff.binary),
                         too_large: loaded.is_some_and(|l| l.diff.too_large),
                         empty_message: match loaded {
-                            None => Some("Loading…".into()),
+                            None => Some("加载中…".into()),
                             Some(l) if l.error.is_some() => Some(format!(
-                                "Couldn’t load diff: {}",
+                                "无法加载差异：{}",
                                 l.error.clone().unwrap_or_default()
                             )),
                             _ if unchanged => Some(
                                 if kind {
-                                    "No staged changes"
+                                    "没有已暂存的更改"
                                 } else {
-                                    "No unstaged changes"
+                                    "没有未暂存的更改"
                                 }
                                 .into(),
                             ),
@@ -1299,9 +1299,9 @@ impl ReviewPane {
                         binary: loaded.is_some_and(|l| l.diff.binary),
                         too_large: loaded.is_some_and(|l| l.diff.too_large),
                         empty_message: match loaded {
-                            None => Some("Loading…".into()),
+                            None => Some("加载中…".into()),
                             Some(l) if l.error.is_some() => Some(format!(
-                                "Couldn’t load diff: {}",
+                                "无法加载差异：{}",
                                 l.error.clone().unwrap_or_default()
                             )),
                             Some(l)
@@ -1310,7 +1310,7 @@ impl ReviewPane {
                                     && l.deletions == 0
                                     && !l.diff.binary =>
                             {
-                                Some("No textual diff".into())
+                                Some("没有文本差异".into())
                             }
                             _ => None,
                         },
@@ -1451,12 +1451,12 @@ impl ReviewPane {
         cx: &mut Context<Self>,
     ) {
         let items = vec![
-            MenuAction::new("close", "Close").into(),
-            MenuAction::new("close-others", "Close Others")
+            MenuAction::new("close", "关闭").into(),
+            MenuAction::new("close-others", "关闭其他")
                 .disabled(self.sources.len() < 2)
                 .into(),
         ];
-        let menu = cx.new(|cx| Menu::new("File tab actions", items, window, cx));
+        let menu = cx.new(|cx| Menu::new("文件标签页操作", items, window, cx));
         let events = cx.subscribe(&menu, move |this, _, event: &MenuEvent, cx| {
             this.menu = None;
             if let MenuEvent::Picked(id, _) = event {
@@ -1570,7 +1570,7 @@ impl ReviewPane {
                         .id("drag-file-pane")
                         .debug_selector(|| "drag-file-pane".into())
                         .role(Role::Button)
-                        .aria_label("Drag to reorder pane")
+                        .aria_label("拖动以调整窗格顺序")
                         .w(px(20.))
                         .h(px(TAB_PLATE_HEIGHT))
                         .ml(px(6.))
@@ -1596,7 +1596,7 @@ impl ReviewPane {
                 div()
                     .id("review-tabs")
                     .role(Role::TabList)
-                    .aria_label("Files")
+                    .aria_label("文件")
                     .flex_1()
                     .min_w_0()
                     .h_full()
@@ -1720,7 +1720,7 @@ impl ReviewPane {
                         div()
                             .id(("review-tab-close", ix))
                             .role(Role::Button)
-                            .aria_label(SharedString::from(format!("Close {label}")))
+                            .aria_label(SharedString::from(format!("关闭 {label}")))
                             .absolute()
                             .right_1()
                             .top(gpui::relative(0.5))
@@ -1809,7 +1809,7 @@ impl Render for ReviewPane {
                     centered()
                         .text_size(px(13.))
                         .text_color(content(0.45))
-                        .child("No project folder")
+                        .child("没有项目文件夹")
                         .into_any_element()
                 } else if let Some(error) = &source.error {
                     centered()
@@ -1819,11 +1819,11 @@ impl Render for ReviewPane {
                         .child(icon("circle-alert", 20.).mb_3().text_color(rgb(RED_400)))
                         .child(div().text_size(px(13.)).text_color(content(1.)).child(
                             match source.tab {
-                                ReviewTab::File { .. } => "Couldn’t open file",
+                                ReviewTab::File { .. } => "无法打开文件",
                                 ReviewTab::Changes { .. } | ReviewTab::Session { .. } => {
-                                    "Couldn’t load changes"
+                                    "无法加载更改"
                                 }
-                                ReviewTab::Commit { .. } => "Couldn’t load commit",
+                                ReviewTab::Commit { .. } => "无法加载提交",
                             },
                         ))
                         .child(

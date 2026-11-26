@@ -41,10 +41,10 @@ impl TaskStatus {
     }
     pub fn label(self) -> &'static str {
         match self {
-            Self::Pending => "Pending",
-            Self::InProgress => "In progress",
-            Self::Completed => "Completed",
-            Self::Cancelled => "Cancelled",
+            Self::Pending => "待处理",
+            Self::InProgress => "进行中",
+            Self::Completed => "已完成",
+            Self::Cancelled => "已取消",
         }
     }
 }
@@ -61,10 +61,10 @@ impl TaskList {
             .filter(|t| t.status != TaskStatus::Cancelled)
             .count();
         if total > 0 && done == total {
-            "Complete".into()
+            "全部完成".into()
         } else {
             format!(
-                "{done} of {}",
+                "{done} / {}",
                 if total == 0 { self.items.len() } else { total }
             )
         }
@@ -322,7 +322,7 @@ impl AgentRun {
         let failed = tools
             .filter(|step| matches!(step.state, Some(ToolState::Failed | ToolState::Cancelled)))
             .count();
-        let label = format!("{count} {}", if count == 1 { "step" } else { "steps" });
+        let label = format!("{count} {}", if count == 1 { "步" } else { "步" });
         if failed == 0 {
             label
         } else {
@@ -425,9 +425,9 @@ fn desktop_model_name(id: &str) -> Option<&'static str> {
         "opencode:deepseek-v4-flash" => "DeepSeek V4 Flash",
         "opencode:qwen-3.5" => "Qwen 3.5",
         "opencode:claude-sonnet-4.6" => "Claude Sonnet 4.6",
-        "pi:default" | "omp:default" => "Default",
+        "pi:default" | "omp:default" => "默认",
         "fx:zai/glm-5.2-fast" | "zai/glm-5.2-fast" => "GLM 5.2 Fast",
-        "hermes:default" => "Configured model",
+        "hermes:default" => "已配置的模型",
         "antigravity:gemini-3.8-flash-high" | "gemini-3.8-flash-high" => "Gemini 3.8 Flash (High)",
         "devin:adaptive" | "adaptive" => "Adaptive",
         _ => return None,
@@ -439,7 +439,7 @@ pub fn bound(text: &mut String, limit: usize) {
         while !text.is_char_boundary(at) {
             at += 1;
         }
-        *text = format!("… earlier content omitted …\n{}", &text[at..]);
+        *text = format!("… 已省略更早的内容 …\n{}", &text[at..]);
     }
 }
 fn string(value: &Value) -> Option<String> {
@@ -797,7 +797,7 @@ mod tests {
         let list = TaskList::from_value(&json!({"todos":[{"id":7,"content":"Ship","status":"completed"},{"id":"skip","activeForm":"Skip","status":"cancelled"},{"text":"Inspect 🙂","status":"in_progress"},{"status":"completed"}]})).unwrap();
         assert_eq!(list.items.len(), 3);
         assert_eq!(list.items[0].id.as_deref(), Some("7"));
-        assert_eq!(list.progress(), "1 of 2");
+        assert_eq!(list.progress(), "1 / 2");
         assert_eq!(
             TaskList::from_value(&json!({"todos":[]}))
                 .unwrap()

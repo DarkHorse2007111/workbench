@@ -75,8 +75,8 @@ impl Conversation {
         };
         let open = self.changes.open;
         let label: SharedString = format!(
-            "{count} changed {}: {additions} additions, {deletions} deletions",
-            if count == 1 { "file" } else { "files" }
+            "{count} {}有更改：新增 {additions} 行，删除 {deletions} 行",
+            if count == 1 { "个文件" } else { "个文件" }
         )
         .into();
         let squares = squares(additions, deletions);

@@ -128,10 +128,10 @@ fn age_label(updated_at: u64, now: u64) -> &'static str {
     let day = chrono::DateTime::from_timestamp_millis(updated_at.min(i64::MAX as u64) as i64)
         .map(|t| t.with_timezone(&chrono::Local).date_naive());
     match today.zip(day).map(|(today, day)| (today - day).num_days()) {
-        Some(days) if days <= 0 => "Today",
-        Some(1) => "Yesterday",
-        Some(2..=6) => "Last 7 days",
-        _ => "Older",
+        Some(days) if days <= 0 => "今天",
+        Some(1) => "昨天",
+        Some(2..=6) => "过去 7 天",
+        _ => "更早",
     }
 }
 
@@ -361,7 +361,7 @@ impl Shell {
         }
         if first {
             rows.push(Row::Heading {
-                label: "Sessions",
+                label: "会话",
                 first: true,
             });
             if entries.is_empty() {
@@ -491,8 +491,8 @@ impl Shell {
                     })
                     .unwrap_or_else(|| div().into_any());
             }
-            Row::Pinned => section_label("Pinned").into_any(),
-            Row::Folders => section_label("Folders").into_any(),
+            Row::Pinned => section_label("已固定").into_any(),
+            Row::Folders => section_label("文件夹").into_any(),
             Row::Group(entry) => {
                 if let Entry::Folder { id, .. } = &entry
                     && let Some(anchor) = self.folder_bounds.get(id)
@@ -542,9 +542,9 @@ impl Shell {
                 .text_size(px(12.))
                 .text_color(rgb(MUTED))
                 .child(if self.query.is_empty() {
-                    "No sessions yet"
+                    "还没有会话"
                 } else {
-                    "No matching sessions"
+                    "没有匹配的会话"
                 })
                 .into_any(),
         };
@@ -563,34 +563,34 @@ const TRAILING_SLOT: f32 = 14.;
 impl Shell {
     pub(super) fn sidebar_options_menu_items(&self) -> Vec<MenuItem> {
         vec![
-            MenuAction::new("sidebar-search", "Search")
+            MenuAction::new("sidebar-search", "搜索")
                 .icon("search")
                 .toggle(self.workspace.sidebar_search_visible)
                 .into(),
-            MenuAction::new("sidebar-notes", "Notes")
+            MenuAction::new("sidebar-notes", "笔记")
                 .icon("note")
                 .toggle(self.workspace.sidebar_notes_visible)
                 .disabled(!self.workspace.preferences.notes)
                 .into(),
-            MenuAction::new("sidebar-automations", "Automations")
+            MenuAction::new("sidebar-automations", "自动化")
                 .icon("zap")
                 .toggle(self.workspace.sidebar_automations_visible)
                 .into(),
-            MenuAction::new("sidebar-inbox", "Inbox")
+            MenuAction::new("sidebar-inbox", "收件箱")
                 .icon("inbox")
                 .toggle(self.workspace.sidebar_inbox_visible)
                 .into(),
-            MenuAction::new("sidebar-monos", "Monos")
+            MenuAction::new("sidebar-monos", "Mono")
                 .icon("ghost")
                 .toggle(self.workspace.preferences.monos)
                 .into(),
-            MenuAction::new("sidebar-activity", "Activity")
+            MenuAction::new("sidebar-activity", "活动")
                 .icon("response-activity")
                 .toggle(self.workspace.sidebar_activity_visible)
                 .disabled(!self.workspace.preferences.working_agents)
                 .into(),
             MenuItem::Separator,
-            MenuAction::new("compact-session-cards", "Compact view")
+            MenuAction::new("compact-session-cards", "紧凑视图")
                 .icon("list-bullet")
                 .toggle(self.workspace.compact_session_cards)
                 .into(),
@@ -694,7 +694,7 @@ impl Shell {
                                 .text_color(content(0.35))
                                 .group_hover("rail-search", |s| s.text_color(content(0.7))),
                         )
-                        .child(div().flex_1().min_w_0().h(px(20.)).child("Search"))
+                        .child(div().flex_1().min_w_0().h(px(20.)).child("搜索"))
                         .child(
                             // The shortcut span sits outside the label's `font-medium`.
                             div()
@@ -711,43 +711,43 @@ impl Shell {
             })
             .children(
                 [
-                    ("New", "square-plus"),
-                    ("Inbox", "inbox"),
-                    ("Notes", "note"),
-                    ("Automations", "zap"),
+                    ("New", "新建会话", "square-plus"),
+                    ("Inbox", "收件箱", "inbox"),
+                    ("Notes", "笔记", "note"),
+                    ("Automations", "自动化", "zap"),
                 ]
                 .into_iter()
-                .filter(|(label, _)| match *label {
+                .filter(|(_, label, _)| match *label {
                     // Only the Focused layout lists New here.
-                    "New" => focused,
-                    "Notes" => {
+                    "新建会话" => focused,
+                    "笔记" => {
                         self.workspace.preferences.notes && self.workspace.sidebar_notes_visible
                     }
-                    "Automations" => self.workspace.sidebar_automations_visible,
-                    "Inbox" => self.workspace.sidebar_inbox_visible,
+                    "自动化" => self.workspace.sidebar_automations_visible,
+                    "收件箱" => self.workspace.sidebar_inbox_visible,
                     _ => true,
                 })
-                .map(|(label, glyph)| {
-                    let glyph = if self.workspace.classic_layout && label == "Notes" {
+                .map(|(key, label, glyph)| {
+                    let glyph = if self.workspace.classic_layout && label == "笔记" {
                         "file"
                     } else {
                         glyph
                     };
-                    let selected = if label == "New" {
+                    let selected = if label == "新建会话" {
                         blank_session
                     } else {
                         self.app_view_label() == Some(label)
                     };
-                    let unread = label == "Inbox"
+                    let unread = label == "收件箱"
                         && self
                             .inbox
                             .as_ref()
                             .is_some_and(|inbox| inbox.read(cx).unread_count() > 0);
                     div()
-                        .id(label)
-                        .debug_selector(move || format!("sidebar-navigation-{label}"))
+                        .id(key)
+                        .debug_selector(move || format!("sidebar-navigation-{key}"))
                         .role(Role::Button)
-                        .aria_label(if unread { "Inbox, new items" } else { label })
+                        .aria_label(if unread { "收件箱，有新内容" } else { label })
                         .aria_selected(selected)
                         .cursor_pointer()
                         .group("rail-action")
@@ -774,11 +774,11 @@ impl Shell {
                         .child(div().flex_1().child(label))
                         .when_some(
                             match label {
-                                "New" => Some(format!("{MOD}T").into_any_element()),
-                                "Notes" => self
+                                "新建会话" => Some(format!("{MOD}T").into_any_element()),
+                                "笔记" => self
                                     .note_count
                                     .map(|count| count.to_string().into_any_element()),
-                                "Inbox" if unread => Some(
+                                "收件箱" if unread => Some(
                                     div()
                                         .flex_shrink_0()
                                         .size(px(if self.workspace.classic_layout {
@@ -798,7 +798,7 @@ impl Shell {
                                 row.child(
                                     div()
                                         .debug_selector(move || {
-                                            format!("sidebar-navigation-trailing-{label}")
+                                            format!("sidebar-navigation-trailing-{key}")
                                         })
                                         .w(px(TRAILING_SLOT))
                                         .flex_shrink_0()
@@ -812,10 +812,10 @@ impl Shell {
                             },
                         )
                         .on_click(cx.listener(move |this, _, window, cx| match label {
-                            "New" => this.new_chat(cx),
-                            "Inbox" => this.open_inbox(window, cx),
-                            "Notes" => this.open_notes(window, cx),
-                            "Automations" => this.open_automations(window, cx),
+                            "新建会话" => this.new_chat(cx),
+                            "收件箱" => this.open_inbox(window, cx),
+                            "笔记" => this.open_notes(window, cx),
+                            "自动化" => this.open_automations(window, cx),
                             _ => (),
                         }))
                         .on_hover(cx.listener(move |this, hovered, _, cx| {
@@ -857,7 +857,7 @@ impl Shell {
             div()
                 .id("filter-sessions")
                 .role(Role::Button)
-                .aria_label("Filter sessions")
+                .aria_label("筛选会话")
                 .aria_expanded(self.menu_open(&MenuTarget::SessionFilter))
                 .cursor_pointer()
                 .group("classic-filter")
@@ -874,7 +874,7 @@ impl Shell {
                         .group_hover("classic-filter", |s| s.text_color(content(1.))),
                 )
         } else {
-            icon_button("filter-sessions", "Filter sessions", "filter")
+            icon_button("filter-sessions", "筛选会话", "filter")
         };
         button
             .debug_selector(|| "sidebar-filter-button".into())

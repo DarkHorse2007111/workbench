@@ -3,18 +3,18 @@ use super::*;
 impl Automations {
     pub(super) fn render_gallery(&self, cx: &mut Context<Self>) -> AnyElement {
         let categories = [
-            ("popular", "Popular"),
-            ("review", "Code Review"),
-            ("security", "Security"),
-            ("incidents", "Incidents & Triage"),
-            ("research", "Data & Research"),
-            ("environment", "Environment"),
+            ("popular", "热门"),
+            ("review", "代码审查"),
+            ("security", "安全"),
+            ("incidents", "故障与分诊"),
+            ("research", "数据与调研"),
+            ("environment", "环境"),
         ];
         let mut cards = vec![
             div()
                 .id("automation-scratch")
                 .role(Role::Button)
-                .aria_label("Start from scratch")
+                .aria_label("从零开始")
                 .min_h(px(148.))
                 .p(px(16.))
                 .rounded(px(12.))
@@ -49,13 +49,13 @@ impl Automations {
                                     div()
                                         .text_size(px(13.))
                                         .font_weight(gpui::FontWeight::MEDIUM)
-                                        .child("Start from scratch"),
+                                        .child("从零开始"),
                                 )
                                 .child(
                                     div()
                                         .text_size(px(12.))
                                         .text_color(content(0.5))
-                                        .child("Write your own instructions and choose a trigger."),
+                                        .child("自己编写指令并选择触发条件。"),
                                 ),
                         ),
                 )
@@ -182,14 +182,14 @@ impl Automations {
                         div()
                             .text_size(px(20.))
                             .font_weight(gpui::FontWeight::SEMIBOLD)
-                            .child("New automation"),
+                            .child("新建自动化"),
                     )
                     .child(
                         div()
                             .mt(px(6.))
                             .text_size(px(13.))
                             .text_color(content(0.5))
-                            .child("Pick an example or start from scratch."),
+                            .child("选一个示例，或者从零开始。"),
                     )
                     .child(
                         div()

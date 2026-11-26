@@ -149,9 +149,9 @@ impl Render for HarnessUpdates {
                     .text_size(px(12.))
                     .font_weight(gpui::FontWeight::SEMIBOLD)
                     .child(if self.updates.len() == 1 {
-                        "Harness update available"
+                        "智能体程序有可用更新"
                     } else {
-                        "Harness updates available"
+                        "智能体程序有可用更新"
                     }),
             );
         if pending.len() > 1 {
@@ -159,7 +159,7 @@ impl Render for HarnessUpdates {
                 div()
                     .id("update-all-harnesses")
                     .role(Role::Button)
-                    .aria_label("Update all")
+                    .aria_label("全部更新")
                     .cursor_pointer()
                     .px(px(8.))
                     .py(px(4.))
@@ -168,14 +168,14 @@ impl Render for HarnessUpdates {
                     .text_color(content(0.7))
                     .hover(|s| s.bg(content(0.1)))
                     .on_click(cx.listener(move |this, _, _, cx| this.start(pending.clone(), cx)))
-                    .child("Update all"),
+                    .child("全部更新"),
             );
         }
         header = header.child(
             div()
                 .id("dismiss-harness-updates")
                 .role(Role::Button)
-                .aria_label("Dismiss harness updates")
+                .aria_label("忽略智能体程序更新")
                 .size(px(24.))
                 .flex()
                 .items_center()
@@ -209,7 +209,7 @@ impl Render for HarnessUpdates {
                     div()
                         .text_size(px(11.))
                         .text_color(gpui::rgb(0x34d399))
-                        .child(format!("✓ Updated to {version}")),
+                        .child(format!("✓ 已更新到 {version}")),
                 );
             } else {
                 let updating = matches!(state, Some(RowState::Updating));
@@ -257,11 +257,11 @@ impl Render for HarnessUpdates {
                                 ))
                             })
                             .child(if updating {
-                                "Updating"
+                                "更新中"
                             } else if matches!(state, Some(RowState::Failed(_))) {
-                                "Retry"
+                                "重试"
                             } else {
-                                "Update"
+                                "更新"
                             }),
                     );
             }
@@ -285,7 +285,7 @@ impl Render for HarnessUpdates {
         super::surface::glass_frame()
             .id("harness-update-notice")
             .role(Role::Status)
-            .aria_label("Harness updates")
+            .aria_label("智能体程序更新")
             .child(
                 panel.child(
                     div()
@@ -294,9 +294,9 @@ impl Render for HarnessUpdates {
                         .text_size(px(11.))
                         .text_color(content(0.5))
                         .child(if updated {
-                            "Model picker refreshed with the new version’s models."
+                            "模型选择器已刷新，可选用新版本的模型。"
                         } else {
-                            "New models often need the latest version."
+                            "新模型通常需要最新版本才能使用。"
                         }),
                 ),
             )

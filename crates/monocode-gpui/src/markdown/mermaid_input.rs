@@ -16,7 +16,7 @@ pub(super) fn expansion_budget(source: &str) -> Result<(), String> {
                 )
             })
         {
-            return Err("Diagram style command exceeds the parser budget.".into());
+            return Err("图表的样式命令超出了解析上限。".into());
         }
     }
     // The parser expands every pair of grouped endpoints, and duplicates the
@@ -53,7 +53,7 @@ pub(super) fn expansion_budget(source: &str) -> Result<(), String> {
             .saturating_add(commas.saturating_mul(commas) / 4)
     };
     if edges > MAX_PARSE_EXPANSIONS || assignments > MAX_PARSE_EXPANSIONS {
-        return Err("Diagram exceeds the parser expansion budget.".into());
+        return Err("图表超出了解析展开上限。".into());
     }
     Ok(())
 }
@@ -132,7 +132,7 @@ pub(super) fn validate_styles(graph: &Graph) -> Result<(), String> {
             .all(|value| attribute(value))
     });
     if !(nodes && edges && boxes && shapes && boundaries && relations) {
-        return Err("Diagram contains an unsupported or unsafe style value.".into());
+        return Err("图表包含不支持或不安全的样式值。".into());
     }
     Ok(())
 }

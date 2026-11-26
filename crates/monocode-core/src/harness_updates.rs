@@ -49,17 +49,17 @@ fn cwd() -> PathBuf {
     crate::accounts::home().unwrap_or_else(|| PathBuf::from("/"))
 }
 fn installed(kind: Kind) -> Result<String, String> {
-    let path = provider::resolve(kind).ok_or("CLI could not be resolved")?;
+    let path = provider::resolve(kind).ok_or("找不到 CLI")?;
     let output = cli::output(
         &path,
         &["--version".into()],
         &cwd(),
         Duration::from_secs(10),
     )?;
-    parse_version(&output).ok_or("CLI returned no version".into())
+    parse_version(&output).ok_or("CLI 没有返回版本号".into())
 }
 pub fn latest_version(kind: Kind) -> Result<String, String> {
-    let package = package(kind).ok_or("No update feed for harness")?;
+    let package = package(kind).ok_or("这个智能体程序没有更新源")?;
     let text = ureq::AgentBuilder::new()
         .timeout(Duration::from_secs(10))
         .build()
@@ -72,7 +72,7 @@ pub fn latest_version(kind: Kind) -> Result<String, String> {
         .map_err(|e| e.to_string())?;
     let body: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     parse_version(body["version"].as_str().unwrap_or(""))
-        .ok_or("npm registry returned no version".into())
+        .ok_or("npm 仓库没有返回版本号".into())
 }
 /// Hidden and unresolved providers are excluded; failures are deliberately silent.
 pub fn find_updates(hidden: &[String]) -> Vec<Update> {
@@ -104,9 +104,9 @@ pub fn run_update(update: &Update) -> Result<String, String> {
         Kind::Claude | Kind::Codex => &["update"],
         Kind::OpenCode => &["upgrade"],
         Kind::Pi => &["update", "--self"],
-        _ => return Err("No updater for harness".into()),
+        _ => return Err("这个智能体程序没有更新器".into()),
     };
-    let path = provider::resolve(update.harness).ok_or("CLI could not be resolved")?;
+    let path = provider::resolve(update.harness).ok_or("找不到 CLI")?;
     cli::output(
         &path,
         &args.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
@@ -117,12 +117,12 @@ pub fn run_update(update: &Update) -> Result<String, String> {
         error
             .lines()
             .rfind(|l| !l.trim().is_empty())
-            .unwrap_or("Update failed")
+            .unwrap_or("更新失败")
             .to_owned()
     })?;
     let version = installed(update.harness).unwrap_or_else(|_| update.installed.clone());
     if compare_versions(&version, &update.latest).is_lt() {
-        return Err(format!("Still on {version} after updating."));
+        return Err(format!("更新后仍然是 {version}。"));
     }
     catalog::invalidate_all(update.harness);
     // Claude reloads its catalog lazily for the account in use. Probing the

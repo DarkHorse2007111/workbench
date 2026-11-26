@@ -130,11 +130,11 @@ impl TranscriptView {
             .map(|item| item.title.trim().to_owned())
             .filter(|title| !title.is_empty());
         let label = format!(
-            "Open {} #{} in {}{}",
-            if pr { "pull request" } else { "issue" },
+            "打开{} #{}（{}）{}",
+            if pr { "拉取请求" } else { "议题" },
             work.number,
             work.repo,
-            title.map(|t| format!(": {t}")).unwrap_or_default()
+            title.map(|t| format!("：{t}")).unwrap_or_default()
         );
         let open_url = url.to_owned();
         let hovered = work.clone();
@@ -169,7 +169,7 @@ impl TranscriptView {
                     )
                     .child(format!(
                         "{} #{}",
-                        if pr { "PR" } else { "Issue" },
+                        if pr { "PR" } else { "议题" },
                         work.number
                     )),
             )
@@ -350,7 +350,7 @@ impl TranscriptView {
                 .mt(px(8.))
                 .child(headline(format!(
                     "{} #{}",
-                    if pr { "Pull request" } else { "Issue" },
+                    if pr { "拉取请求" } else { "议题" },
                     work.number
                 )))
                 .child(if summary.is_empty() {
@@ -360,7 +360,7 @@ impl TranscriptView {
                         .line_height(px(11. * 1.625))
                         .text_color(content(0.5))
                         .child(
-                            "Details aren't available here, but the link can still be opened on GitHub.",
+                            "此处无法显示详情，但仍可在 GitHub 上打开该链接。",
                         )
                 } else {
                     summary_text(summary.clone())
@@ -450,7 +450,7 @@ impl TranscriptView {
                         })
                         .when(author.is_some() && !updated.is_empty(), |d| d.child("·"))
                         .when(!updated.is_empty(), |d| {
-                            d.child(div().flex_shrink_0().child(format!("Updated {updated}")))
+                            d.child(div().flex_shrink_0().child(format!("更新于 {updated}")))
                         }),
                 )
             })
@@ -512,7 +512,7 @@ impl TranscriptView {
                                 .join(", ");
                             let mut stack = div()
                                 .id("work-item-assignees")
-                                .aria_label(format!("Assigned to {names}"))
+                                .aria_label(format!("已分配给 {names}"))
                                 .flex_shrink_0()
                                 .flex();
                             for (ix, person) in assignees.iter().take(3).enumerate() {
@@ -548,7 +548,7 @@ impl TranscriptView {
                     .text_size(px(10.))
                     .text_color(content(0.35))
                     .child(icon("external-link", 12.).text_color(content(0.35)))
-                    .child("Click the chip to open on GitHub"),
+                    .child("点击标签在 GitHub 上打开"),
             );
         let dismiss = cx.weak_entity();
         Some(
@@ -639,21 +639,21 @@ fn status(pr: bool, item: Option<&Item>) -> (&'static str, &'static str, Hsla) {
     match item {
         None => (
             open_icon,
-            if pr { "Pull request" } else { "Issue" },
+            if pr { "拉取请求" } else { "议题" },
             content(0.5),
         ),
-        Some(item) if item.draft => ("git-pull-request-draft", "Draft", content(0.5)),
-        Some(item) if item.state == "merged" => ("git-merge", "Merged", alpha(rgb(VIOLET), 0.9)),
+        Some(item) if item.draft => ("git-pull-request-draft", "草稿", content(0.5)),
+        Some(item) if item.state == "merged" => ("git-merge", "已合并", alpha(rgb(VIOLET), 0.9)),
         Some(item) if item.state == "closed" => (
             if pr {
                 "git-pull-request-closed"
             } else {
                 "circle-x"
             },
-            "Closed",
+            "已关闭",
             alpha(rgb(ROSE), 0.9),
         ),
-        Some(_) => (open_icon, "Open", alpha(rgb(EMERALD), 0.9)),
+        Some(_) => (open_icon, "开放", alpha(rgb(EMERALD), 0.9)),
     }
 }
 
@@ -690,7 +690,7 @@ fn skeleton() -> AnyElement {
     };
     div()
         .id("work-item-loading")
-        .aria_label("Loading GitHub details")
+        .aria_label("正在加载 GitHub 详情")
         .mt(px(10.))
         .flex()
         .flex_col()

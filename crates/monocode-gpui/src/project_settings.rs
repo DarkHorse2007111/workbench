@@ -186,13 +186,13 @@ impl AppearanceControls {
         cx: &mut Context<Self>,
     ) -> Self {
         let name = cx.new(|cx| {
-            let mut field = Input::field("Project name", "Project name", content(0.35), cx);
+            let mut field = Input::field("项目名称", "项目名称", content(0.35), cx);
             field.set_text(appearance.label(&project), cx);
             field.select_range(0..field.content.len(), cx);
             field
         });
         let custom_color = cx.new(|cx| {
-            let mut field = Input::field("Custom project color", "#RRGGBB", content(0.35), cx);
+            let mut field = Input::field("自定义项目颜色", "#RRGGBB", content(0.35), cx);
             field.set_text(format!("#{:06x}", appearance.color(&project)), cx);
             field
         });
@@ -255,7 +255,7 @@ impl AppearanceControls {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Choose project logo".into()),
+            prompt: Some("选择项目图标".into()),
         });
         let project = self.project.clone();
         cx.spawn(async move |this, cx| {
@@ -275,7 +275,7 @@ impl AppearanceControls {
                         .await
                 }
                 Ok(Ok(_)) => Ok(None),
-                _ => Err("Could not open the image picker.".into()),
+                _ => Err("无法打开图片选择器。".into()),
             };
             let _ = this.update(cx, |this, cx| {
                 this.busy = false;
@@ -301,7 +301,7 @@ impl Render for AppearanceControls {
             .id("project-appearance-controls")
             .debug_selector(|| "project-appearance-controls".into())
             .role(Role::Group)
-            .aria_label("Project appearance")
+            .aria_label("项目外观")
             .flex()
             .flex_col()
             .gap_2()
@@ -332,7 +332,7 @@ impl Render for AppearanceControls {
                                 .id("choose-project-logo")
                                 .debug_selector(|| "choose-project-logo".into())
                                 .role(Role::Button)
-                                .aria_label("Choose project logo")
+                                .aria_label("选择项目图标")
                                 .size(px(36.))
                                 .flex_shrink_0()
                                 .rounded_lg()
@@ -353,7 +353,7 @@ impl Render for AppearanceControls {
                                 .text_size(px(11.))
                                 .line_height(px(16.5))
                                 .text_color(content(0.5))
-                                .child("Project logo")
+                                .child("项目图标")
                                 .child(
                                     div()
                                         .truncate()
@@ -361,15 +361,15 @@ impl Render for AppearanceControls {
                                         .line_height(px(18.))
                                         .text_color(content(0.7))
                                         .child(if self.busy {
-                                            "Saving image…"
+                                            "正在保存图片…"
                                         } else {
-                                            "Shown in tabs and composer"
+                                            "显示在标签页和输入框中"
                                         }),
                                 ),
                         )
                         .when(self.appearance.logo.is_some(), |d| {
                             d.child(
-                                icon_button("remove-project-logo", "Remove project logo", "trash")
+                                icon_button("remove-project-logo", "移除项目图标", "trash")
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         this.appearance.logo = None;
                                         this.save(cx);
@@ -390,7 +390,7 @@ impl Render for AppearanceControls {
                             .id(("project-color", ix))
                             .debug_selector(move || format!("project-color-{ix}"))
                             .role(Role::Button)
-                            .aria_label(format!("Project color #{color:06x}"))
+                            .aria_label(format!("项目颜色 #{color:06x}"))
                             .aria_selected(current == color)
                             .size(px(20.))
                             .flex_shrink_0()
@@ -412,7 +412,7 @@ impl Render for AppearanceControls {
                         div()
                             .id("custom-project-color")
                             .role(Role::Button)
-                            .aria_label("Custom project color")
+                            .aria_label("自定义项目颜色")
                             .size(px(20.))
                             .rounded_full()
                             .border_2()
@@ -452,7 +452,7 @@ impl Render for AppearanceControls {
                     .text_size(px(11.))
                     .line_height(px(16.5))
                     .text_color(content(0.5))
-                    .child("Mascot")
+                    .child("吉祥物")
                     .child(
                         div()
                             .mt_1()
@@ -465,7 +465,7 @@ impl Render for AppearanceControls {
                                     .id(("project-mascot", ix))
                                     .debug_selector(move || format!("project-mascot-{ix}"))
                                     .role(Role::Button)
-                                    .aria_label(format!("Mascot {name}"))
+                                    .aria_label(format!("吉祥物 {name}"))
                                     .aria_selected(ix == shown)
                                     .size(px(20.))
                                     .rounded_md()
@@ -567,7 +567,7 @@ impl BackgroundDialog {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Choose background image".into()),
+            prompt: Some("选择背景图片".into()),
         });
         let project = self.project.clone();
         cx.spawn(async move |this, cx| {
@@ -587,7 +587,7 @@ impl BackgroundDialog {
                         .await
                 }
                 Ok(Ok(_)) => Ok(None),
-                _ => Err("Could not open the image picker.".into()),
+                _ => Err("无法打开图片选择器。".into()),
             };
             let _ = this.update(cx, |this, cx| {
                 this.busy = false;
@@ -665,7 +665,7 @@ impl BackgroundDialog {
                 div()
                     .id("project-background-effect-options")
                     .role(Role::ListBox)
-                    .aria_label("Project background effect options")
+                    .aria_label("项目背景效果选项")
                     .track_focus(&self.effect_focus)
                     .flex()
                     .flex_col()
@@ -743,9 +743,9 @@ impl BackgroundDialog {
         let probe = bounds.clone();
         let focus = self.sliders[usize::from(!empty)].clone();
         let label = if empty {
-            "Empty chat visibility"
+            "空白聊天中的可见度"
         } else {
-            "Session visibility"
+            "会话中的可见度"
         };
         div()
             .debug_selector(move || {
@@ -902,7 +902,7 @@ impl BackgroundDialog {
                             // React's inline label sits in a 16px / 24px line box.
                             .line_height(px(24.))
                             .font_weight(gpui::FontWeight::MEDIUM)
-                            .child("Background effect"),
+                            .child("背景效果"),
                     )
                     .child(
                         div()
@@ -919,7 +919,7 @@ impl BackgroundDialog {
                     .id("project-background-effect")
                     .debug_selector(|| "project-background-effect".into())
                     .role(Role::ComboBox)
-                    .aria_label("Project background effect")
+                    .aria_label("项目背景效果")
                     .aria_value(self.background.effect.label())
                     .aria_expanded(self.effect_open)
                     .track_focus(&self.effect_trigger_focus)
@@ -974,7 +974,7 @@ impl BackgroundDialog {
                     .text_size(px(13.))
                     .line_height(px(19.5))
                     .font_weight(gpui::FontWeight::MEDIUM)
-                    .child("Show on"),
+                    .child("显示范围"),
             )
             .child(
                 div()
@@ -991,9 +991,9 @@ impl BackgroundDialog {
                     .border_1()
                     .border_color(content(0.1))
                     .role(Role::RadioGroup)
-                    .aria_label("Show project background on")
+                    .aria_label("项目背景的显示范围")
                     .children(
-                        [(Scope::Empty, "Empty only"), (Scope::All, "All sessions")]
+                        [(Scope::Empty, "仅空白聊天"), (Scope::All, "所有会话")]
                             .into_iter()
                             .enumerate()
                             .map(|(ix, (scope, label))| {
@@ -1043,7 +1043,7 @@ impl Render for BackgroundDialog {
             .clone()
             .or_else(|| self.preview.read(cx).error.clone());
         div().id("project-background-dialog").debug_selector(||"project-background-dialog".into())
-            .role(Role::Dialog).aria_label("Background Image").track_focus(&self.focus)
+            .role(Role::Dialog).aria_label("背景图片").track_focus(&self.focus)
             .relative().min_h_0().max_h(px(window.viewport_size().height.as_f32()-34.))
             .flex().flex_col().text_color(content(1.))
             .child(self.bounds.layout_probe())
@@ -1056,24 +1056,24 @@ impl Render for BackgroundDialog {
             .on_mouse_up(MouseButton::Left,cx.listener(|this,_,_,_|this.dragging=None))
             .child(div().debug_selector(||"background-dialog-header".into()).flex_shrink_0().flex().items_start().gap_2().px_4().pt_3()
                 .child(div().min_w_0().flex_1().pt(px(2.)).flex().flex_col()
-                    .child(div().debug_selector(||"background-dialog-title".into()).text_size(px(16.)).line_height(px(20.)).font_weight(gpui::FontWeight::SEMIBOLD).child("Background Image"))
-                    .child(div().mt(px(2.)).min_w_0().truncate().text_size(px(12.)).line_height(px(16.5)).text_color(content(0.5)).child(format!("Choose a background image for {}",self.appearance.label(&self.project)))))
-                .child(icon_button("close-project-background","Close background settings","close").size(px(28.)).on_click(cx.listener(|_,_,_,cx|cx.emit(Event::Close)))))
+                    .child(div().debug_selector(||"background-dialog-title".into()).text_size(px(16.)).line_height(px(20.)).font_weight(gpui::FontWeight::SEMIBOLD).child("背景图片"))
+                    .child(div().mt(px(2.)).min_w_0().truncate().text_size(px(12.)).line_height(px(16.5)).text_color(content(0.5)).child(format!("为 {} 选择背景图片",self.appearance.label(&self.project)))))
+                .child(icon_button("close-project-background","关闭背景设置","close").size(px(28.)).on_click(cx.listener(|_,_,_,cx|cx.emit(Event::Close)))))
             .child(div().id("background-dialog-body").debug_selector(||"background-dialog-body".into())
                 .min_h_0().overflow_y_scroll().flex().flex_col().gap_5().p_4()
                 .child(div().flex_shrink_0().flex().flex_col()
                     .child(div().debug_selector(||"background-dialog-preview".into()).h(px(162.)).flex_shrink_0().overflow_hidden().rounded(px(12.)).border_1().border_color(content(0.1))
                         .bg(if self.background.effect==Effect::GradientBlur {rgb(0x171717).into()} else {content(0.05)})
-                        .child(div().relative().h(px(160.)).child(self.preview.clone()).when(!has_image,|d|d.flex().items_center().justify_center().child(div().text_size(px(12.)).text_color(content(0.4)).child("No background selected")))))
-                    .child(button("choose-project-background",if self.busy{"Saving image…"}else if has_image{"Change image"}else{"Choose image"})
+                        .child(div().relative().h(px(160.)).child(self.preview.clone()).when(!has_image,|d|d.flex().items_center().justify_center().child(div().text_size(px(12.)).text_color(content(0.4)).child("未选择背景")))))
+                    .child(button("choose-project-background",if self.busy{"正在保存图片…"}else if has_image{"更换图片"}else{"选择图片"})
                         .mt_2().flex_shrink_0().on_click(cx.listener(|this,_,_,cx|this.choose(cx))))
                     .child(div().mt(px(6.)).text_size(px(11.)).line_height(px(17.875)).text_color(content(0.45))
-                        .child(if has_image{"This image overrides the global background for this project."}else{"No background selected for this project."}))
+                        .child(if has_image{"此图片会覆盖该项目的全局背景。"}else{"尚未为此项目选择背景。"}))
                     .when_some(error,|d,error|d.child(div().mt(px(6.)).text_size(px(12.)).line_height(px(18.)).text_color(rgb(0xff6467)).child(error))))
                 .when(has_image,|d|d.child(self.effect_row(cx)))
                 .child(self.scope_row(cx))
                 .child(self.slider(true,cx)).child(self.slider(false,cx))
-                .when(has_image,|d|d.child(button("remove-project-background","Remove background image").flex_shrink_0().text_color(rgb(0xff6467))
+                .when(has_image,|d|d.child(button("remove-project-background","移除背景图片").flex_shrink_0().text_color(rgb(0xff6467))
                     .on_click(cx.listener(|this,_,_,cx|{this.background=Background::default();this.effect_open=false;this.error=None;this.save(cx);}))))
             )
             .children(self.effect_popup(cx))

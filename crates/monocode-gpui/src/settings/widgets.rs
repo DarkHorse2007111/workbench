@@ -595,7 +595,7 @@ impl SettingsView {
                     .id(SharedString::from(format!("select-{id}")))
                     .debug_selector(move || format!("settings-select-{id}"))
                     .role(Role::ComboBox)
-                    .aria_label(format!("{label}: {trigger_label}"))
+                    .aria_label(format!("{label}：{trigger_label}"))
                     .aria_expanded(open)
                     .relative()
                     .w_full()
@@ -791,7 +791,7 @@ impl SettingsView {
                                                 .text_size(px(12.))
                                                 .line_height(px(16.))
                                                 .text_color(content(0.5))
-                                                .child("No matches"),
+                                                .child("没有匹配项"),
                                         )
                                     }),
                             )
@@ -854,7 +854,7 @@ impl SettingsView {
         let value = self.selected_project.clone();
         self.select(
             "settings-project",
-            "Project",
+            "项目",
             &value,
             options,
             None,

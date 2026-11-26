@@ -140,7 +140,7 @@ impl TranscriptView {
         let failed = matches!(tool.state, ToolState::Failed | ToolState::Cancelled);
         let is_search =
             matches!(shown.action.as_str(), "Find" | "Search") && !shown.target.is_empty();
-        let action = if is_search { "Search" } else { &shown.action };
+        let action = if is_search { "搜索" } else { &shown.action };
         let is_file = matches!(shown.action.as_str(), "Read" | "Edit" | "Write" | "List");
         let target_path = if is_file {
             shown.file_path.as_deref().map(|path| {
@@ -175,10 +175,10 @@ impl TranscriptView {
             _ => format!("{action} {}", shown.target),
         };
         let state_label = match tool.state {
-            ToolState::Running => "Running",
-            ToolState::Completed => "Completed",
-            ToolState::Failed => "Failed",
-            ToolState::Cancelled => "Cancelled",
+            ToolState::Running => "运行中",
+            ToolState::Completed => "已完成",
+            ToolState::Failed => "失败",
+            ToolState::Cancelled => "已取消",
         };
         // Chained commands and failures share one disclosure: steps, then error.
         let error_key = format!("tool-detail:{start}:{}", tool.id);
@@ -234,7 +234,7 @@ impl TranscriptView {
             .id(gpui::SharedString::from(format!("tool:{identity}")))
             .debug_selector(move || format!("tool-{start}"))
             .role(Role::Group)
-            .aria_label(format!("{state_label} tool call: {caption}"))
+            .aria_label(format!("工具调用（{state_label}）：{caption}"))
             .flex()
             .w_full()
             .min_w_0()
@@ -308,7 +308,7 @@ impl TranscriptView {
                                             content(0.5)
                                         })
                                         .aria_label(format!(
-                                            "{hidden} more patterns: {}",
+                                            "另有 {hidden} 个模式：{}",
                                             patterns[2..].join(", ")
                                         ))
                                         .child(format!("+{hidden}")),
@@ -326,7 +326,7 @@ impl TranscriptView {
                         })
                         .when_some(target_path, |d, path| {
                             d.role(Role::Button)
-                                .aria_label(format!("Open {path}"))
+                                .aria_label(format!("打开 {path}"))
                                 .cursor_pointer()
                                 .hover(|style| style.text_color(rgb(0x7dd3fc)))
                                 .on_click(move |_, window, cx| {
@@ -389,7 +389,7 @@ impl TranscriptView {
                                             .child(div().min_w_0().truncate().child(label.clone()))
                                             .when_some(path, |d, path| {
                                                 d.role(Role::Button)
-                                                    .aria_label(format!("Open {path}"))
+                                                    .aria_label(format!("打开 {path}"))
                                                     .cursor_pointer()
                                                     .hover(|style| style.text_color(rgb(0x7dd3fc)))
                                                     .on_click(move |_, window, cx| {
@@ -424,7 +424,7 @@ impl TranscriptView {
                                                 content(0.5)
                                             })
                                             .aria_label(format!(
-                                                "{hidden} more steps: {}",
+                                                "另有 {hidden} 个步骤：{}",
                                                 rest.join(", ")
                                             ))
                                             .child(format!("+{hidden}")),
@@ -445,9 +445,9 @@ impl TranscriptView {
                             .role(Role::Button)
                             .aria_expanded(error_open)
                             .aria_label(format!(
-                                "{} {} for {caption}",
-                                if error_open { "Hide" } else { "Show" },
-                                if has_error { "error details" } else { "steps" }
+                                "{}{}：{caption}",
+                                if error_open { "隐藏" } else { "显示" },
+                                if has_error { "错误详情" } else { "步骤" }
                             ))
                             .p_1()
                             .child(
@@ -514,7 +514,7 @@ impl TranscriptView {
                                     )
                                     .when_some(path, |d, path| {
                                         d.role(Role::Button)
-                                            .aria_label(format!("Open {path}"))
+                                            .aria_label(format!("打开 {path}"))
                                             .cursor_pointer()
                                             .hover(|style| style.text_color(rgb(0x7dd3fc)))
                                             .on_click(move |_, window, cx| {

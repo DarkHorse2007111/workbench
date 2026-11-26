@@ -40,7 +40,7 @@ impl Shell {
                 })
                 .detach();
             }
-            Err(error) => self.error = Some(format!("Operator app access: {error}")),
+            Err(error) => self.error = Some(format!("操作者应用访问出错：{error}")),
         }
     }
     fn finish_app_call(

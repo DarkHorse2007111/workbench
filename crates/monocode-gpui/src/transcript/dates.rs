@@ -7,7 +7,7 @@ pub(super) fn full_stamp(at: u64) -> String {
     i64::try_from(at)
         .ok()
         .and_then(DateTime::from_timestamp_millis)
-        .map(|date| date.with_timezone(&Local).format("%c").to_string())
+        .map(|date| date.with_timezone(&Local).format("%Y年%-m月%-d日 %H:%M:%S").to_string())
         .unwrap_or_default()
 }
 
@@ -25,13 +25,13 @@ pub(crate) fn opens_stretch(at: Option<u64>, previous: Option<u64>) -> bool {
 
 fn day_label(date: NaiveDate, today: NaiveDate) -> String {
     if date == today {
-        "Today".into()
+        "今天".into()
     } else if Some(date) == today.pred_opt() {
-        "Yesterday".into()
+        "昨天".into()
     } else if date.year() == today.year() {
-        date.format("%a, %b %-d").to_string()
+        date.format("%-m月%-d日").to_string()
     } else {
-        date.format("%a, %b %-d, %Y").to_string()
+        date.format("%Y年%-m月%-d日").to_string()
     }
 }
 

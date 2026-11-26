@@ -268,7 +268,7 @@ impl Shell {
             .id("panel-terminal")
             .debug_selector(|| "panel-terminal".into())
             .role(Role::Region)
-            .aria_label("Terminal")
+            .aria_label("终端")
             .size_full()
             .flex()
             .flex_col()
@@ -331,8 +331,8 @@ impl Shell {
             .get(&self.workspace.project)
             .map_or(0, |d| d.terminals.len());
         vec![
-            MenuAction::new("close", "Close").into(),
-            MenuAction::new("close-others", "Close Others")
+            MenuAction::new("close", "关闭").into(),
+            MenuAction::new("close-others", "关闭其他")
                 .disabled(count < 2 || ix >= count)
                 .into(),
         ]
@@ -370,10 +370,10 @@ impl Shell {
         let message = match running.as_slice() {
             [] => None,
             [(label, process)] => Some(format!(
-                "\"{process}\" is still running in {label}. Close this terminal anyway?"
+                "“{process}”仍在 {label} 中运行。仍要关闭这个终端吗？"
             )),
             many => Some(format!(
-                "These terminals are still running:\n{}\n\nClose them anyway?",
+                "以下终端仍在运行：\n{}\n\n仍要关闭它们吗？",
                 many.iter()
                     .map(|(label, process)| format!("• {label} ({process})"))
                     .collect::<Vec<_>>()
@@ -388,7 +388,7 @@ impl Shell {
             gpui::PromptLevel::Warning,
             &message,
             None,
-            &["Close", "Cancel"],
+            &["关闭", "取消"],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -649,7 +649,7 @@ impl Shell {
                 div()
                     .id("terminal-tabs")
                     .role(Role::TabList)
-                    .aria_label("Terminals")
+                    .aria_label("终端")
                     .track_scroll(&self.dock_tab_scroll)
                     .flex_1()
                     .min_w_0()
@@ -775,7 +775,7 @@ impl Shell {
                                             .id(("terminal-tab-close", ix))
                                             .role(Role::Button)
                                             .aria_label(SharedString::from(format!(
-                                                "Close {label}"
+                                                "关闭 {label}"
                                             )))
                                             .group("terminal-tab-close")
                                             .absolute()
@@ -915,7 +915,7 @@ impl Shell {
                             ),
                         )
                         .child(
-                            icon_button("move-terminal", "Move Terminal", side)
+                            icon_button("move-terminal", "移动终端", side)
                                 .child(move_anchor.probe())
                                 .on_click(cx.listener(move |this, _, window, cx| {
                                     // ExplorerMenu hangs from the button's bottom-left corner.
@@ -976,7 +976,7 @@ impl Shell {
                 .get(&self.workspace.project)
                 .is_some_and(|d| !d.terminals.is_empty());
             let label: SharedString = if has_terminals {
-                "Terminal".into()
+                "终端".into()
             } else {
                 NEW_TERMINAL_LABEL.into()
             };
@@ -1016,7 +1016,7 @@ impl Shell {
                                 }
                             })
                             .child(icon("terminal", 14.))
-                            .child("Terminal")
+                            .child("终端")
                             .on_click(
                                 cx.listener(|this, _, window, cx| this.toggle_terminal(window, cx)),
                             ),
@@ -1030,14 +1030,14 @@ impl Shell {
             .clone();
         let many = running.len() > 1;
         let aria = match (running.as_slice(), open) {
-            ([one], true) => format!("Hide {}", one.process),
-            ([one], false) => format!("Show {}", one.process),
-            (_, true) => "Hide running terminals".into(),
-            (all, false) => format!("{} terminals are running processes", all.len()),
+            ([one], true) => format!("隐藏 {}", one.process),
+            ([one], false) => format!("显示 {}", one.process),
+            (_, true) => "隐藏运行中的终端".into(),
+            (all, false) => format!("{} 个终端正在运行进程", all.len()),
         };
         let description = running
             .iter()
-            .map(|r| format!("\"{}\" in {}", r.process, r.label))
+            .map(|r| format!("“{}”（位于 {}）", r.process, r.label))
             .collect::<Vec<_>>()
             .join("\n");
         let first = running[0].ix;
@@ -1109,13 +1109,13 @@ impl Shell {
     ) -> Option<(SharedString, Vec<MenuItem>, f32, MenuStyle)> {
         match target {
             MenuTarget::TerminalTab(ix) => Some((
-                "File tab actions".into(),
+                "终端标签页操作".into(),
                 self.terminal_tab_menu(*ix),
                 160.,
                 MenuStyle::Explorer,
             )),
             MenuTarget::RunningTerminals => Some((
-                "Running terminals".into(),
+                "运行中的终端".into(),
                 self.running_terminals_menu(cx),
                 192.,
                 MenuStyle::Explorer,
@@ -1141,14 +1141,14 @@ pub(super) fn footer_separator() -> gpui::Div {
         .bg(content(0.12))
 }
 const NEW_TERMINAL_LABEL: &str = if cfg!(target_os = "macos") {
-    "New Terminal (⌘`)"
+    "新建终端 (⌘`)"
 } else {
-    "New Terminal (Ctrl+`)"
+    "新建终端 (Ctrl+`)"
 };
 const HIDE_TERMINAL_LABEL: &str = if cfg!(target_os = "macos") {
-    "Hide Terminal (⌘J)"
+    "隐藏终端 (⌘J)"
 } else {
-    "Hide Terminal (Ctrl+J)"
+    "隐藏终端 (Ctrl+J)"
 };
 
 #[cfg(test)]

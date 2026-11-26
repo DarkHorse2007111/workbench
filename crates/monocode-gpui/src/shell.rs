@@ -417,29 +417,29 @@ const CORNER_CONTROL_GAP: f32 = 4.;
 const CORNER_BUTTONS_WIDTH: f32 = 48. + 2. * CORNER_CONTROL_GAP;
 // TitleBar.tsx's labels, with their shortcuts.
 const TOGGLE_SIDEBAR_LABEL: &str = if cfg!(target_os = "macos") {
-    "Toggle Sidebar (⌘B)"
+    "切换侧边栏 (⌘B)"
 } else {
-    "Toggle Sidebar (Ctrl+B)"
+    "切换侧边栏 (Ctrl+B)"
 };
 const BACK_LABEL: &str = if cfg!(target_os = "macos") {
-    "Back (⌘[)"
+    "后退 (⌘[)"
 } else {
-    "Back (Ctrl+[)"
+    "后退 (Ctrl+[)"
 };
 const FORWARD_LABEL: &str = if cfg!(target_os = "macos") {
-    "Forward (⌘])"
+    "前进 (⌘])"
 } else {
-    "Forward (Ctrl+])"
+    "前进 (Ctrl+])"
 };
 const TOGGLE_RIGHT_PANEL_LABEL: &str = if cfg!(target_os = "macos") {
-    "Toggle right sidebar (⌘⇧B)"
+    "切换会话侧栏 (⌘⇧B)"
 } else {
-    "Toggle right sidebar (Ctrl+Shift+B)"
+    "切换会话侧栏 (Ctrl+Shift+B)"
 };
 const TOGGLE_RIGHT_PANEL_DOT_LABEL: &str = if cfg!(target_os = "macos") {
-    "Toggle right sidebar (⌘⇧B, uncommitted changes)"
+    "切换会话侧栏 (⌘⇧B，有未提交的更改)"
 } else {
-    "Toggle right sidebar (Ctrl+Shift+B, uncommitted changes)"
+    "切换会话侧栏 (Ctrl+Shift+B，有未提交的更改)"
 };
 const MOD: &str = if cfg!(target_os = "macos") {
     "⌘"
@@ -447,11 +447,11 @@ const MOD: &str = if cfg!(target_os = "macos") {
     "Ctrl+"
 };
 const REVEAL_LABEL: &str = if cfg!(target_os = "macos") {
-    "Reveal in Finder"
+    "在访达中显示"
 } else if cfg!(target_os = "windows") {
-    "Reveal in File Explorer"
+    "在文件资源管理器中显示"
 } else {
-    "Open Containing Folder"
+    "打开所在文件夹"
 };
 
 struct TabDrag {
@@ -1558,7 +1558,7 @@ impl Shell {
                         }
                     }
                     Err(error) => {
-                        this.error = Some(format!("Could not update archive: {error}"));
+                        this.error = Some(format!("无法更新归档状态：{error}"));
                         this.invalidate_chrome(cx);
                         cx.notify();
                     }
@@ -1601,7 +1601,7 @@ impl Shell {
             };
             let mut summary = locked(&store)?.create(&transfer.target.provider, &transfer.cwd)?;
             summary.title = if transfer.kind == TransferKind::SecondOpinion {
-                "Second opinion".into()
+                "第二意见".into()
             } else {
                 transfer.title
             };
@@ -1983,15 +1983,15 @@ impl Shell {
         }
         self.quit_prompted = true;
         let detail = if self.unsaved_files(cx) {
-            "Running agents and terminals will stop, and unsaved file edits will be lost."
+            "正在运行的智能体和终端将会停止，未保存的文件修改也会丢失。"
         } else {
-            "Running agents and terminals will stop."
+            "正在运行的智能体和终端将会停止。"
         };
         let answer = window.prompt(
             gpui::PromptLevel::Warning,
-            "Reload Monocode Native?",
+            "重新加载 Monocode Native？",
             Some(detail),
-            &["Reload", "Cancel"],
+            &["重新加载", "取消"],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -2016,9 +2016,9 @@ impl Shell {
         self.quit_prompted = true;
         let answer = window.prompt(
             gpui::PromptLevel::Warning,
-            "Quit with unsaved file edits?",
-            Some("Save your files before quitting to keep your changes."),
-            &["Quit Without Saving", "Cancel"],
+            "有未保存的文件修改，仍要退出吗？",
+            Some("请在退出前保存文件，以免丢失更改。"),
+            &["不保存直接退出", "取消"],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -2337,7 +2337,7 @@ impl Shell {
                     .id(("drag-session-pane", id as usize))
                     .debug_selector(move || format!("drag-session-pane-{id}"))
                     .role(Role::Button)
-                    .aria_label("Drag to reorder pane")
+                    .aria_label("拖动以重新排列窗格")
                     .w(px(20.))
                     .h(px(30.))
                     .flex_shrink_0()
@@ -2410,7 +2410,7 @@ impl Shell {
                 div()
                     .id(("close-chat-pane", id as usize))
                     .role(Role::Button)
-                    .aria_label("Close pane")
+                    .aria_label("关闭窗格")
                     .group("close-chat-pane")
                     .size(px(20.))
                     .flex_shrink_0()
@@ -2623,7 +2623,7 @@ impl Shell {
                     .debug_selector(move || format!("pane-sash-{key}"))
                     .group("resize-handle")
                     .role(Role::Splitter)
-                    .aria_label("Resize panes")
+                    .aria_label("调整窗格大小")
                     .absolute()
                     .map(|d| {
                         if row {
@@ -2906,7 +2906,7 @@ impl Shell {
                         .id(("review-sash", id as usize))
                         .group("resize-handle")
                         .role(Role::Splitter)
-                        .aria_label("Resize panes")
+                        .aria_label("调整窗格大小")
                         .absolute()
                         .top_0()
                         .bottom_0()
@@ -3128,7 +3128,7 @@ impl Shell {
     /// opens if it was hidden.
     fn new_terminal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.workspace.project.starts_with("remote://") {
-            self.error = Some("Terminals are not available on remote projects.".into());
+            self.error = Some("远程项目暂不支持终端。".into());
             cx.notify();
             return;
         }
@@ -3169,7 +3169,7 @@ impl Shell {
     /// Terminal: Toggle (cmd-j).
     fn toggle_terminal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.workspace.project.starts_with("remote://") {
-            self.error = Some("Terminals are not available on remote projects.".into());
+            self.error = Some("远程项目暂不支持终端。".into());
             cx.notify();
             return;
         }
@@ -3238,9 +3238,9 @@ impl Shell {
             };
             let answer = window.prompt(
                 gpui::PromptLevel::Warning,
-                &format!("\"{process}\" is still running in {label}. Stop it and close the panel?"),
+                &format!("“{process}”仍在 {label} 中运行。要停止它并关闭面板吗？"),
                 None,
-                &["Stop", "Cancel"],
+                &["停止", "取消"],
                 cx,
             );
             cx.spawn_in(window, async move |this, cx| {
@@ -3260,9 +3260,9 @@ impl Shell {
         };
         let answer = window.prompt(
             gpui::PromptLevel::Warning,
-            &format!("\"{process}\" is still running in {label}. Close this terminal anyway?"),
+            &format!("“{process}”仍在 {label} 中运行。仍要关闭这个终端吗？"),
             None,
-            &["Close", "Cancel"],
+            &["关闭", "取消"],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -3429,7 +3429,7 @@ impl Shell {
             .debug_selector(|| "terminal-dock-sash".into())
             .group("resize-handle")
             .role(Role::Splitter)
-            .aria_label("Resize terminal")
+            .aria_label("调整终端大小")
             .absolute()
             .child(resize_border(!vertical, self.dock_resize.is_some()))
             .map(|d| match dock.side {
@@ -3468,7 +3468,7 @@ impl Shell {
             .id("terminal-dock")
             .debug_selector(|| "terminal-dock".into())
             .role(Role::Region)
-            .aria_label("Terminal")
+            .aria_label("终端")
             .relative()
             .flex_shrink_0()
             .overflow_hidden()
@@ -4143,7 +4143,7 @@ impl Shell {
         cx.spawn(async move |this, cx| {
             if let Err(error) = work.await {
                 let _ = this.update(cx, |this, cx| {
-                    this.error = Some(format!("Could not save workspace: {error}"));
+                    this.error = Some(format!("无法保存工作区：{error}"));
                     cx.notify();
                 });
             }
@@ -4570,7 +4570,7 @@ impl Shell {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Open project".into()),
+            prompt: Some("打开项目".into()),
         });
         cx.spawn(async move |this, cx| match picker.await {
             Ok(Ok(Some(paths))) => {
@@ -4585,7 +4585,7 @@ impl Shell {
             Ok(Ok(None)) => {}
             error => {
                 let _ = this.update(cx, |this, cx| {
-                    this.error = Some(format!("Could not open folder: {error:?}"));
+                    this.error = Some(format!("无法打开文件夹：{error:?}"));
                     cx.notify();
                 });
             }
@@ -4653,7 +4653,7 @@ impl Shell {
                             groups.add_to_folder(folder, id);
                             let groups = groups.clone();
                             let project = cwd.clone();
-                            this.store_write("save folders", cx, move |store| {
+                            this.store_write("保存文件夹", cx, move |store| {
                                 store.save_groups(&project, &groups)
                             });
                         }
@@ -4882,7 +4882,7 @@ impl Shell {
             .debug_selector(move || id.into())
             .group("resize-handle")
             .role(Role::Splitter)
-            .aria_label("Resize right sidebar")
+            .aria_label("调整会话侧栏大小")
             .w(px(6.))
             .cursor(CursorStyle::ResizeLeftRight)
             .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
@@ -5259,9 +5259,9 @@ impl Shell {
     }
     fn file_search_button(&self, cx: &Context<Self>) -> gpui::Stateful<gpui::Div> {
         let label = if cfg!(target_os = "macos") {
-            "Search files (⌘P)"
+            "搜索文件 (⌘P)"
         } else {
-            "Search files (Ctrl+P)"
+            "搜索文件 (Ctrl+P)"
         };
         icon_button("titlebar-file-search", label, "search")
             .debug_selector(|| "titlebar-file-search".into())
@@ -5444,19 +5444,19 @@ impl Shell {
                 ("".into(), Vec::new(), 160., MenuStyle::Explorer)
             }
             MenuTarget::Actions => (
-                "Actions".into(),
+                "操作".into(),
                 self.actions_menu(),
                 200.,
                 MenuStyle::Explorer,
             ),
             MenuTarget::NewTab => (
-                "New tab".into(),
+                "新建标签页".into(),
                 vec![
-                    MenuAction::new("session", "New Session")
+                    MenuAction::new("session", "新建会话")
                         .icon("plus")
                         .shortcut(format!("{MOD}N"))
                         .into(),
-                    MenuAction::new("terminal", "New Terminal")
+                    MenuAction::new("terminal", "新建终端")
                         .icon("terminal")
                         .shortcut(format!("{MOD}J"))
                         .into(),
@@ -5483,25 +5483,25 @@ impl Shell {
                 let mut items = vec![
                     MenuAction::new(
                         if pinned { "unpin" } else { "pin" },
-                        if pinned { "Unpin Tab" } else { "Pin Tab" },
+                        if pinned { "取消固定标签页" } else { "固定标签页" },
                     )
                     .into(),
                     MenuItem::Separator,
-                    MenuAction::new("close", "Close Tab")
+                    MenuAction::new("close", "关闭标签页")
                         .shortcut(format!("{MOD}W"))
                         .disabled(!closable)
                         .into(),
                     MenuItem::Separator,
-                    MenuAction::new("others", "Close Other Tabs")
+                    MenuAction::new("others", "关闭其他标签页")
                         .disabled(count < 2)
                         .into(),
-                    MenuAction::new("right", "Close Tabs to the Right")
+                    MenuAction::new("right", "关闭右侧标签页")
                         .disabled(ix + 1 >= count)
                         .into(),
-                    MenuAction::new("left", "Close Tabs to the Left")
+                    MenuAction::new("left", "关闭左侧标签页")
                         .disabled(ix == 0)
                         .into(),
-                    MenuAction::new("all", "Close All Tabs")
+                    MenuAction::new("all", "关闭所有标签页")
                         .shortcut(if cfg!(target_os = "macos") {
                             "⌘⇧W"
                         } else {
@@ -5521,21 +5521,21 @@ impl Shell {
                         MenuAction::new(
                             "archive",
                             if self.session_metadata(id, cx).summary.archived {
-                                "Unarchive"
+                                "取消归档"
                             } else {
-                                "Archive"
+                                "归档"
                             },
                         )
                         .into(),
-                        MenuAction::new("delete", "Delete").danger().into(),
+                        MenuAction::new("delete", "删除").danger().into(),
                     ]);
                 }
                 (
                     format!(
-                        "Tab actions for {}",
+                        "{} 的标签页操作",
                         match &tab {
                             TitleTab::Session(id) => title(id),
-                            TitleTab::Search => "Search".into(),
+                            TitleTab::Search => "搜索".into(),
                             TitleTab::App(view) => view.label().into(),
                             TitleTab::Mono { id, .. } => self
                                 .monos
@@ -5552,13 +5552,13 @@ impl Shell {
                 )
             }
             MenuTarget::Session(id) => (
-                format!("Session actions for {}", title(id)).into(),
+                format!("{} 的会话操作", title(id)).into(),
                 self.session_menu_items(*id, cx),
                 228.,
                 MenuStyle::Explorer,
             ),
             MenuTarget::Folder(folder) => (
-                "Folder actions".into(),
+                "文件夹操作".into(),
                 self.folder_menu_items(folder, events, cx),
                 228.,
                 MenuStyle::Explorer,
@@ -5570,12 +5570,12 @@ impl Shell {
                     .get(&self.workspace.project)
                     .map_or(DockSide::Bottom, |d| d.side);
                 (
-                    "Move terminal".into(),
+                    "移动终端".into(),
                     [
-                        ("bottom", "Dock Bottom", DockSide::Bottom),
-                        ("top", "Dock Top", DockSide::Top),
-                        ("left", "Dock Left", DockSide::Left),
-                        ("right", "Dock Right", DockSide::Right),
+                        ("bottom", "停靠到底部", DockSide::Bottom),
+                        ("top", "停靠到顶部", DockSide::Top),
+                        ("left", "停靠到左侧", DockSide::Left),
+                        ("right", "停靠到右侧", DockSide::Right),
                     ]
                     .into_iter()
                     .map(|(id, label, s)| MenuAction::new(id, label).checked(s == side).into())
@@ -5585,24 +5585,24 @@ impl Shell {
                 )
             }
             MenuTarget::SessionFilter => (
-                "Filter sessions".into(),
+                "筛选会话".into(),
                 self.filter_menu_items(cx),
                 228.,
                 MenuStyle::Filter,
             ),
             MenuTarget::SidebarOptions => (
-                "Sidebar options".into(),
+                "侧边栏选项".into(),
                 self.sidebar_options_menu_items(),
                 184.,
                 MenuStyle::Filter,
             ),
             MenuTarget::ProjectRailAdd => (
-                "Open project".into(),
+                "打开项目".into(),
                 vec![
-                    MenuAction::new("open-project", "Open folder…")
+                    MenuAction::new("open-project", "打开文件夹…")
                         .icon("folder-add")
                         .into(),
-                    MenuAction::new("open-remote-project", "Open folder on a machine…")
+                    MenuAction::new("open-remote-project", "打开远程机器上的文件夹…")
                         .icon("globe")
                         .into(),
                 ],
@@ -5663,7 +5663,7 @@ impl Shell {
                 ));
                 let focus = picker.read(cx).search_focus(cx);
                 (
-                    "Switch project".into(),
+                    "切换项目".into(),
                     vec![MenuItem::Custom(picker.into(), focus)],
                     286.,
                     MenuStyle::Switcher,
@@ -5707,11 +5707,11 @@ impl Shell {
                             &self.workspace.project,
                         ))
                     });
-                let worktree = MenuAction::new("switch-worktree", "Switch worktree")
+                let worktree = MenuAction::new("switch-worktree", "切换工作树")
                     .icon("folder-tree")
                     .flyout(self.worktree_flyout(events, window, cx));
                 (
-                    format!("{} menu", self.project_label(&self.workspace.project)).into(),
+                    format!("{} 菜单", self.project_label(&self.workspace.project)).into(),
                     vec![
                         match branch {
                             Some(branch) => worktree.value(branch),
@@ -5719,7 +5719,7 @@ impl Shell {
                         }
                         .into(),
                         MenuItem::Separator,
-                        MenuAction::new("switch-project", "Switch project")
+                        MenuAction::new("switch-project", "切换项目")
                             .icon("folder")
                             .flyout(Flyout {
                                 view: picker.into(),
@@ -5731,14 +5731,14 @@ impl Shell {
                                 surface: None,
                             })
                             .into(),
-                        MenuAction::new("project-settings", "Project settings")
+                        MenuAction::new("project-settings", "项目设置")
                             .icon("sliders")
                             .flyout(self.project_settings_flyout(events, window, cx))
                             .into(),
-                        MenuAction::new("open-remote-project", "Open folder on a machine…")
+                        MenuAction::new("open-remote-project", "打开远程机器上的文件夹…")
                             .icon("globe")
                             .into(),
-                        MenuAction::new("settings", "Settings")
+                        MenuAction::new("settings", "设置")
                             .icon("settings")
                             .shortcut(format!("{MOD},"))
                             .into(),
@@ -5750,13 +5750,13 @@ impl Shell {
             MenuTarget::ProjectRailGroup(id) => {
                 let controls = self.project_rail_group_controls(id, events, window, cx);
                 (
-                    "Project group actions".into(),
+                    "项目分组操作".into(),
                     vec![
                         MenuItem::Custom(controls.clone().into(), controls.read(cx).focus(cx)),
                         MenuItem::Separator,
-                        MenuAction::new("delete-project-group", "Delete group")
+                        MenuAction::new("delete-project-group", "删除分组")
                             .icon("trash")
-                            .description("Projects will become ungrouped")
+                            .description("其中的项目将变为未分组")
                             .danger()
                             .into(),
                     ],
@@ -5770,17 +5770,17 @@ impl Shell {
                 let mut items: Vec<MenuItem> = vec![
                     MenuItem::Custom(controls.clone().into(), controls.read(cx).focus(cx)),
                     MenuItem::Separator,
-                    MenuAction::new("project-theme", "Theme colors")
+                    MenuAction::new("project-theme", "主题颜色")
                         .icon("palette")
                         .into(),
-                    MenuAction::new("background", "Background image")
+                    MenuAction::new("background", "背景图片")
                         .icon("image-add")
                         .into(),
                 ];
                 if *rail {
-                    let mut groups = vec![MenuAction::new("project-group:new", "New group…")];
+                    let mut groups = vec![MenuAction::new("project-group:new", "新建分组…")];
                     if self.workspace.project_rail_assignments.contains_key(path) {
-                        groups.push(MenuAction::new("project-group:", "No group"));
+                        groups.push(MenuAction::new("project-group:", "不分组"));
                     }
                     groups.extend(self.workspace.project_rail_groups.iter().map(|group| {
                         MenuAction::new(format!("project-group:{}", group.id), group.name.clone())
@@ -5791,16 +5791,16 @@ impl Shell {
                     }));
                     let pinned = self.workspace.project_rail_pinned.contains(path);
                     items.extend([
-                        MenuAction::new("project-group", "Move to group")
+                        MenuAction::new("project-group", "移到分组")
                             .icon("folder-tree")
                             .submenu(groups)
                             .into(),
                         MenuAction::new(
                             "pin",
                             if pinned {
-                                "Unpin project"
+                                "取消固定项目"
                             } else {
-                                "Pin project"
+                                "固定项目"
                             },
                         )
                         .icon(if pinned { "pin-off" } else { "pin" })
@@ -5812,9 +5812,9 @@ impl Shell {
                     let ix = peers.iter().position(|p| p == path).unwrap_or(0);
                     let (first, last) = (ix == 0, ix + 1 == peers.len());
                     let (back, forward) = if self.workspace.classic_layout {
-                        ("Move up", "Move down")
+                        ("上移", "下移")
                     } else {
-                        ("Move left", "Move right")
+                        ("左移", "右移")
                     };
                     let shortcut = |command| {
                         crate::settings::command_shortcut(&self.workspace.preferences, command)
@@ -5827,13 +5827,13 @@ impl Shell {
                         }
                     };
                     items.push(
-                        MenuAction::new("move", "Move")
+                        MenuAction::new("move", "移动")
                             .icon("chevrons-up-down")
                             .submenu(vec![
                                 step("move:back", back, "Project: Move Back", first),
                                 step("move:forward", forward, "Project: Move Forward", last),
-                                MenuAction::new("move:start", "Move to start").disabled(first),
-                                MenuAction::new("move:end", "Move to end").disabled(last),
+                                MenuAction::new("move:start", "移到最前").disabled(first),
+                                MenuAction::new("move:end", "移到最后").disabled(last),
                             ])
                             .into(),
                     );
@@ -5846,14 +5846,14 @@ impl Shell {
                     MenuItem::Separator,
                     self.project_notification_menu(path).into(),
                     MenuItem::Separator,
-                    MenuAction::new("archive", "Archive").icon("archive").into(),
-                    MenuAction::new("delete", "Delete")
+                    MenuAction::new("archive", "归档").icon("archive").into(),
+                    MenuAction::new("delete", "删除")
                         .icon("trash")
                         .danger()
                         .into(),
                 ]);
                 (
-                    format!("Project actions for {}", project_name(path)).into(),
+                    format!("{} 的项目操作", project_name(path)).into(),
                     items,
                     260.,
                     MenuStyle::Group,
@@ -5965,7 +5965,7 @@ impl Shell {
                     }
                 } else if action == "reveal" {
                     if path.starts_with("remote://") {
-                        self.error = Some("Remote folders stay on their host machine.".into());
+                        self.error = Some("远程文件夹保存在远程主机上，无法在本机显示。".into());
                         cx.notify();
                     } else {
                         cx.reveal_path(std::path::Path::new(&path));
@@ -6150,12 +6150,12 @@ impl Shell {
                 // fuchsia-200/90
                 gpui::Hsla::from(rgb(0xf5d0fe)).opacity(0.9),
                 format!(
-                    "Orchestrator, {} {}",
+                    "编排者，{} {}",
                     summary.tasks.len(),
                     if summary.tasks.len() == 1 {
-                        "agent"
+                        "个智能体"
                     } else {
-                        "agents"
+                        "个智能体"
                     }
                 ),
             ),
@@ -6164,12 +6164,12 @@ impl Shell {
                 // sky-200/90
                 gpui::Hsla::from(rgb(0xbae6fd)).opacity(0.9),
                 format!(
-                    "Operator, started {} {}",
+                    "操作者，已启动 {} {}",
                     children.len(),
                     if children.len() == 1 {
-                        "session"
+                        "个会话"
                     } else {
-                        "sessions"
+                        "个会话"
                     }
                 ),
             ),
@@ -6429,7 +6429,7 @@ impl Shell {
             .role(Role::Button)
             .aria_label(session.display_title())
             .aria_description(format!(
-                "{} conversation",
+                "{} 对话",
                 Kind::from_id(&session.summary.provider).label()
             ))
             .cursor_pointer()
@@ -6527,9 +6527,9 @@ impl Shell {
             .aria_label(format!(
                 "{} {}",
                 if session.summary.archived {
-                    "Unarchive"
+                    "取消归档"
                 } else {
-                    "Archive"
+                    "归档"
                 },
                 session.display_title()
             ))
@@ -6579,13 +6579,13 @@ impl Shell {
                 div()
                     .id(("session-approval", id as usize))
                     .role(Role::Image)
-                    .aria_label("Needs approval")
+                    .aria_label("需要批准")
                     .flex()
                     .items_center()
                     .gap_1()
                     .text_color(rgb(0xfbbf24))
                     .child(icon("circle-alert", 14.))
-                    .when(detailed, |d| d.child("Needs approval"))
+                    .when(detailed, |d| d.child("需要批准"))
                     .into_any()
             } else if detailed && session.responding() {
                 div()
@@ -6594,7 +6594,7 @@ impl Shell {
                     .gap_1()
                     .text_color(content(0.5))
                     .children(self.session_marks.get(&id).cloned())
-                    .child("Working…")
+                    .child("工作中…")
                     .into_any()
             } else if detailed && self.unseen_finished.contains(&id) {
                 div()
@@ -6603,18 +6603,18 @@ impl Shell {
                     .gap_1()
                     .text_color(rgb(0x2dd4bf))
                     .child(icon("check-circle-2", 14.).text_color(rgb(0x2dd4bf)))
-                    .child("Done")
+                    .child("已完成")
                     .into_any()
             } else if session.has_saved_draft() {
                 div()
                     .id(("session-draft", id as usize))
                     .role(Role::Image)
-                    .aria_label("Draft")
+                    .aria_label("草稿")
                     .flex()
                     .items_center()
                     .gap_1()
                     .child(icon("circle-dashed-hi", 14.).text_color(content(0.4)))
-                    .when(detailed, |d| d.child("Draft"))
+                    .when(detailed, |d| d.child("草稿"))
                     .into_any()
             } else if let Some(reminder) = self.reminders.iter().find(|r| r.session_id == id) {
                 div()
@@ -6846,7 +6846,7 @@ impl Shell {
                                             .relative()
                                             .role(Role::Button)
                                             .aria_label(format!(
-                                                "Switch project, {}",
+                                                "切换项目，{}",
                                                 self.project_label(&self.workspace.project)
                                             ))
                                             .aria_description(self.workspace.project.clone())
@@ -6891,7 +6891,7 @@ impl Shell {
                                                                     .branch
                                                                     .clone()
                                                                     .unwrap_or_else(|| {
-                                                                        "detached".into()
+                                                                        "游离 HEAD".into()
                                                                     }),
                                                             ),
                                                     )
@@ -6917,7 +6917,7 @@ impl Shell {
                                 )
                                 .when(self.workspace.sidebar_search_visible, |d| {
                                     d.child(
-                                        icon_button("sidebar-search", "Search", "search")
+                                        icon_button("sidebar-search", "搜索", "search")
                                             .debug_selector(|| "sidebar-search-button".into())
                                             .when(self.app_search.is_some(), |d| d.bg(content(0.1)))
                                             .on_click(cx.listener(|this, _, window, cx| {
@@ -6932,7 +6932,7 @@ impl Shell {
                                 .child(
                                     icon_button(
                                         "sidebar-options",
-                                        "Sidebar options",
+                                        "侧边栏选项",
                                         "more-horizontal",
                                     )
                                     .debug_selector(|| "sidebar-options".into())
@@ -7102,7 +7102,7 @@ impl Shell {
             .items_center()
             .gap_1()
             .child(
-                icon_button("previous-projects", "Previous projects", "chevron-left")
+                icon_button("previous-projects", "上一组项目", "chevron-left")
                     .size(px(20.))
                     .opacity(if first == 0 { 0.3 } else { 1. })
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -7133,7 +7133,7 @@ impl Shell {
                             .debug_selector(move || format!("project-space-{ix}"))
                             .group("project-space")
                             .role(Role::Tab)
-                            .aria_label(format!("Project {}", self.project_label(&path)))
+                            .aria_label(format!("项目 {}", self.project_label(&path)))
                             .aria_description(path.clone())
                             .aria_selected(active)
                             .cursor_pointer()
@@ -7194,7 +7194,7 @@ impl Shell {
                     })),
             )
             .child(
-                icon_button("more-projects", "More projects", "chevron-right")
+                icon_button("more-projects", "更多项目", "chevron-right")
                     .size(px(20.))
                     .opacity(if first >= last { 0.3 } else { 1. })
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -7273,7 +7273,7 @@ impl Shell {
         };
         let conversation = sessions.first().map(title).unwrap_or_default();
         let file = files.first().cloned().unwrap_or_default();
-        let untitled = "New session".to_owned();
+        let untitled = "新会话".to_owned();
         let mono = self
             .mono_pane_title(focus, cx)
             .or_else(|| self.terminal_pane_title(focus, cx));
@@ -8165,7 +8165,7 @@ impl Shell {
                                 .debug_selector(move || format!("close-title-tab-{id}"))
                                 .group("tab-close")
                                 .role(Role::Button)
-                                .aria_label(format!("Close tab {}", copy.headline))
+                                .aria_label(format!("关闭标签页 {}", copy.headline))
                                 .absolute()
                                 .right_1()
                                 .top(px(10.))
@@ -8432,7 +8432,7 @@ impl Shell {
                             .debug_selector(|| "new-tab".into())
                             .group("new-tab")
                             .role(Role::Button)
-                            .aria_label("New session tab")
+                            .aria_label("新建会话标签页")
                             .cursor_pointer()
                             .size(px(TAB_PLATE_HEIGHT))
                             .flex_shrink_0()
@@ -8909,12 +8909,12 @@ impl Render for Shell {
                 this.open_settings(crate::settings::Section::Appearance, window, cx)
             }))
             .on_action(|_: &About, window, cx| {
-                let detail = format!("Version {}", crate::notifications::updater::version());
+                let detail = format!("版本 {}", crate::notifications::updater::version());
                 drop(window.prompt(
                     gpui::PromptLevel::Info,
                     "Monocode Native",
                     Some(&detail),
-                    &["OK"],
+                    &["好"],
                     cx,
                 ));
             })

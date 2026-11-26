@@ -476,7 +476,7 @@ pub(crate) fn provider_glyph(provider: &str, side: f32) -> AnyElement {
         "omp" => ("omp.svg", 1.),
         "fx" => ("fx.svg", 1.),
         "hermes" => ("hermes.svg", 0.72),
-        "devin" => ("devin.svg", 0.88),
+        "devin" => ("whale_min.svg", 0.95),
         _ => ("codex-glyph.svg", 1.),
     };
     svg()
@@ -498,7 +498,7 @@ pub(crate) fn provider_icon(provider: &str, side: f32) -> Div {
         "omp" => ("omp.svg", false, 1.),
         "fx" => ("fx.svg", true, 1.),
         "hermes" => ("hermes.svg", true, 0.72),
-        "devin" => ("devin.svg", true, 0.88),
+        "devin" => ("whale_min.svg", true, 0.95),
         _ => ("codex.svg", false, 1.),
     };
     // Like React's currentColor / CSS masks, GPUI's SVG mask follows the theme.

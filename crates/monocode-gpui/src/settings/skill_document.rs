@@ -106,7 +106,7 @@ impl SkillDocument {
                                 .id("skill-metadata")
                                 .debug_selector(|| "skill-metadata".into())
                                 .role(Role::Button)
-                                .aria_label("Skill metadata")
+                                .aria_label("技能元数据")
                                 .flex()
                                 .items_center()
                                 .gap(px(6.))
@@ -124,7 +124,7 @@ impl SkillDocument {
                                     },
                                     14.,
                                 ))
-                                .child("Skill metadata")
+                                .child("技能元数据")
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.metadata_open = !this.metadata_open;
                                     this.list.remeasure_items(0..1);
@@ -198,9 +198,9 @@ impl Render for SkillDocument {
             .debug_selector(|| "skill-document".into())
             .role(Role::Region)
             .aria_label(if self.source {
-                "Skill source"
+                "技能源文件"
             } else {
-                "Skill preview document"
+                "技能预览文档"
             })
             .size_full()
             .min_h_0()

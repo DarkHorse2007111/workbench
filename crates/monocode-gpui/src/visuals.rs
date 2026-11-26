@@ -901,7 +901,7 @@ impl VisualView {
                     .focusable()
                     .tab_stop(true)
                     .aria_label(
-                        "3D scene; arrow keys orbit, plus and minus zoom, zero resets camera",
+                        "3D 场景；方向键旋转，加号和减号缩放，按 0 重置视角",
                     )
                     .h(px(height))
                     .overflow_hidden()
@@ -1021,14 +1021,14 @@ impl VisualView {
                     .child(
                         div()
                             .flex_1()
-                            .child("Drag to orbit · ⌘/Ctrl + scroll to zoom"),
+                            .child("拖动旋转 · ⌘/Ctrl + 滚轮缩放"),
                     )
                     .child(
                         button(SharedString::from(format!(
                             "visual-camera-reset-{reset_key}"
                         )))
-                        .aria_label("Reset scene camera")
-                        .child("Reset camera")
+                        .aria_label("重置场景视角")
+                        .child("重置视角")
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.orbits.remove(&reset_key);
                             cx.notify();
@@ -1109,7 +1109,7 @@ impl Render for VisualView {
                     .border_color(color(&ThemeColor::Negative))
                     .text_size(px(12.))
                     .text_color(color(&ThemeColor::Negative))
-                    .child(format!("Visual could not update: {error}"))
+                    .child(format!("可视化内容无法更新：{error}"))
             }))
             .child(
                 div()

@@ -20,17 +20,17 @@ impl SettingsView {
                 center.settings_rows(cx)
             })
         } else {
-            vec![note("Provider accounts load with the workspace.")]
+            vec![note("服务商账号会随工作区一起加载。")]
         };
         let usage = vec![
             self.row(
                 Some("show-remaining-usage"),
                 true,
-                "Show remaining usage",
-                Some("Show remaining capacity in usage meters.".into()),
+                "显示剩余用量",
+                Some("在用量进度条中显示剩余额度。".into()),
                 vec![self.toggle(
                     "show-remaining-usage",
-                    "Show remaining usage",
+                    "显示剩余用量",
                     p.show_remaining_usage,
                     false,
                     cx,
@@ -40,11 +40,11 @@ impl SettingsView {
             self.row(
                 Some("mask-emails"),
                 false,
-                "Mask account emails",
-                Some("Hide email addresses until clicked.".into()),
+                "隐藏账号邮箱",
+                Some("隐藏邮箱地址，点击后才显示。".into()),
                 vec![self.toggle(
                     "mask-emails",
-                    "Mask account emails",
+                    "隐藏账号邮箱",
                     p.mask_emails,
                     false,
                     cx,
@@ -54,7 +54,7 @@ impl SettingsView {
         ];
         let mut options = vec![(
             "global".into(),
-            SharedString::from("Global"),
+            SharedString::from("全局"),
             Some(icon("globe", 14.).into_any_element()),
         )];
         options.extend(self.ctx.projects.iter().map(|(path, label)| {
@@ -67,7 +67,7 @@ impl SettingsView {
         let scope = self.provider_scope.clone();
         let action = self.select(
             "provider-scope",
-            "Provider defaults scope",
+            "服务商默认设置的范围",
             &scope,
             options,
             None,
@@ -123,7 +123,7 @@ impl SettingsView {
                         .clone();
                     secondary_button(
                         SharedString::from(format!("binary-{}", kind.id())),
-                        format!("Show {} CLI details", kind.label()),
+                        format!("显示 {} CLI 详情", kind.label()),
                         false,
                         false,
                     )
@@ -150,26 +150,26 @@ impl SettingsView {
                         .text_size(px(10.))
                         .text_color(content(0.6))
                         .child(if installed.is_some() {
-                            "INSTALLED"
+                            "已安装"
                         } else {
-                            "NOT INSTALLED"
+                            "未安装"
                         }),
                 );
             let mut controls = vec![
                 secondary_button(
                     SharedString::from(format!("default-provider-{}", kind.id())),
                     if selected {
-                        "Default"
+                        "默认"
                     } else {
-                        "Use by default"
+                        "设为默认"
                     },
                     false,
                     selected || selected_model.is_none() || installed.is_none(),
                 )
                 .child(if selected {
-                    "Default"
+                    "默认"
                 } else {
-                    "Use by default"
+                    "设为默认"
                 })
                 .when(
                     !selected && selected_model.is_some() && installed.is_some(),
@@ -230,14 +230,14 @@ impl SettingsView {
                                 .text_size(px(12.))
                                 .text_color(content(0.5))
                                 .child(if locked {
-                                    "Hidden globally"
+                                    "已全局隐藏"
                                 } else {
-                                    "Show in picker"
+                                    "在选择器中显示"
                                 }),
                         )
                         .child(self.toggle(
                             kind.id(),
-                            "Show provider in the model picker",
+                            "在模型选择器中显示该服务商",
                             visible,
                             locked,
                             cx,
@@ -262,22 +262,22 @@ impl SettingsView {
             let description = installed
                 .map(|_| {
                     format!(
-                        "{} {} available.",
+                        "有 {} {}可用。",
                         models.len(),
-                        if models.len() == 1 { "model" } else { "models" }
+                        if models.len() == 1 { "个模型" } else { "个模型" }
                     )
                 })
                 .unwrap_or_else(|| kind.unavailable_hint());
             clis.push(self.row(None, index == 0, label, Some(description.into()), controls));
         }
         if self.discovery_loading {
-            clis.insert(0, note("Checking installed CLIs…"));
+            clis.insert(0, note("正在检查已安装的 CLI…"));
         }
         // Any installed harness that can write one-off text, with the models
         // its sessions have listed; the harness default when none are loaded.
         let mut background = vec![(
             "auto".to_owned(),
-            SharedString::from("Automatic"),
+            SharedString::from("自动"),
             None::<AnyElement>,
         )];
         for kind in Kind::ALL {
@@ -295,7 +295,7 @@ impl SettingsView {
                 })),
                 None => background.push((
                     format!("{}:", kind.id()),
-                    SharedString::from(format!("{} · Default model", kind.label())),
+                    SharedString::from(format!("{} · 默认模型", kind.label())),
                     Some(provider_icon(kind.id(), 14.).into_any_element()),
                 )),
             }
@@ -316,7 +316,7 @@ impl SettingsView {
                 SharedString::from(format!(
                     "{} · {}",
                     Kind::from_id(&choice.provider).label(),
-                    choice.model.as_deref().unwrap_or("Default model")
+                    choice.model.as_deref().unwrap_or("默认模型")
                 )),
                 Some(provider_icon(&choice.provider, 14.).into_any_element()),
             ));
@@ -324,11 +324,11 @@ impl SettingsView {
         let background = vec![self.row(
             Some("background-model"),
             true,
-            "Background model",
-            Some("Writes session titles, worktree branch names, commit messages and pull requests. Automatic uses each session's provider and its quick model.".into()),
+            "后台模型",
+            Some("用于撰写会话标题、工作树分支名、提交信息和拉取请求。“自动”会使用每个会话的服务商及其快速模型。".into()),
             vec![self.select(
                 "background-model",
-                "Background model",
+                "后台模型",
                 &background_value,
                 background,
                 Some(240.),
@@ -346,36 +346,36 @@ impl SettingsView {
             )],
         )];
         let advanced=vec![
-            self.row(Some("idle-agents"),true,"Keep idle agents ready",Some("Keep up to this many idle agents running for faster follow-ups. Uses additional memory.".into()),vec![self.segmented("idle-agents","Keep idle agents ready",&p.idle_agents.to_string(),&[("0","None"),("1","1"),("2","2"),("3","3"),("5","5")],cx,|this,value,cx|if let Ok(value)=value.parse(){this.update(cx,|p|p.idle_agents=value)})]),
-            self.row(Some("claude-hooks"),false,"Claude Code hooks",Some("Run your configured Claude Code hooks. Changes apply on the next turn.".into()),vec![self.toggle("claude-hooks","Claude Code hooks",p.claude_hooks,false,cx,|this,on,cx|this.update(cx,|p|p.claude_hooks=on))]),
-            self.row(Some("claude-entrypoint"),false,"Identify as Monocode to Claude (experimental)",Some("Report Monocode as the client instead of the default sdk-cli, which community tests show uses the 5-hour limit up to ~2x faster. Anthropic hasn't confirmed this or whether relabeling is allowed. Applies to new sessions.".into()),vec![self.toggle("claude-entrypoint","Identify as Monocode to Claude",p.claude_entrypoint,false,cx,|this,on,cx|this.update(cx,|p|p.claude_entrypoint=on))])];
+            self.row(Some("idle-agents"),true,"让空闲智能体保持就绪",Some("最多让这么多个空闲智能体保持运行，以便更快响应后续消息。会占用额外内存。".into()),vec![self.segmented("idle-agents","让空闲智能体保持就绪",&p.idle_agents.to_string(),&[("0","无"),("1","1"),("2","2"),("3","3"),("5","5")],cx,|this,value,cx|if let Ok(value)=value.parse(){this.update(cx,|p|p.idle_agents=value)})]),
+            self.row(Some("claude-hooks"),false,"Claude Code 钩子",Some("运行你已配置的 Claude Code 钩子。更改将在下一回合生效。".into()),vec![self.toggle("claude-hooks","Claude Code 钩子",p.claude_hooks,false,cx,|this,on,cx|this.update(cx,|p|p.claude_hooks=on))]),
+            self.row(Some("claude-entrypoint"),false,"向 Claude 表明 Monocode 身份（实验性）",Some("把客户端上报为 Monocode，而不是默认的 sdk-cli。社区测试显示，sdk-cli 消耗 5 小时限额的速度最多快约 2 倍。Anthropic 尚未证实这一点，也未说明是否允许更改标识。对新会话生效。".into()),vec![self.toggle("claude-entrypoint","向 Claude 表明 Monocode 身份",p.claude_entrypoint,false,cx,|this,on,cx|this.update(cx,|p|p.claude_entrypoint=on))])];
         vec![
             self.group(
                 Some("provider-accounts"),
                 true,
-                "Accounts",
-                Some("Manage sign-ins and choose accounts for each project.".into()),
-                Some(self.refresh_button("refresh-provider-accounts", "Refresh", cx)),
+                "账号",
+                Some("管理登录，并为每个项目选择账号。".into()),
+                Some(self.refresh_button("refresh-provider-accounts", "刷新", cx)),
                 accounts,
             ),
-            self.group(None, false, "Usage and privacy", None, None, usage),
+            self.group(None, false, "用量与隐私", None, None, usage),
             self.group(
                 Some("agent-clis"),
                 false,
-                "Agent CLIs",
-                Some("Choose available agents and default models for new conversations.".into()),
+                "智能体 CLI",
+                Some("选择新对话可用的智能体和默认模型。".into()),
                 Some(action),
                 clis,
             ),
             self.group(
                 None,
                 false,
-                "Background tasks",
-                Some("Small jobs Monocode runs with a model on your behalf.".into()),
+                "后台任务",
+                Some("Monocode 代你用模型完成的小任务。".into()),
                 None,
                 background,
             ),
-            self.group(None, false, "Advanced", None, None, advanced),
+            self.group(None, false, "高级", None, None, advanced),
         ]
     }
 }

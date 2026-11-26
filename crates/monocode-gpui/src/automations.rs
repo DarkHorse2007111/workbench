@@ -157,7 +157,7 @@ impl Automations {
         cx: &mut Context<Self>,
     ) -> Self {
         let filter =
-            cx.new(|cx| Input::field("Filter automations", "Filter automations", content(0.4), cx));
+            cx.new(|cx| Input::field("筛选自动化", "筛选自动化", content(0.4), cx));
         let subscription = cx.subscribe(&filter, |_, _, _: &input::Changed, cx| cx.notify());
         let mut this = Self {
             service,
@@ -257,7 +257,7 @@ impl Automations {
         let work = cx.background_executor().spawn(async move {
             let mut service = service
                 .lock()
-                .map_err(|_| "Automations unavailable".to_string())?;
+                .map_err(|_| "自动化功能不可用".to_string())?;
             let list = service.list()?;
             let runs = selected_for_work
                 .as_deref()
@@ -451,10 +451,10 @@ impl Automations {
                     input
                 })
             };
-            let time = field("Trigger time", "09:00", trigger.time, cx);
+            let time = field("触发时间", "09:00", trigger.time, cx);
             let repos = field(
-                "Trigger repositories",
-                "Any repository",
+                "触发仓库",
+                "任意仓库",
                 trigger
                     .repos
                     .iter()
@@ -465,7 +465,7 @@ impl Automations {
                     .join(", "),
                 cx,
             );
-            let actor = field("Trigger actor", "Anyone", trigger.actor, cx);
+            let actor = field("触发人", "任何人", trigger.actor, cx);
             for input in [&time, &repos, &actor] {
                 editor._subscriptions.push(cx.subscribe(
                     input,
@@ -526,7 +526,7 @@ impl Automations {
         let work = cx.background_executor().spawn(async move {
             service
                 .lock()
-                .map_err(|_| "Automations unavailable".to_string())?
+                .map_err(|_| "自动化功能不可用".to_string())?
                 .upsert(draft)
         });
         cx.spawn(async move |this, cx| {
@@ -552,7 +552,7 @@ impl Automations {
         let work = cx.background_executor().spawn(async move {
             service
                 .lock()
-                .map_err(|_| "Automations unavailable".to_string())?
+                .map_err(|_| "自动化功能不可用".to_string())?
                 .set_enabled(&id, enabled)
         });
         cx.spawn(async move |this, cx| {
@@ -591,7 +591,7 @@ impl Automations {
         let work = cx.background_executor().spawn(async move {
             let run = service
                 .lock()
-                .map_err(|_| "Automations unavailable".to_string())?
+                .map_err(|_| "自动化功能不可用".to_string())?
                 .run_now(&automation.id, monocode_core::time::now_ms() as i64)?;
             Ok::<_, String>(DueAutomationRun { automation, run })
         });
@@ -613,9 +613,9 @@ impl Automations {
     fn ask_delete(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let prompt = window.prompt(
             gpui::PromptLevel::Warning,
-            "Delete this automation?",
-            Some("Its run history will be deleted too."),
-            &["Delete", "Cancel"],
+            "要删除这个自动化吗？",
+            Some("它的运行记录也会一并删除。"),
+            &[gpui::PromptButton::new("删除"), gpui::PromptButton::cancel("取消")],
             cx,
         );
         cx.spawn(async move |this, cx| {
@@ -633,7 +633,7 @@ impl Automations {
         let work = cx.background_executor().spawn(async move {
             service
                 .lock()
-                .map_err(|_| "Automations unavailable".to_string())?
+                .map_err(|_| "自动化功能不可用".to_string())?
                 .delete(&id)
         });
         cx.spawn(async move |this, cx| {
@@ -694,7 +694,7 @@ impl Automations {
                         this.model_controls
                             .push(monocode_core::catalog::ModelControl {
                                 id: "reasoningEffort".into(),
-                                name: "Reasoning".into(),
+                                name: "推理".into(),
                                 current: model
                                     .default_effort
                                     .clone()
@@ -712,12 +712,12 @@ impl Automations {
                             .iter()
                             .any(|c| c.id == "serviceTier" || c.id == "service_tier")
                     {
-                        let mut choices = vec![("default".into(), "Standard".into())];
+                        let mut choices = vec![("default".into(), "标准".into())];
                         choices.extend(model.tiers.clone());
                         this.model_controls
                             .push(monocode_core::catalog::ModelControl {
                                 id: "serviceTier".into(),
-                                name: "Speed".into(),
+                                name: "速度".into(),
                                 current: "default".into(),
                                 choices,
                             });
@@ -823,7 +823,7 @@ impl Automations {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Choose project".into()),
+            prompt: Some("选择项目".into()),
         });
         cx.spawn(async move |this, cx| {
             let result = prompt.await;
@@ -896,7 +896,7 @@ impl Render for Automations {
         let mut list = div()
             .id("automations-list")
             .role(Role::ListBox)
-            .aria_label("Automations")
+            .aria_label("自动化")
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
@@ -912,11 +912,11 @@ impl Render for Automations {
                     .text_size(px(12.))
                     .text_color(content(0.45))
                     .child(if self.loading {
-                        "Loading automations…"
+                        "正在加载自动化…"
                     } else if query.trim().is_empty() {
-                        "No automations yet"
+                        "还没有自动化"
                     } else {
-                        "No matching automations"
+                        "没有匹配的自动化"
                     }),
             );
         }
@@ -938,7 +938,7 @@ impl Render for Automations {
                         div()
                             .id(SharedString::from(format!("open-{id}")))
                             .role(Role::Button)
-                            .aria_label(format!("Open {}", automation.name))
+                            .aria_label(format!("打开 {}", automation.name))
                             .px(px(10.))
                             .py(px(8.))
                             .flex()
@@ -1017,7 +1017,7 @@ impl Render for Automations {
                     .child(icon("search", 12.))
                     .child(div().flex_1().min_w_0().child(self.filter.clone()))
                     .child(
-                        icon_button("new-automation", "New automation", "plus").on_click(
+                        icon_button("new-automation", "新建自动化", "plus").on_click(
                             cx.listener(|this, _, _, cx| {
                                 this.show_gallery(cx);
                             }),
@@ -1033,7 +1033,7 @@ impl Render for Automations {
         let mut root = div()
             .id("automations-view")
             .role(Role::Region)
-            .aria_label("Automations")
+            .aria_label("自动化")
             .track_focus(&self.focus)
             .size_full()
             .min_h_0()

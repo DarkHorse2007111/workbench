@@ -114,7 +114,7 @@ impl Conversation {
             || self.mono_ui.external.is_some()
             || !self.input.read(cx).content.trim().is_empty()
         {
-            return Err("Session is busy or has an unsent draft".into());
+            return Err("会话正忙或有未发送的草稿".into());
         }
         self.mono_ui.external = Some((prompt, draft));
         if self.history_ready() {
@@ -190,7 +190,10 @@ impl Conversation {
             .update(cx, |t, cx| t.set_pending(pending, cx));
     }
     pub(crate) fn mono_dispatch(&mut self, message: &Message, cx: &mut Context<Self>) -> bool {
-        if self.mono_ui.delivered.contains(&message.id) || (self.busy && message.internal) {
+        if message.error.is_some()
+            || self.mono_ui.delivered.contains(&message.id)
+            || (self.busy && message.internal)
+        {
             return false;
         }
         // Its own turn is already running and hasn't reported it delivered.
@@ -254,6 +257,11 @@ impl Conversation {
         self.settings.internal_message = message.internal;
         self.settings.attachments = message.attachments.iter().map(PathBuf::from).collect();
         self.launch_prompt(message.text.clone(), cx);
+        if !self.busy {
+            self.settings.mono_message_id = None;
+            self.mono_message_failed(message.id.clone(), self.status.to_string());
+            return false;
+        }
         true
     }
     pub(crate) fn mono_rows<'a>(&self, cx: &'a App) -> &'a [monocode_core::transcript::Row] {
@@ -268,7 +276,7 @@ impl Conversation {
     ) -> Result<(), String> {
         if !self.history_ready() || self.stopping {
             self.load(cx);
-            return Err("Conversation history is loading; retry the update when ready".into());
+            return Err("对话历史正在加载，请加载完成后重试更新".into());
         }
         let current = self
             .transcript
@@ -321,10 +329,10 @@ impl Conversation {
     ) -> Result<(), String> {
         if !self.history_ready() {
             self.load(cx);
-            return Err("Conversation history is loading; retry the report when ready".into());
+            return Err("对话历史正在加载，请加载完成后重试报告".into());
         }
         if self.busy || self.stopping {
-            return Err("Wait for the current turn before posting a report".into());
+            return Err("请等待当前轮次结束后再发布报告".into());
         }
         let mut posted = monocode_core::transcript::Transcript::default();
         if role == "assistant" {
@@ -354,16 +362,16 @@ impl Conversation {
     pub(crate) fn mono_access_options(&self) -> Vec<MenuItem> {
         let provider = Kind::from_id(&self.summary.provider);
         let mut items = vec![
-            MenuAction::new("access:read-only", "Read-only")
+            MenuAction::new("access:read-only", "只读")
                 .icon("square-lock")
-                .description("Inspect without changing files.")
+                .description("仅查看，不修改文件。")
                 .checked(self.settings.access == AccessMode::ReadOnly)
                 .into(),
         ];
         items.extend(ACCESS_MODES.iter().map(|(id, label, hint, glyph)| {
                     let hint = match (provider,*id) {
-                        (Kind::Cursor,"supervised") => "Confirm commands using Cursor's permission policy; Cursor may accept edits automatically.",
-                        (Kind::Pi | Kind::Omp,_) => "Tool confirmations follow this provider's configured extensions.",
+                        (Kind::Cursor,"supervised") => "按 Cursor 的权限规则确认命令；Cursor 可能会自动接受编辑。",
+                        (Kind::Pi | Kind::Omp,_) => "工具确认遵循此服务商配置的扩展规则。",
                         _ => *hint,
                     };
                     let action = MenuAction::new(format!("access:{id}"), *label)
@@ -377,7 +385,7 @@ impl Conversation {
                     })
                 }));
         if self.busy {
-            items.push(MenuItem::Note("Changes apply to the next turn.".into()));
+            items.push(MenuItem::Note("更改从下一轮生效。".into()));
         }
         items
     }
@@ -420,22 +428,22 @@ impl Conversation {
             );
         }
         if self.model_info().is_some_and(|m| m.fast) {
-            items.push(MenuAction::new("fast", "Fast").toggle(self.settings.fast));
+            items.push(MenuAction::new("fast", "快速").toggle(self.settings.fast));
         }
         if let Some(model) = self.model_info().filter(|m| !m.tiers.is_empty()) {
             let mut tiers =
-                vec![MenuAction::new("tier:", "Standard").checked(self.selected_tier().is_none())];
+                vec![MenuAction::new("tier:", "标准").checked(self.selected_tier().is_none())];
             tiers.extend(model.tiers.iter().map(|(id, name)| {
                 MenuAction::new(format!("tier:{id}"), name.clone())
                     .checked(self.selected_tier() == Some(id.as_str()))
             }));
             items.push(
-                MenuAction::new("service-tier", "Service Tier")
+                MenuAction::new("service-tier", "服务等级")
                     .value(
                         self.selected_tier()
                             .and_then(|id| model.tiers.iter().find(|(key, _)| key == id))
                             .map(|(_, label)| label.as_str())
-                            .unwrap_or_else(|| self.selected_tier().unwrap_or("Standard"))
+                            .unwrap_or_else(|| self.selected_tier().unwrap_or("标准"))
                             .to_owned(),
                     )
                     .submenu(tiers),
@@ -443,7 +451,7 @@ impl Conversation {
         }
         if self.model_info().is_some_and(|m| m.thinking) {
             items.push(
-                MenuAction::new("thinking", "Thinking")
+                MenuAction::new("thinking", "思考")
                     .toggle(self.settings.thinking.unwrap_or(false)),
             );
         }
@@ -459,7 +467,7 @@ impl Conversation {
                     .get(&control.id)
                     .unwrap_or(&control.current);
                 let label = match control.id.as_str() {
-                    "effort" | "reasoning" => "Effort",
+                    "effort" | "reasoning" => "推理强度",
                     _ => &control.name,
                 };
                 if model_control_toggle(control) {
@@ -524,7 +532,7 @@ impl Conversation {
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
         if self.busy || self.stopping {
-            return Err("Wait for the current reply before changing model settings".into());
+            return Err("请等待当前回复结束后再更改模型设置".into());
         }
         self.menu_choice(id, cx);
         cx.emit(SessionChanged);
@@ -538,7 +546,7 @@ impl Conversation {
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
         if self.busy || self.stopping {
-            return Err("Wait for the current reply before changing models".into());
+            return Err("请等待当前回复结束后再更换模型".into());
         }
         if self.summary.provider != provider.id() {
             self.summary.provider = provider.id().into();
@@ -642,7 +650,7 @@ impl Conversation {
             let greeting = div().flex().flex_col().items_center().justify_center().px_6().py_12()
                 .child(crate::monos::avatar::avatar(&mono.mascot, mono.color, status, 56., false))
                 .child(div().mt(px(-8.)).h(px(32.)).px(px(14.)).flex().items_center().rounded_full().border_1().border_color(content(0.14)).bg(content(0.06)).text_size(px(13.)).font_weight(gpui::FontWeight::SEMIBOLD).child(name))
-                .child(div().mt_3().max_w(px(384.)).text_center().text_size(px(13.)).line_height(px(21.)).text_color(content(0.5)).child(if mono.projects.is_empty(){"Add the projects I should work on in my settings, or just ask me something.".into()}else{format!("I can see every session, note and folder in {}. Ask what’s going on, or hand me work.",mono.projects.iter().map(|p|std::path::Path::new(p).file_name().unwrap_or_default().to_string_lossy()).collect::<Vec<_>>().join(", "))}));
+                .child(div().mt_3().max_w(px(384.)).text_center().text_size(px(13.)).line_height(px(21.)).text_color(content(0.5)).child(if mono.projects.is_empty(){"在我的设置中添加需要处理的项目，或直接向我提问。".into()}else{format!("我能查看 {} 中的所有会话、笔记和文件夹。可以询问进展或给我安排工作。",mono.projects.iter().map(|p|std::path::Path::new(p).file_name().unwrap_or_default().to_string_lossy()).collect::<Vec<_>>().join(", "))}));
             div()
                 .flex_1()
                 .flex()
@@ -746,7 +754,7 @@ impl Conversation {
                                                     .text_size(px(13.))
                                                     .text_color(content(0.6))
                                                     .child(if message.internal {
-                                                        "Completion update".into()
+                                                        "完成通知".into()
                                                     } else {
                                                         message.text.clone()
                                                     })
@@ -758,7 +766,7 @@ impl Conversation {
                                                                 .child(
                                                                     icon_button(
                                                                         "mono-queue-retry",
-                                                                        "Retry queued message",
+                                                                        "重试排队中的消息",
                                                                         "refresh-cw",
                                                                     )
                                                                     .track_focus(&focus[0]).tab_index(0)
@@ -776,7 +784,7 @@ impl Conversation {
                                                                 .child(
                                                                     icon_button(
                                                                         "mono-queue-discard",
-                                                                        "Discard queued message",
+                                                                        "丢弃排队中的消息",
                                                                         "close",
                                                                     )
                                                                     .track_focus(&focus[1]).tab_index(0)
@@ -802,7 +810,7 @@ impl Conversation {
                                                                     .error
                                                                     .clone()
                                                                     .unwrap_or_else(|| {
-                                                                        "Pending".into()
+                                                                        "等待中".into()
                                                                     }),
                                                             ),
                                                     ),
@@ -903,7 +911,7 @@ impl Conversation {
         ix: usize,
     ) -> (&'static str, Vec<MenuItem>, f32, MenuStyle) {
         let Some(model) = self.model_info() else {
-            return ("Model setting", Vec::new(), 210., MenuStyle::Explorer);
+            return ("模型设置", Vec::new(), 210., MenuStyle::Explorer);
         };
         let mut items = Vec::new();
         if ix == 0 {
@@ -920,22 +928,22 @@ impl Conversation {
             if model.fast {
                 group(
                     &mut items,
-                    "Fast",
+                    "快速",
                     vec![
-                        MenuAction::new("fast:on", "On").checked(self.settings.fast),
-                        MenuAction::new("fast:off", "Off").checked(!self.settings.fast),
+                        MenuAction::new("fast:on", "开").checked(self.settings.fast),
+                        MenuAction::new("fast:off", "关").checked(!self.settings.fast),
                     ],
                 );
             }
             if !model.tiers.is_empty() {
                 let mut tiers = vec![
-                    MenuAction::new("tier:", "Standard").checked(self.selected_tier().is_none()),
+                    MenuAction::new("tier:", "标准").checked(self.selected_tier().is_none()),
                 ];
                 tiers.extend(model.tiers.iter().map(|(id, name)| {
                     MenuAction::new(format!("tier:{id}"), name.clone())
                         .checked(self.selected_tier() == Some(id.as_str()))
                 }));
-                group(&mut items, "Service Tier", tiers);
+                group(&mut items, "服务等级", tiers);
             }
             if items
                 .iter()
@@ -945,7 +953,7 @@ impl Conversation {
             {
                 items.retain(|i| !matches!(i, MenuItem::Header(_)));
             }
-            return ("Effort", items, 210., MenuStyle::Explorer);
+            return ("推理强度", items, 210., MenuStyle::Explorer);
         }
         if let Some(control) = model.controls.get(ix - 1) {
             let selected = self
@@ -961,7 +969,7 @@ impl Conversation {
                 )
             }));
         }
-        ("Model setting", items, 210., MenuStyle::Explorer)
+        ("模型设置", items, 210., MenuStyle::Explorer)
     }
     /// The session composer's box: the field, then a toolbar with the model
     /// picker, its settings, access and send.
@@ -1034,7 +1042,7 @@ impl Conversation {
                             .items_center()
                             .gap_1()
                             .child(
-                                tool_pill("mono-model", "Model")
+                                tool_pill("mono-model", "模型")
                                     .debug_selector(|| "mono-model".into())
                                     .min_w_0()
                                     .max_w(px(220.))
@@ -1045,7 +1053,7 @@ impl Conversation {
                                         self.model_label(),
                                         trigger_effort
                                             .as_ref()
-                                            .map(|effort| format!(", effort {effort}"))
+                                            .map(|effort| format!("，推理强度 {effort}"))
                                             .unwrap_or_default()
                                     ))
                                     .aria_expanded(models_open)
@@ -1077,8 +1085,8 @@ impl Conversation {
                             )
                             .children(controls)
                             .child(
-                                tool_pill("mono-access", "Access")
-                                    .aria_label(format!("Access, {}", self.settings.access.label()))
+                                tool_pill("mono-access", "访问权限")
+                                    .aria_label(format!("访问权限，{}", self.settings.access.label()))
                                     .aria_expanded(self.menu_is(ComposerMenu::Access))
                                     .child(self.access_anchor.probe())
                                     .on_click(cx.listener(|this, _, window, cx| {
@@ -1150,10 +1158,10 @@ impl Conversation {
                 let (glyph, label, value) = if model.efforts.is_empty() {
                     (
                         "zap",
-                        "Service Tier",
+                        "服务等级",
                         self.selected_tier()
                             .and_then(|id| model.tiers.iter().find(|(t, _)| t == id))
-                            .map_or("Standard".into(), |(_, name)| name.clone()),
+                            .map_or("标准".into(), |(_, name)| name.clone()),
                     )
                 } else {
                     (
@@ -1180,8 +1188,8 @@ impl Conversation {
                 let on = self.settings.fast;
                 pills.push(
                     text_control("mono-fast".into(), false)
-                        .aria_label(format!("Fast mode: {}", if on { "On" } else { "Off" }))
-                        .child(div().when(!on, |d| d.opacity(0.5)).child("Fast"))
+                        .aria_label(format!("快速模式：{}", if on { "开" } else { "关" }))
+                        .child(div().when(!on, |d| d.opacity(0.5)).child("快速"))
                         .on_click(cx.listener(|this, _, _, cx| this.menu_choice("fast", cx)))
                         .into_any_element(),
                 );
@@ -1190,8 +1198,8 @@ impl Conversation {
                 let on = self.settings.thinking.unwrap_or(false);
                 pills.push(
                     text_control("mono-thinking".into(), false)
-                        .aria_label(format!("Thinking: {}", if on { "On" } else { "Off" }))
-                        .child(div().when(!on, |d| d.opacity(0.5)).child("Thinking"))
+                        .aria_label(format!("思考：{}", if on { "开" } else { "关" }))
+                        .child(div().when(!on, |d| d.opacity(0.5)).child("思考"))
                         .on_click(cx.listener(|this, _, _, cx| this.menu_choice("thinking", cx)))
                         .into_any_element(),
                 );
@@ -1217,7 +1225,7 @@ impl Conversation {
                 let toggle_id = format!("model-toggle:{}", control.id);
                 let on = selected == "true";
                 let title = if toggle {
-                    format!("{}: {}", control.name, if on { "On" } else { "Off" })
+                    format!("{}: {}", control.name, if on { "开" } else { "关" })
                 } else {
                     format!("{}: {value}", control.name)
                 };
@@ -1268,8 +1276,8 @@ impl Conversation {
         };
         let ratio = self.context.and_then(|usage| usage.ratio());
         let headline = ratio
-            .map(|r| format!("{:.0}% context used", r * 100.))
-            .unwrap_or_else(|| "No context used yet".into());
+            .map(|r| format!("已使用 {:.0}% 上下文", r * 100.))
+            .unwrap_or_else(|| "尚未使用上下文".into());
         let detail = self.context.map(|usage| {
             format!(
                 "{} / {} tokens",
@@ -1288,7 +1296,7 @@ impl Conversation {
             // straight under send.
             .pr(px(9.))
             .child(
-                tool("mono-attach", "Attach files")
+                tool("mono-attach", "添加附件")
                     .debug_selector(|| "mono-attach".into())
                     .child(
                         icon("mono-attach", 17.)
@@ -1298,7 +1306,7 @@ impl Conversation {
                     .on_click(cx.listener(|this, _, _, cx| this.choose_attachments(cx))),
             )
             .child(
-                tool("mono-emoji", "Add emoji")
+                tool("mono-emoji", "添加表情")
                     .when(self.mono_ui.emoji, |d| d.bg(content(0.08)))
                     .child(
                         icon("smile", 13.)

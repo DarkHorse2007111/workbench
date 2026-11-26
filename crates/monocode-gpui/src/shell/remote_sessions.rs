@@ -17,7 +17,7 @@ impl Shell {
                 .into_values()
                 .find(|p| p.key == project_key)
                 .ok_or(
-                    "Remote project identity is missing. Open this folder on its machine again.",
+                    "缺少远程项目的身份信息。请重新打开那台机器上的这个文件夹。",
                 )?;
             let machine = client.machine_for_environment(&project.environment_id)?;
             let response = client.request(
@@ -25,7 +25,7 @@ impl Shell {
                 "sessions.list",
                 json!({"projectId":project.project_id}),
             )?;
-            let values = response.as_array().ok_or("Invalid remote session list")?;
+            let values = response.as_array().ok_or("远程会话列表无效")?;
             let store = locked(&store)?;
             let mut summaries = Vec::new();
             let host_ids: HashSet<String> = values
@@ -37,7 +37,7 @@ impl Shell {
                 let summary = store.register_remote_summary(&project, value)?;
                 let state = store
                     .remote_session(summary.id)?
-                    .ok_or("Remote session identity is missing")?;
+                    .ok_or("缺少远程会话的身份信息")?;
                 summaries.push((
                     summary,
                     state.running,
@@ -75,7 +75,7 @@ impl Shell {
                             if let Some(view) = this.sessions.get(&id) {
                                 view.update(cx, |view, cx| {
                                     view.remote_connection_error(
-                                        "This conversation was deleted on the host.",
+                                        "这个对话已在主机上被删除。",
                                         cx,
                                     )
                                 });

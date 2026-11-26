@@ -51,26 +51,26 @@ impl Target {
     fn items(&self) -> Vec<MenuItem> {
         match self {
             Self::Web(_) => vec![
-                MenuAction::new("open-web", "Open Link").into(),
-                MenuAction::new("copy-link", "Copy Link Address").into(),
+                MenuAction::new("open-web", "打开链接").into(),
+                MenuAction::new("copy-link", "拷贝链接地址").into(),
             ],
             Self::File { base, .. } => {
                 let reveal = if cfg!(target_os = "macos") {
-                    "Reveal in Finder"
+                    "在访达中显示"
                 } else if cfg!(target_os = "windows") {
-                    "Reveal in File Explorer"
+                    "在文件资源管理器中显示"
                 } else {
-                    "Open Containing Folder"
+                    "打开所在文件夹"
                 };
                 let mut items = vec![
-                    MenuAction::new("open-monocode", "Open in MonoCode").into(),
-                    MenuAction::new("open-default", "Open in Default App").into(),
+                    MenuAction::new("open-monocode", "在 MonoCode 中打开").into(),
+                    MenuAction::new("open-default", "用默认应用打开").into(),
                     MenuAction::new("reveal", reveal).into(),
                     MenuItem::Separator,
-                    MenuAction::new("copy-path", "Copy Path").into(),
+                    MenuAction::new("copy-path", "拷贝路径").into(),
                 ];
                 if base.is_some() {
-                    items.push(MenuAction::new("copy-relative-path", "Copy Relative Path").into());
+                    items.push(MenuAction::new("copy-relative-path", "拷贝相对路径").into());
                 }
                 items
             }
@@ -96,9 +96,9 @@ impl TranscriptView {
             window.focus(focus, cx);
         }
         let label = if matches!(&target, Target::File { .. }) {
-            "File link actions"
+            "文件链接操作"
         } else {
-            "Link actions"
+            "链接操作"
         };
         let menu = cx.new(|cx| Menu::new(label, target.items(), window, cx));
         let events = cx.subscribe_in(
@@ -159,11 +159,11 @@ impl TranscriptView {
                     if let Err(error) = work.await {
                         let _ = this.update(cx, |this, cx| {
                             let action = if external {
-                                "open the file in its default app"
+                                "无法用默认应用打开文件"
                             } else {
-                                "complete the file action"
+                                "无法完成文件操作"
                             };
-                            this.links.error = Some(format!("Could not {action}: {error}"));
+                            this.links.error = Some(format!("{action}：{error}"));
                             cx.notify();
                         });
                     }
@@ -208,10 +208,10 @@ impl TranscriptView {
                             div()
                                 .id("dismiss-link-error")
                                 .role(Role::Button)
-                                .aria_label("Dismiss file action error")
+                                .aria_label("忽略文件操作错误")
                                 .flex_shrink_0()
                                 .cursor_pointer()
-                                .child("Dismiss")
+                                .child("忽略")
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.links.error = None;
                                     cx.notify();

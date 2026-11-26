@@ -67,7 +67,7 @@ fn publish(
         }
         match tx.try_send(update) {
             Ok(()) => return Ok(()),
-            Err(async_channel::TrySendError::Closed(_)) => return Err("Window closed".into()),
+            Err(async_channel::TrySendError::Closed(_)) => return Err("窗口已关闭".into()),
             Err(async_channel::TrySendError::Full(value)) => update = value,
         }
         std::thread::sleep(Duration::from_millis(4));
@@ -76,7 +76,7 @@ fn publish(
 pub(crate) fn locked(store: &Database) -> Result<std::sync::MutexGuard<'_, Store>, String> {
     store
         .lock()
-        .map_err(|_| "Native session store unavailable".into())
+        .map_err(|_| "原生会话存储不可用".into())
 }
 
 pub(crate) fn run_turn(
@@ -155,7 +155,7 @@ fn run_turn_using(
             return Err(reason);
         }
         if settings.worktree_removed {
-            return Err("Select a branch or worktree to continue this conversation.".into());
+            return Err("请选择分支或工作树以继续此对话。".into());
         }
         if settings.account.id != monocode_core::accounts::DEFAULT
             && !locked(&store)?
@@ -163,7 +163,7 @@ fn run_turn_using(
                 .exists(Kind::from_id(&summary.provider), &settings.account.id)
         {
             return Err(
-                "This provider account was removed. Choose another account to continue.".into(),
+                "此服务商账号已移除。请选择其他账号继续。".into(),
             );
         }
         transcript = locked(&store)?.load(summary.id)?;
@@ -255,11 +255,11 @@ fn run_turn_using(
                 questions_resolved: Vec::new(),
                 handoff: None,
                 status: if creating_worktree {
-                    "Creating worktree…"
+                    "正在创建工作树…"
                 } else if settings.pending_provider_switch.is_some() {
                     "Preparing handoff…"
                 } else {
-                    "Connecting…"
+                    "正在连接…"
                 }
                 .into(),
                 finished: false,
@@ -309,7 +309,7 @@ fn run_turn_using(
                     questions: Vec::new(),
                     questions_resolved: Vec::new(),
                     handoff: None,
-                    status: "Connecting…".into(),
+                    status: "正在连接…".into(),
                     finished: false,
                 },
             )?;
@@ -417,16 +417,16 @@ fn run_turn_using(
                     questions: Vec::new(),
                     questions_resolved: Vec::new(),
                     handoff: Some(Some(prepared)),
-                    status: "Connecting…".into(),
+                    status: "正在连接…".into(),
                     finished: false,
                 },
             )?;
         }
         let kind = Kind::parse(&summary.provider)
-            .ok_or_else(|| format!("Unknown provider: {}", summary.provider))?;
+            .ok_or_else(|| format!("未知服务商：{}", summary.provider))?;
         let binary = resolve_binary(kind).ok_or_else(|| {
             format!(
-                "{} Set MONOCODE_{}_BINARY to choose a different path.",
+                "{} 设置 MONOCODE_{}_BINARY 以选择其他路径。",
                 kind.unavailable_hint(),
                 kind.id().to_uppercase()
             )
@@ -611,7 +611,7 @@ fn run_turn_using(
                     return Ok(());
                 }
                 let mut start = transcript.rows.len();
-                let mut status = "Streaming…".to_string();
+                let mut status = "正在接收回复…".to_string();
                 let mut changed_id = None;
                 let mut model = None;
                 let mut config_model = None;
@@ -725,7 +725,7 @@ fn run_turn_using(
                         Event::Tool(tool) => {
                             if tool.is_compaction() {
                                 status = if tool.state == monocode_core::tool::ToolState::Running {
-                                    "Compacting context…"
+                                    "正在压缩上下文…"
                                 } else {
                                     "Working…"
                                 }
@@ -827,7 +827,7 @@ fn run_turn_using(
                             pending.context_changed();
                         }
                         Event::Approval(approval) => {
-                            status = "Waiting for approval".into();
+                            status = "等待批准".into();
                             approvals.push(approval);
                             boundary = true;
                         }
@@ -836,7 +836,7 @@ fn run_turn_using(
                             boundary = true;
                         }
                         Event::Question(question) => {
-                            status = "Waiting for your answer".into();
+                            status = "等待你的回答".into();
                             questions.push(question);
                             boundary = true;
                         }
@@ -976,10 +976,10 @@ fn run_turn_using(
             };
             if tool.output.is_empty() {
                 tool.output = if cancelled {
-                    "Cancelled".into()
+                    "已取消".into()
                 } else {
                     result.as_ref().err().cloned().unwrap_or_else(|| {
-                        "No completion result was received before the turn ended.".into()
+                        "本轮结束前未收到完成结果。".into()
                     })
                 };
             }
@@ -1008,7 +1008,7 @@ fn run_turn_using(
             } else {
                 result
                     .err()
-                    .unwrap_or_else(|| "Conversation was not loaded".into())
+                    .unwrap_or_else(|| "对话尚未加载".into())
             },
         )
     } else if let Err(error) = result
@@ -1025,7 +1025,7 @@ fn run_turn_using(
             std::time::Instant::now(),
         ) {
             Ok(()) => error,
-            Err(storage) => format!("{error} · Saving failed: {storage}"),
+            Err(storage) => format!("{error} · 保存失败：{storage}"),
         };
         (start, transcript.rows[start..].to_vec(), error)
     } else {
@@ -1041,7 +1041,7 @@ fn run_turn_using(
                 std::time::Instant::now(),
             )
             .map(|_| "Ready".into())
-            .unwrap_or_else(|error| format!("Saving failed: {error}"));
+            .unwrap_or_else(|error| format!("保存失败：{error}"));
         (final_start, transcript.rows[final_start..].to_vec(), status)
     };
     // Settle provenance in storage before notifying the view, including when
@@ -1053,11 +1053,11 @@ fn run_turn_using(
         info.completed_at = info.started_at.map(|_| completed);
         info.stopped = cancelled;
         if let Err(error) = persistence::save_turn_receipt(&store, summary.id, turn, info) {
-            status = format!("{status} · Saving turn metadata failed: {error}");
+            status = format!("{status} · 保存轮次元数据失败：{error}");
         }
     }
     if let Err(error) = handoff_save {
-        status = format!("{status} · Saving handoff failed: {error}");
+        status = format!("{status} · 保存交接信息失败：{error}");
     }
     // Final status must still arrive after cancellation. Dropping a window closes
     // the receiver, so the worker never keeps a closed viewport alive.

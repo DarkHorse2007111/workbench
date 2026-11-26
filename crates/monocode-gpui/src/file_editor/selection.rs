@@ -183,13 +183,13 @@ impl FileEditor {
                     div()
                         .id("editor-selection-actions")
                         .role(Role::Toolbar)
-                        .aria_label("Selected code actions")
+                        .aria_label("所选代码操作")
                         .p_1()
                         .child(
                             div()
                                 .id("editor-selection-chat")
                                 .role(Role::Button)
-                                .aria_label("Add to chat")
+                                .aria_label("添加到聊天")
                                 .tab_index(0)
                                 .flex()
                                 .items_center()
@@ -203,7 +203,7 @@ impl FileEditor {
                                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                                 .on_mouse_up(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                                 .child(icon("comment-add", 14.))
-                                .child("Add to chat")
+                                .child("添加到聊天")
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     // The menu never mutates the file buffer or copies its contents.
                                     if this.input.read(cx).selection_range() == target.range {

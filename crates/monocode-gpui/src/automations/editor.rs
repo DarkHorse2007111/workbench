@@ -6,9 +6,9 @@ pub(super) fn toggle(id: impl Into<gpui::ElementId>, on: bool) -> gpui::Stateful
         .id(id)
         .role(Role::Switch)
         .aria_label(if on {
-            "Pause automation"
+            "暂停自动化"
         } else {
-            "Enable automation"
+            "启用自动化"
         })
         .w(px(28.))
         .h(px(16.))
@@ -30,25 +30,25 @@ fn options(values: &[(&str, &str)]) -> Vec<(String, String)> {
 pub(super) fn events(kind: &str) -> Vec<(String, String)> {
     options(match kind {
         "time" => &[
-            ("hourly", "Hourly"),
-            ("daily", "Daily"),
-            ("weekdays", "Weekdays"),
-            ("weekly", "Weekly"),
+            ("hourly", "每小时"),
+            ("daily", "每天"),
+            ("weekdays", "工作日"),
+            ("weekly", "每周"),
         ],
         "github" => &[
-            ("draft_opened", "Draft opened"),
-            ("pull_request_opened", "Pull request opened"),
-            ("issue_opened", "Issue opened"),
+            ("draft_opened", "草稿已创建"),
+            ("pull_request_opened", "拉取请求已创建"),
+            ("issue_opened", "议题已创建"),
         ],
         "gitlab" => &[
-            ("merge_request_opened", "Merge request opened"),
-            ("issue_opened", "Issue opened"),
+            ("merge_request_opened", "合并请求已创建"),
+            ("issue_opened", "议题已创建"),
         ],
-        "linear" => &[("issue_created", "Issue created")],
-        "jira" => &[("issue_created", "Issue appeared")],
+        "linear" => &[("issue_created", "议题已创建")],
+        "jira" => &[("issue_created", "出现新议题")],
         "azuredevops" => &[
-            ("pull_request_appeared", "Pull request appeared"),
-            ("work_item_appeared", "Work item appeared"),
+            ("pull_request_appeared", "出现新拉取请求"),
+            ("work_item_appeared", "出现新工作项"),
         ],
         _ => &[],
     })
@@ -305,10 +305,10 @@ impl Automations {
             .text_color(content(0.7));
         if trigger.kind == "time" {
             let prefix = match trigger.schedule_kind.as_str() {
-                "hourly" => "Every hour at",
-                "daily" => "Every day at",
-                "weekly" => "Every week on",
-                _ => "Every weekday at",
+                "hourly" => "每小时的",
+                "daily" => "每天的",
+                "weekly" => "每周的",
+                _ => "每个工作日的",
             };
             let frequency_anchor = AnchorSlot::default();
             let captured = frequency_anchor.clone();
@@ -320,7 +320,7 @@ impl Automations {
                     .id(("trigger-frequency", index))
                     .relative()
                     .role(Role::Button)
-                    .aria_label(format!("Schedule: {prefix}"))
+                    .aria_label(format!("计划：{prefix}"))
                     .rounded(px(3.))
                     .hover(|s| s.bg(content(0.05)))
                     .child(frequency_anchor.probe())
@@ -341,7 +341,7 @@ impl Automations {
                             ("trigger-day", index),
                             automations::WEEKDAYS
                                 .get(trigger.day_of_week as usize)
-                                .unwrap_or(&"Monday")
+                                .unwrap_or(&"星期一")
                                 .to_string(),
                             Choice::Weekday(id.clone()),
                             automations::WEEKDAYS
@@ -438,7 +438,7 @@ impl Automations {
                 div()
                     .id(SharedString::from(format!("remove-trigger-{id}")))
                     .role(Role::Button)
-                    .aria_label("Remove trigger")
+                    .aria_label("移除触发器")
                     .size(px(28.))
                     .flex_shrink_0()
                     .rounded(px(6.))
@@ -476,7 +476,7 @@ impl Automations {
                     .gap(px(8.))
                     .text_size(px(11.))
                     .text_color(content(0.4))
-                    .child("Repositories")
+                    .child("仓库")
                     .child(div().flex_1().max_w(px(340.)).child(fields.repos.clone())),
             );
         }
@@ -494,9 +494,9 @@ impl Automations {
                 button(
                     "automation-reset",
                     if editor.saved && editor.dirty {
-                        "Reset"
+                        "重置"
                     } else {
-                        "Cancel"
+                        "取消"
                     },
                 )
                 .on_click(cx.listener(|this, _, _, cx| {
@@ -513,9 +513,9 @@ impl Automations {
                 button(
                     "automation-run",
                     if self.running {
-                        "Starting…"
+                        "正在启动…"
                     } else {
-                        "Run now"
+                        "立即运行"
                     },
                 )
                 .child(icon("queue-play", 13.))
@@ -527,11 +527,11 @@ impl Automations {
             button(
                 "automation-save",
                 if self.saving {
-                    "Saving…"
+                    "正在保存…"
                 } else if editor.saved {
-                    "Save"
+                    "保存"
                 } else {
-                    "Create"
+                    "创建"
                 },
             )
             .h(px(26.))
@@ -599,7 +599,7 @@ impl Automations {
                                     cx.notify();
                                 }),
                             ))
-                            .child(if draft.enabled { "Active" } else { "Inactive" })
+                            .child(if draft.enabled { "已启用" } else { "未启用" })
                             .child(div().ml(px(8.)).h(px(12.)).w(px(1.)).bg(content(0.15)))
                             .child(
                                 div()
@@ -607,7 +607,7 @@ impl Automations {
                                     .relative()
                                     .min_w_0()
                                     .role(Role::Button)
-                                    .aria_label("Choose automation project")
+                                    .aria_label("选择自动化项目")
                                     .px(px(8.))
                                     .h(px(26.))
                                     .rounded(px(6.))
@@ -622,7 +622,7 @@ impl Automations {
                                     .child(self.project_mark(&draft.cwd, 14.))
                                     .child(div().min_w_0().truncate().child(
                                         if draft.cwd.is_empty() {
-                                            "Choose project".into()
+                                            "选择项目".into()
                                         } else {
                                             self.project_label(&draft.cwd)
                                         },
@@ -636,7 +636,7 @@ impl Automations {
                                 d.child(
                                     icon_button(
                                         "automation-delete-menu",
-                                        "Delete automation",
+                                        "删除自动化",
                                         "trash",
                                     )
                                     .on_click(cx.listener(
@@ -647,7 +647,7 @@ impl Automations {
                     )
                     .child(if editor.saved {
                         div().h(px(36.)).flex().gap(px(16.)).children(
-                            [("Settings", false), ("Run history", true)].map(|(label, history)| {
+                            [("设置", false), ("运行历史", true)].map(|(label, history)| {
                                 div()
                                     .id(if history {
                                         "automation-history-tab"
@@ -701,7 +701,7 @@ impl Automations {
         let editor = self.editor.as_ref().expect("editor");
         let draft = &editor.draft;
         let triggers = draft.triggers.clone().unwrap_or_default();
-        let triggers_section = div().child(section("Triggers")).child(
+        let triggers_section = div().child(section("触发器")).child(
             div()
                 .mt(px(12.))
                 .rounded(px(6.))
@@ -723,7 +723,7 @@ impl Automations {
                         .id("automation-add-trigger")
                         .relative()
                         .role(Role::Button)
-                        .aria_label("Add Trigger")
+                        .aria_label("添加触发器")
                         .h(px(48.))
                         .px(px(12.))
                         .flex()
@@ -734,7 +734,7 @@ impl Automations {
                         .hover(|s| s.bg(content(0.04)).text_color(content(1.)))
                         .child(self.trigger_anchor.probe())
                         .child(icon("plus", 14.))
-                        .child("Add Trigger")
+                        .child("添加触发器")
                         .when(triggers.len() >= 20, |d| d.opacity(0.4))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.open_trigger_menu(window, cx);
@@ -744,10 +744,10 @@ impl Automations {
         let kind = Kind::from_id(&draft.harness);
         let model = monocode_core::store::native_model(&draft.model, &draft.harness);
         let access = match draft.runtime_mode.as_str() {
-            "supervised" => "Supervised",
-            "auto-accept-edits" => "Auto-accept edits",
-            "full-access" => "Full access",
-            _ => "Auto",
+            "supervised" => "监督模式",
+            "auto-accept-edits" => "自动接受编辑",
+            "full-access" => "完全访问",
+            _ => "自动",
         };
         let beside = cx
             .try_global::<crate::settings::Preferences>()
@@ -777,7 +777,7 @@ impl Automations {
                     .id("automation-model")
                     .relative()
                     .role(Role::Button)
-                    .aria_label("Choose automation model")
+                    .aria_label("选择自动化模型")
                     .px(px(6.))
                     .h(px(26.))
                     .rounded(px(6.))
@@ -818,10 +818,10 @@ impl Automations {
                     access.into(),
                     Choice::Access,
                     options(&[
-                        ("supervised", "Supervised"),
-                        ("auto-accept-edits", "Auto-accept edits"),
-                        ("auto", "Auto"),
-                        ("full-access", "Full access"),
+                        ("supervised", "监督模式"),
+                        ("auto-accept-edits", "自动接受编辑"),
+                        ("auto", "自动"),
+                        ("full-access", "完全访问"),
                     ]),
                     cx,
                 )
@@ -831,7 +831,7 @@ impl Automations {
             );
         }
         let instructions = div()
-            .child(section("Instructions"))
+            .child(section("指令"))
             .child(
                 div()
                     .relative()
@@ -855,9 +855,9 @@ impl Automations {
                     .px(px(4.))
                     .text_size(px(11.))
                     .text_color(content(0.35))
-                    .child("Skills, @file references, and built-in commands work here."),
+                    .child("这里支持技能、@文件引用和内置命令。"),
             );
-        let mut folder_options = vec![(String::new(), "No folder".into())];
+        let mut folder_options = vec![(String::new(), "无文件夹".into())];
         folder_options.extend(self.folders.iter().map(|f| (f.id.clone(), f.name.clone())));
         if !draft.session_folder_id.is_empty()
             && !folder_options
@@ -873,40 +873,40 @@ impl Automations {
             .iter()
             .find(|(id, _)| id == &draft.session_folder_id)
             .map(|(_, label)| label.clone())
-            .unwrap_or_else(|| "No folder".into());
+            .unwrap_or_else(|| "无文件夹".into());
         let workspace = self.select_control(
             "automation-workspace",
             if draft.workspace_mode == "worktree" {
-                "Fresh worktree"
+                "新建工作树"
             } else if draft.workspace_mode == "existing" {
-                "Existing worktree"
+                "现有工作树"
             } else {
-                "Current"
+                "当前"
             }
             .into(),
             Choice::Workspace,
-            options(&[("current", "Current"), ("worktree", "Fresh worktree")]),
+            options(&[("current", "当前"), ("worktree", "新建工作树")]),
             cx,
         );
         let conversation = self
             .select_control(
                 "automation-conversation",
                 if draft.reuse_session {
-                    "Continue last"
+                    "继续上次对话"
                 } else {
-                    "Start fresh"
+                    "新建对话"
                 }
                 .into(),
                 Choice::Conversation,
                 if draft.workspace_mode == "worktree" {
-                    vec![("fresh".into(), "Start fresh".into())]
+                    vec![("fresh".into(), "新建对话".into())]
                 } else {
-                    options(&[("fresh", "Start fresh"), ("reuse", "Continue last")])
+                    options(&[("fresh", "新建对话"), ("reuse", "继续上次对话")])
                 },
                 cx,
             )
             .when(draft.workspace_mode == "worktree", |d| d.opacity(0.5));
-        let session = div().child(section("Session")).child(
+        let session = div().child(section("会话")).child(
             div()
                 .mt(px(12.))
                 .rounded(px(6.))
@@ -914,19 +914,19 @@ impl Automations {
                 .border_1()
                 .border_color(content(0.1))
                 .child(settings_row(
-                    "Working copy",
-                    "This repo, or a fresh worktree",
+                    "工作副本",
+                    "此仓库或新建工作树",
                     workspace,
                 ))
                 .child(settings_row(
-                    "Conversation",
-                    "New chat, or continue the last run",
+                    "对话",
+                    "新建聊天或继续上次运行",
                     conversation,
                 ))
                 .child(
                     settings_row(
-                        "Session folder",
-                        "Where runs appear in the sidebar",
+                        "会话文件夹",
+                        "运行记录在侧边栏中的位置",
                         self.select_control(
                             "automation-folder",
                             folder_label,
@@ -939,7 +939,7 @@ impl Automations {
                 ),
         );
         let grace_options = options(&[
-            ("0", "Do not catch up"),
+            ("0", "不补跑"),
             ("30", "30 minutes"),
             ("120", "2 hours"),
             ("720", "12 hours"),
@@ -958,7 +958,7 @@ impl Automations {
                 div()
                     .id("automation-advanced")
                     .role(Role::Button)
-                    .aria_label("Advanced")
+                    .aria_label("高级")
                     .min_h(px(56.))
                     .px(px(16.))
                     .flex()
@@ -974,13 +974,13 @@ impl Automations {
                                 div()
                                     .text_size(px(13.))
                                     .text_color(content(0.75))
-                                    .child("Advanced"),
+                                    .child("高级"),
                             )
                             .child(
                                 div()
                                     .text_size(px(11.))
                                     .text_color(content(0.4))
-                                    .child("Catch-up window for missed runs"),
+                                    .child("错过运行的补跑时限"),
                             ),
                     )
                     .child(icon(
@@ -998,8 +998,8 @@ impl Automations {
             )
             .when(self.advanced, |d| {
                 d.child(settings_row(
-                    "Missed-run grace",
-                    "Catch up if a scheduled run was missed",
+                    "补跑宽限时间",
+                    "错过计划运行时自动补跑",
                     self.select_control(
                         "automation-grace",
                         grace,
@@ -1047,7 +1047,7 @@ impl Automations {
                     .text_center()
                     .text_size(px(12.))
                     .text_color(content(0.4))
-                    .child("This automation has not run yet."),
+                    .child("此自动化尚未运行。"),
             );
         } else {
             table = table.child(
@@ -1059,15 +1059,15 @@ impl Automations {
                     .gap(px(16.))
                     .text_size(px(11.))
                     .text_color(content(0.4))
-                    .child(div().flex_1().child("Trigger"))
-                    .child(div().w(px(152.)).child("Triggered"))
-                    .child(div().w(px(108.)).child("Status"))
-                    .child(div().w(px(56.)).text_right().child("Duration")),
+                    .child(div().flex_1().child("触发器"))
+                    .child(div().w(px(152.)).child("触发时间"))
+                    .child(div().w(px(108.)).child("状态"))
+                    .child(div().w(px(56.)).text_right().child("耗时")),
             );
             for (index, run) in self.runs.iter().take(100).enumerate() {
                 let session = run.session_id.clone();
                 let trigger = if run.trigger == "manual" {
-                    "Test run".into()
+                    "测试运行".into()
                 } else if run.trigger == "event" {
                     automations::event_label(
                         run.event_kind.as_deref().unwrap_or(""),
@@ -1078,34 +1078,34 @@ impl Automations {
                         .as_ref()
                         .and_then(|e| e.draft.triggers.as_ref())
                         .and_then(|ts| ts.iter().find(|t| t.kind == "time"))
-                        .map(|t| format!("Scheduled · {}", t.label()))
-                        .unwrap_or_else(|| "Scheduled".into())
+                        .map(|t| format!("计划运行 · {}", t.label()))
+                        .unwrap_or_else(|| "计划运行".into())
                 };
                 let (label, color, fill): (&str, gpui::Hsla, gpui::Hsla) = match run.status.as_str()
                 {
                     "succeeded" => (
-                        "Succeeded",
+                        "成功",
                         rgb(0x34d399).into(),
                         rgb(0x10b981).alpha(0.12).into(),
                     ),
                     "failed" => (
-                        "Failed",
+                        "失败",
                         rgb(0xfb7185).into(),
                         rgb(0xf43f5e).alpha(0.12).into(),
                     ),
                     "skipped" => (
-                        "Skipped",
+                        "已跳过",
                         rgb(0xfbbf24).into(),
                         rgb(0xf59e0b).alpha(0.12).into(),
                     ),
-                    "cancelled" => ("Cancelled", content(0.5), content(0.08)),
+                    "cancelled" => ("已取消", content(0.5), content(0.08)),
                     "running" => (
-                        "Running",
+                        "运行中",
                         rgb(0x60a5fa).into(),
                         rgb(0x3b82f6).alpha(0.12).into(),
                     ),
                     _ => (
-                        "Pending",
+                        "等待中",
                         rgb(0x60a5fa).into(),
                         rgb(0x3b82f6).alpha(0.12).into(),
                     ),
@@ -1206,7 +1206,7 @@ impl Automations {
                     .px(px(32.))
                     .pt(px(20.))
                     .pb(px(40.))
-                    .child(section("Run history"))
+                    .child(section("运行历史"))
                     .child(table),
             )
             .into_any_element()
@@ -1224,12 +1224,12 @@ fn control_label(
         .map(|(_, l)| l)
         .unwrap_or(value);
     match label.as_str() {
-        "low" => "Low".into(),
-        "medium" => "Medium".into(),
-        "high" => "High".into(),
-        "xhigh" => "Extra high".into(),
-        "minimal" => "Minimal".into(),
-        "none" => "None".into(),
+        "low" => "低".into(),
+        "medium" => "中".into(),
+        "high" => "高".into(),
+        "xhigh" => "极高".into(),
+        "minimal" => "最低".into(),
+        "none" => "无".into(),
         _ => label.clone(),
     }
 }
@@ -1280,7 +1280,7 @@ fn next_run_preview(timestamp: i64) -> String {
         .single()
         .filter(|_| timestamp > 0)
     else {
-        return "Next run —".into();
+        return "下次运行 —".into();
     };
     let mut zone = gmt_offset();
     #[cfg(unix)]
@@ -1299,7 +1299,7 @@ fn next_run_preview(timestamp: i64) -> String {
             }
         }
     }
-    format!("Next run {} {zone}", date.format("%a %-d %b, %H:%M"))
+    format!("下次运行 {} {zone}", date.format("%a %-d %b, %H:%M"))
 }
 fn at(timestamp: i64) -> String {
     if timestamp <= 0 {

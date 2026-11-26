@@ -60,7 +60,7 @@ impl Render for InstalledUpdateNotice {
         let Some(version) = self.version.clone() else {
             return div().into_any_element();
         };
-        let label = format!("Updated to {version}");
+        let label = format!("已更新到 {version}");
         div()
             .id("installed-update-notice")
             .role(Role::Status)
@@ -114,7 +114,7 @@ impl Render for InstalledUpdateNotice {
                                     .mt(px(2.))
                                     .text_size(px(11.))
                                     .text_color(content(0.5))
-                                    .child("What's new"),
+                                    .child("更新内容"),
                             ),
                     ),
             )
@@ -122,7 +122,7 @@ impl Render for InstalledUpdateNotice {
                 div()
                     .id("dismiss-installed-update")
                     .role(Role::Button)
-                    .aria_label("Dismiss update notification")
+                    .aria_label("忽略更新通知")
                     .debug_selector(|| "dismiss-installed-update".into())
                     // The X sits over the clickable card; keep its click from opening What's new.
                     .block_mouse_except_scroll()
@@ -190,7 +190,7 @@ fn release_notes(version: &str) -> Option<ReleaseNotes> {
 }
 fn format_date(iso: &str) -> String {
     let months = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+        "1 月", "2 月", "3 月", "4 月", "5 月", "6 月", "7 月", "8 月", "9 月", "10 月", "11 月", "12 月",
     ];
     let month = iso[5..7]
         .parse::<usize>()
@@ -199,7 +199,7 @@ fn format_date(iso: &str) -> String {
         .and_then(|n| months.get(n));
     match month {
         Some(month) => format!(
-            "{} {month} {}",
+            "{1} 年 {month} {0} 日",
             iso[8..10].parse::<u32>().unwrap_or(0),
             &iso[..4]
         ),
@@ -268,7 +268,7 @@ impl Render for WhatsNew {
                 div()
                     .text_size(px(13.))
                     .text_color(content(0.6))
-                    .child("Release notes for this version are not available in this build."),
+                    .child("此构建版本未包含该版本的更新说明。"),
             );
         }
         for (ix, row) in self.rows.iter().enumerate() {
@@ -285,7 +285,7 @@ impl Render for WhatsNew {
         div()
             .id("whats-new-dialog")
             .role(Role::Dialog)
-            .aria_label("What's new")
+            .aria_label("更新内容")
             .relative()
             .w(px(512.))
             .max_w_full()
@@ -316,7 +316,7 @@ impl Render for WhatsNew {
                                 div()
                                     .text_size(px(16.))
                                     .font_weight(FontWeight::SEMIBOLD)
-                                    .child("What's new"),
+                                    .child("更新内容"),
                             )
                             .child(
                                 div()
@@ -330,7 +330,7 @@ impl Render for WhatsNew {
                         div()
                             .id("close-whats-new")
                             .role(Role::Button)
-                            .aria_label("Close")
+                            .aria_label("关闭")
                             .cursor_pointer()
                             .size(px(24.))
                             .flex()

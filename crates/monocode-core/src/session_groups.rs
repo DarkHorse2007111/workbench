@@ -69,7 +69,7 @@ impl Groups {
             return None;
         }
         self.remove_sessions(&ids);
-        let name = self.unique_name("New folder");
+        let name = self.unique_name("新建文件夹");
         self.folders.insert(
             0,
             Folder {
@@ -266,27 +266,32 @@ pub fn reminder_presets(now: NaiveDateTime) -> Vec<(&'static str, String, bool)>
     vec![
         (
             REMINDER_PRESETS[0],
-            format!("In 1 hour ({})", clock(REMINDER_PRESETS[0])),
+            format!("1 小时后（{}）", clock(REMINDER_PRESETS[0])),
             true,
         ),
         (
             REMINDER_PRESETS[1],
-            format!("In 3 hours ({})", clock(REMINDER_PRESETS[1])),
+            format!("3 小时后（{}）", clock(REMINDER_PRESETS[1])),
             true,
         ),
         (
             REMINDER_PRESETS[2],
-            "This evening (18:00)".into(),
+            "今晚（18:00）".into(),
             reminder_at(REMINDER_PRESETS[2], now).is_some(),
         ),
-        (REMINDER_PRESETS[3], "Tomorrow (9:00)".into(), true),
-        (REMINDER_PRESETS[4], "Next week (Mon 9:00)".into(), true),
+        (REMINDER_PRESETS[3], "明天（9:00）".into(), true),
+        (REMINDER_PRESETS[4], "下周（周一 9:00）".into(), true),
     ]
 }
 
 /// formatReminderTime: "Mon, Oct 19, 15:00".
 pub fn format_reminder(at: NaiveDateTime) -> String {
-    at.format("%a, %b %-d, %-H:%M").to_string()
+    format!(
+        "{}（{}）{}",
+        at.format("%-m月%-d日"),
+        crate::time::weekday_label(chrono::Datelike::weekday(&at)),
+        at.format("%-H:%M")
+    )
 }
 
 /// session.ts's `LinkedWorkItem`.
@@ -456,10 +461,10 @@ mod tests {
     fn folders_move_sessions_and_drop_when_emptied() {
         let mut groups = Groups::default();
         let a = groups.create_folder(&[1, 2, 2], "a".into()).unwrap();
-        assert_eq!(groups.folders[0].name, "New folder");
+        assert_eq!(groups.folders[0].name, "新建文件夹");
         assert_eq!(groups.folders[0].session_ids, vec![1, 2]);
         let b = groups.create_folder(&[2], "b".into()).unwrap();
-        assert_eq!(groups.folders[0].name, "New folder 2");
+        assert_eq!(groups.folders[0].name, "新建文件夹 2");
         assert_eq!(groups.folder(&a).unwrap().session_ids, vec![1]);
         groups.toggle_folder(&a);
         groups.add_to_folder(&a, 2);
@@ -535,9 +540,9 @@ mod tests {
             Some(at(2026, 10, 26, 9, 0))
         );
         let presets = reminder_presets(at(2026, 10, 19, 19, 0));
-        assert_eq!(presets[0].1, "In 1 hour (20:00)");
+        assert_eq!(presets[0].1, "1 小时后（20:00）");
         assert!(!presets[2].2, "this evening has passed");
-        assert_eq!(format_reminder(monday_noon), "Mon, Oct 19, 12:05");
+        assert_eq!(format_reminder(monday_noon), "10月19日（周一）12:05");
     }
 
     #[test]

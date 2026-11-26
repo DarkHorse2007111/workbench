@@ -35,11 +35,11 @@ const SHIFT: &str = if cfg!(target_os = "macos") {
     "Shift+"
 };
 const REVEAL_LABEL: &str = if cfg!(target_os = "macos") {
-    "Reveal in Finder"
+    "在访达中显示"
 } else if cfg!(target_os = "windows") {
-    "Reveal in File Explorer"
+    "在文件资源管理器中显示"
 } else {
-    "Open Containing Folder"
+    "打开所在文件夹"
 };
 const ROW: f32 = 30.;
 const ENTRY_FONT_SIZE: f32 = 13.;
@@ -244,7 +244,7 @@ impl Explorer {
     ) -> Self {
         let name_input = cx.new(|cx| {
             let mut input = Input::field(
-                "Type file name. Press Enter to confirm or Escape to cancel.",
+                "输入文件名。按 Enter 确认，按 Escape 取消。",
                 "",
                 content(0.35),
                 cx,
@@ -581,33 +581,33 @@ impl Explorer {
         } else if let Some(issue) = &issue {
             match issue.kind {
                 NameIssueKind::Empty => {
-                    vec![("A file or folder name must be provided.".into(), false)]
+                    vec![("必须提供文件或文件夹名称。".into(), false)]
                 }
                 NameIssueKind::Slash => {
                     vec![(
-                        "A file or folder name cannot start with a slash.".into(),
+                        "文件或文件夹名称不能以斜杠开头。".into(),
                         false,
                     )]
                 }
                 NameIssueKind::Exists => vec![
-                    ("A file or folder ".into(), false),
+                    ("此位置已存在文件或文件夹 ".into(), false),
                     (issue.name.clone(), true),
                     (
-                        " already exists at this location. Please choose a different name.".into(),
+                        "，请换一个名称。".into(),
                         false,
                     ),
                 ],
                 NameIssueKind::Invalid => vec![
-                    ("The name ".into(), false),
+                    ("名称 ".into(), false),
                     (issue.name.clone(), true),
                     (
-                        " is not valid as a file or folder name. Please choose a different name."
+                        " 不能用作文件或文件夹名称，请换一个名称。"
                             .into(),
                         false,
                     ),
                 ],
                 NameIssueKind::Whitespace => vec![(
-                    "Leading or trailing whitespace detected in file or folder name.".into(),
+                    "文件或文件夹名称的开头或结尾有空格。".into(),
                     false,
                 )],
             }
@@ -874,12 +874,12 @@ impl Explorer {
         let answer = window.prompt(
             PromptLevel::Warning,
             &if is_dir {
-                format!("Delete folder “{label}” and everything inside it?")
+                format!("要删除文件夹“{label}”及其中的所有内容吗？")
             } else {
-                format!("Delete “{label}”?")
+                format!("要删除“{label}”吗？")
             },
             None,
-            &["OK", "Cancel"],
+            &[gpui::PromptButton::ok("好"), gpui::PromptButton::cancel("取消")],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -934,7 +934,7 @@ impl Explorer {
             return;
         };
         if clip.is_dir && (dest == clip.path || dest.starts_with(&format!("{}/", clip.path))) {
-            self.fail("Cannot paste a folder into itself.".into(), cx);
+            self.fail("不能把文件夹粘贴到它自身里面。".into(), cx);
             return;
         }
         let from = clip.path.clone();
@@ -1044,35 +1044,35 @@ impl Explorer {
         });
         let root = target.root;
         let items: Vec<MenuItem> = vec![
-            MenuAction::new("new-file", "New File").into(),
-            MenuAction::new("new-folder", "New Folder").into(),
+            MenuAction::new("new-file", "新建文件").into(),
+            MenuAction::new("new-folder", "新建文件夹").into(),
             MenuItem::Separator,
-            MenuAction::new("cut", "Cut")
+            MenuAction::new("cut", "剪切")
                 .shortcut(format!("{MOD}X"))
                 .disabled(root)
                 .into(),
-            MenuAction::new("copy", "Copy")
+            MenuAction::new("copy", "拷贝")
                 .shortcut(format!("{MOD}C"))
                 .disabled(root)
                 .into(),
-            MenuAction::new("paste", "Paste")
+            MenuAction::new("paste", "粘贴")
                 .shortcut(format!("{MOD}V"))
                 .disabled(paste_blocked)
                 .into(),
-            MenuAction::new("duplicate", "Duplicate")
+            MenuAction::new("duplicate", "复制副本")
                 .disabled(root)
                 .into(),
             MenuItem::Separator,
-            MenuAction::new("copy-path", "Copy Path")
+            MenuAction::new("copy-path", "拷贝路径")
                 .shortcut(format!("{MOD}{SHIFT}C"))
                 .into(),
-            MenuAction::new("copy-relative-path", "Copy Relative Path").into(),
+            MenuAction::new("copy-relative-path", "拷贝相对路径").into(),
             MenuItem::Separator,
-            MenuAction::new("rename", "Rename")
+            MenuAction::new("rename", "重命名")
                 .shortcut("F2")
                 .disabled(root)
                 .into(),
-            MenuAction::new("delete", "Delete")
+            MenuAction::new("delete", "删除")
                 .shortcut("⌫")
                 .disabled(root)
                 .danger()
@@ -1081,7 +1081,7 @@ impl Explorer {
             MenuAction::new("reveal", REVEAL_LABEL).into(),
         ];
         self.menu = None;
-        let menu = cx.new(|cx| Menu::new("File actions", items, window, cx));
+        let menu = cx.new(|cx| Menu::new("文件操作", items, window, cx));
         let events = cx.subscribe_in(&menu, window, |this, _, event: &MenuEvent, window, cx| {
             let Some(open) = this.menu.take() else {
                 return;
@@ -1494,7 +1494,7 @@ impl Render for Explorer {
                 .py_2()
                 .text_size(px(12.))
                 .text_color(content(0.5))
-                .child("No project folder")
+                .child("没有项目文件夹")
                 .into_any_element();
         }
         let root_open = self.expanded.contains(&self.cwd);
@@ -1510,7 +1510,7 @@ impl Render for Explorer {
         div()
             .id("explorer")
             .role(Role::TabPanel)
-            .aria_label("Explorer")
+            .aria_label("文件浏览器")
             .key_context("Explorer")
             .track_focus(&self.focus)
             .size_full()
@@ -1620,10 +1620,10 @@ impl Render for Explorer {
                 }),
             )
             .child(
-                pane_header("explorer-header", "Explorer")
+                pane_header("explorer-header", "文件浏览器")
                     .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
                     .child(
-                        Self::header_icon("explorer-new-file", "New File".into(), "file-add", true)
+                        Self::header_icon("explorer-new-file", "新建文件".into(), "file-add", true)
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.start_create(false, None, window, cx)
                             })),
@@ -1631,7 +1631,7 @@ impl Render for Explorer {
                     .child(
                         Self::header_icon(
                             "explorer-new-folder",
-                            "New Folder".into(),
+                            "新建文件夹".into(),
                             "folder-add",
                             true,
                         )
@@ -1642,7 +1642,7 @@ impl Render for Explorer {
                     .child(
                         Self::header_icon(
                             "explorer-collapse",
-                            "Collapse All".into(),
+                            "全部折叠".into(),
                             "fold-vertical",
                             true,
                         )
@@ -1651,7 +1651,7 @@ impl Render for Explorer {
                     .child(
                         Self::header_icon(
                             "explorer-search",
-                            format!("Search in files ({MOD}Shift+F)").into(),
+                            format!("在文件中搜索 ({MOD}Shift+F)").into(),
                             "search",
                             true,
                         )

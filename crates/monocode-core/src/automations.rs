@@ -792,7 +792,7 @@ impl Service {
             if run.status == "running" {
                 run.status = "cancelled".into();
                 run.completed_at = Some(now);
-                run.error = Some("Interrupted when MonoCode last stopped.".into());
+                run.error = Some("MonoCode 上次退出时被中断。".into());
                 apply_run_summary(&mut automation, &run);
                 write_run(&tx, &run)?;
                 write_automation(&tx, &automation)?;
@@ -807,7 +807,7 @@ impl Service {
             {
                 run.status = "failed".into();
                 run.completed_at = Some(now);
-                run.error = Some("The Inbox event prompt was not available after restart.".into());
+                run.error = Some("重启后收件箱事件的提示词已不可用。".into());
                 apply_run_summary(&mut automation, &run);
                 write_run(&tx, &run)?;
                 write_automation(&tx, &automation)?;
@@ -888,7 +888,7 @@ impl Service {
         if !dispatch {
             run.status = "skipped".into();
             run.completed_at = Some(now);
-            run.error = Some("Missed the scheduled run beyond its grace period.".into());
+            run.error = Some("错过了计划运行时间，且已超出宽限期。".into());
         }
         automation.last_run_at = Some(now);
         automation.last_run_status = Some(run.status.clone());
@@ -1020,13 +1020,13 @@ impl Service {
 }
 
 pub const WEEKDAYS: [&str; 7] = [
-    "Sunday",
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
+    "每周日",
+    "每周一",
+    "每周二",
+    "每周三",
+    "每周四",
+    "每周五",
+    "每周六",
 ];
 
 impl AutomationTrigger {
@@ -1054,14 +1054,14 @@ impl AutomationTrigger {
             return event_label(&self.kind, &self.event);
         }
         match self.schedule_kind.as_str() {
-            "hourly" => format!("Hourly at :{:02}", self.minute),
-            "daily" => format!("Daily at {}", self.time),
+            "hourly" => format!("每小时的第 {:02} 分", self.minute),
+            "daily" => format!("每天 {}", self.time),
             "weekly" => format!(
-                "{} at {}",
-                WEEKDAYS.get(self.day_of_week as usize).unwrap_or(&"Weekly"),
+                "{} {}",
+                WEEKDAYS.get(self.day_of_week as usize).unwrap_or(&"每周"),
                 self.time
             ),
-            _ => format!("Weekdays at {}", self.time),
+            _ => format!("工作日 {}", self.time),
         }
     }
     /// Calendar arithmetic in the user's time zone, including daylight-saving changes.
@@ -1119,18 +1119,18 @@ impl AutomationTrigger {
 
 pub fn event_label(kind: &str, event: &str) -> String {
     match (kind, event) {
-        ("jira", "issue_created") => "Issue appeared",
-        (_, "draft_opened") => "Draft opened",
-        (_, "pull_request_opened") => "Pull request opened",
-        (_, "issue_opened") => "Issue opened",
-        (_, "merge_request_opened") => "Merge request opened",
-        (_, "issue_created") => "Issue created",
-        (_, "pull_request_appeared") => "Pull request appeared",
-        (_, "work_item_appeared") => "Work item appeared",
-        (_, "pull_request_merged") => "Pull request merged",
-        (_, "pull_request_review_requested") => "Review requested",
-        (_, "issue_assigned") => "Issue assigned",
-        (_, "check_failed") => "Check failed",
+        ("jira", "issue_created") => "出现新议题",
+        (_, "draft_opened") => "草稿已创建",
+        (_, "pull_request_opened") => "拉取请求已创建",
+        (_, "issue_opened") => "议题已创建",
+        (_, "merge_request_opened") => "合并请求已创建",
+        (_, "issue_created") => "议题已创建",
+        (_, "pull_request_appeared") => "出现新拉取请求",
+        (_, "work_item_appeared") => "出现新工作项",
+        (_, "pull_request_merged") => "拉取请求已合并",
+        (_, "pull_request_review_requested") => "收到审查请求",
+        (_, "issue_assigned") => "议题已指派",
+        (_, "check_failed") => "检查未通过",
         _ => event,
     }
     .to_owned()
@@ -1154,9 +1154,9 @@ impl Automation {
     pub fn trigger_label(&self) -> String {
         let triggers = self.triggers();
         match triggers.len() {
-            0 => "Manual only".into(),
+            0 => "仅手动运行".into(),
             1 => triggers[0].label(),
-            count => format!("{} + {} more", triggers[0].label(), count - 1),
+            count => format!("{} 及另外 {} 个", triggers[0].label(), count - 1),
         }
     }
 }
@@ -1631,7 +1631,7 @@ mod tests {
             .error
             .as_deref()
             .unwrap()
-            .contains("Interrupted"));
+            .contains("中断"));
     }
 
     #[test]

@@ -51,7 +51,7 @@ impl Conversation {
                 this.install_transfer(settings, None, cx);
             }
         }));
-        self.status = "Finish or cancel the current message edit to continue".into();
+        self.status = "请先完成或取消当前的消息编辑，再继续".into();
         cx.notify();
     }
     fn can_prepare_edit(&self, cx: &gpui::App) -> bool {
@@ -87,7 +87,7 @@ impl Conversation {
         cx: &mut Context<Self>,
     ) {
         if self.is_remote() {
-            self.status = "Editing the last message is not supported by this remote host.".into();
+            self.status = "此远程主机不支持编辑上一条消息。".into();
             cx.notify();
             return;
         }
@@ -107,7 +107,7 @@ impl Conversation {
             .max_by_key(|(row, _)| **row)
             .and_then(|(_, info)| info.provider_turn_id.clone());
         self.editing_last_turn.active = true;
-        self.status = "Preparing edit…".into();
+        self.status = "正在准备编辑…".into();
         self.response_menu = None;
         let store = self.store.clone();
         let id = self.summary.id;
@@ -133,12 +133,12 @@ impl Conversation {
                             .update(cx, |input, cx| input.set_text(edit.prompt.clone(), cx));
                         this.attachments = edit.attachments.clone();
                         this.editing_last_turn.prepared = Some(edit);
-                        this.status = "Editing last message — send to replace its turn".into();
+                        this.status = "正在编辑上一条消息 — 发送后将替换该轮对话".into();
                     }
                     Ok(_) => {
-                        this.status = "Composer or conversation changed; edit cancelled".into()
+                        this.status = "输入框或对话已变化，编辑已取消".into()
                     }
-                    Err(error) => this.status = format!("Could not edit last message: {error}"),
+                    Err(error) => this.status = format!("无法编辑上一条消息：{error}"),
                 }
                 if !this.editing_last_turn.pending() {
                     this.run_history_actions(cx);
@@ -168,7 +168,7 @@ impl Conversation {
             }
             Err(error) => {
                 self.status = format!(
-                    "Could not verify conversation history: {error}. Your draft is preserved."
+                    "无法验证对话历史：{error}。你的草稿已保留。"
                 );
                 cx.notify();
                 return true;
@@ -195,7 +195,7 @@ impl Conversation {
                 .any(|command| monocode_core::composer::consume_command(text, command).is_some())
             || self.draft_active(cx)
         {
-            self.status = "Cancel message editing before running a local command".into();
+            self.status = "请先取消消息编辑，再运行本地命令".into();
             cx.notify();
             return true;
         }
@@ -220,14 +220,14 @@ impl Conversation {
             || self.settings.account.id != edit.account_id
             || self.execution_cwd() != edit.cwd
         {
-            self.status = "Conversation changed; cancel the edit before sending".into();
+            self.status = "对话已变化，请先取消编辑再发送".into();
             cx.notify();
             return true;
         }
         let kind = Kind::from_id(&self.summary.provider);
         let Some(binary) = provider::resolve(kind) else {
             self.status = format!(
-                "{} executable was not found; edited prompt preserved",
+                "未找到 {} 的可执行文件，编辑后的提示词已保留",
                 kind.label()
             );
             cx.notify();
@@ -252,7 +252,7 @@ impl Conversation {
         // Keep the visible draft in place until confirmation, including on a
         // rejected RPC. IME composition was checked before making it read-only.
         self.input.update(cx, |input, _| input.set_read_only(true));
-        self.status = "Rewinding last turn…".into();
+        self.status = "正在回退上一轮…".into();
         let store = self.store.clone();
         let id = self.summary.id;
         let work = cx.background_executor().spawn(async move {
@@ -263,7 +263,7 @@ impl Conversation {
                 Err(error)=> {
                     if error.provider_may_have_changed {
                         locked(&store)?.mark_edit_recovery_required(id)?;
-                        return Err(format!("Provider recovery required: {error}"));
+                        return Err(format!("需要恢复服务商会话：{error}"));
                     }
                     return Err(error.to_string());
                 }
@@ -272,7 +272,7 @@ impl Conversation {
             match locked(&store)?.finish_edit_last_turn(id, &edit, &binding) {
                 Ok(()) => Ok((edit, binding)),
                 Err(error) => Err(format!(
-                    "Provider recovery required: Provider rewound, but local history changed: {error}"
+                    "需要恢复服务商会话：服务商已回退，但本地历史已变化：{error}"
                 )),
             }
         });
@@ -301,12 +301,12 @@ impl Conversation {
                         this.run_history_actions(cx);
                     }
                     Err(error) => {
-                        if error.starts_with("Provider recovery required:") {
+                        if error.starts_with("需要恢复服务商会话：") {
                             this.editing_last_turn.blocked = true;
                             this.editing_last_turn.prepared = None;
-                            this.status = format!("{error}. Start a new conversation; your edited draft is preserved here.");
+                            this.status = format!("{error}。请新建一个对话，你编辑的草稿已保留在这里。");
                         } else {
-                            this.status = format!("Could not rewind last turn: {error}. Your edited prompt is preserved.");
+                            this.status = format!("无法回退上一轮：{error}。你编辑的提示词已保留。");
                         }
                     }
                 }
@@ -341,7 +341,7 @@ impl Conversation {
             self.follow_ups.state.messages.push(message);
         }
         self.save_follow_ups(cx);
-        self.status = "Last turn rewound; the edited prompt was saved as a draft because the composer changed".into();
+        self.status = "上一轮已回退；由于输入框内容已变化，编辑后的提示词已保存为草稿".into();
     }
 }
 

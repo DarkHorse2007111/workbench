@@ -73,12 +73,12 @@ pub(crate) fn latest_commit(rows: &[Row]) -> Option<String> {
 
 fn live_label(action: GitAction, step: Step) -> &'static str {
     match step {
-        Step::Push => "Pushing…",
-        Step::Commit => "Committing…",
-        Step::Stage => "Staging…",
+        Step::Push => "正在推送…",
+        Step::Commit => "正在提交…",
+        Step::Stage => "正在暂存…",
         Step::Review => match action {
-            GitAction::Push => "Getting ready to push…",
-            _ => "Checking your changes…",
+            GitAction::Push => "正在准备推送…",
+            _ => "正在检查你的更改…",
         },
     }
 }
@@ -190,21 +190,21 @@ impl TranscriptView {
         let has_counts = additions + deletions > 0;
         let title: SharedString = match (commit, push) {
             (Some(commit), _) => commit.subject.clone().into(),
-            (None, Some(push)) if push.up_to_date => "Already up to date".into(),
-            (None, Some(push)) if !push.ok => "Push didn’t go through".into(),
+            (None, Some(push)) if push.up_to_date => "已是最新".into(),
+            (None, Some(push)) if !push.ok => "推送未成功".into(),
             (None, Some(push)) => push
                 .branch
                 .as_ref()
-                .map_or_else(|| "Pushed".into(), |branch| format!("Pushed {branch}"))
+                .map_or_else(|| "已推送".into(), |branch| format!("已推送 {branch}"))
                 .into(),
             (None, None) => format!(
-                "Staged {}",
+                "已暂存 {}",
                 plural(
                     report
                         .staged_totals
                         .map_or(report.staged.len(), |(files, _, _)| files as usize),
-                    "file",
-                    "files"
+                    "个文件",
+                    "个文件"
                 )
             )
             .into(),
@@ -232,9 +232,9 @@ impl TranscriptView {
                     .id(("git-card-hash", message_start))
                     .role(Role::Button)
                     .aria_label(if copied {
-                        "Copied the commit hash".to_string()
+                        "已拷贝提交哈希".to_string()
                     } else {
-                        format!("Copy commit {}", commit.hash)
+                        format!("拷贝提交 {}", commit.hash)
                     })
                     .flex_shrink_0()
                     .flex()
@@ -256,7 +256,7 @@ impl TranscriptView {
                     } else {
                         div().child(commit.hash.clone()).into_any_element()
                     })
-                    .when(copied, |d| d.child("Copied"))
+                    .when(copied, |d| d.child("已拷贝"))
                     .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .on_click(cx.listener(move |this, _, _, cx| {
                         cx.write_to_clipboard(ClipboardItem::new_string(hash.clone()));
@@ -294,8 +294,8 @@ impl TranscriptView {
                     .child(dot())
                     .child(div().flex_shrink_0().child(plural(
                         report.commits.len(),
-                        "commit",
-                        "commits",
+                        "个提交",
+                        "个提交",
                     )));
             }
         }
@@ -321,19 +321,19 @@ impl TranscriptView {
                         ),
                     )
                     .child(div().truncate().child(if push_failed {
-                        "Push rejected".to_string()
+                        "推送被拒绝".to_string()
                     } else if commit.is_none() {
-                        push.repo.clone().unwrap_or_else(|| "Remote updated".into())
+                        push.repo.clone().unwrap_or_else(|| "远程已更新".into())
                     } else {
                         push.repo
                             .as_ref()
-                            .map_or_else(|| "Pushed".into(), |repo| format!("Pushed to {repo}"))
+                            .map_or_else(|| "已推送".into(), |repo| format!("已推送到 {repo}"))
                     })),
             );
         }
         if commit.is_none() && push.is_none() {
             parts += 1;
-            subtitle = subtitle.child(div().child("Ready to commit"));
+            subtitle = subtitle.child(div().child("可以提交"));
         }
         if has_counts {
             if parts > 0 {
@@ -346,13 +346,13 @@ impl TranscriptView {
         let link = push.filter(|push| push.ok).and_then(|push| {
             push.pull_request
                 .clone()
-                .map(|url| ("Open pull request", "git-pull-request", url))
+                .map(|url| ("打开拉取请求", "git-pull-request", url))
                 .or_else(|| {
                     let web = push.web.as_ref()?;
                     let commit = commit?;
                     web.starts_with("https://github.com/").then(|| {
                         (
-                            "View commit",
+                            "查看提交",
                             "external-link",
                             format!("{web}/commit/{}", commit.hash),
                         )
@@ -465,7 +465,7 @@ impl TranscriptView {
             div()
                 .id(("git-card-file", message_start * 64 + ix))
                 .role(Role::Link)
-                .aria_label(SharedString::from(format!("Open {}", file.path)))
+                .aria_label(SharedString::from(format!("打开 {}", file.path)))
                 .h(px(30.))
                 .w_full()
                 .min_w_0()
@@ -494,7 +494,7 @@ impl TranscriptView {
                             .text_size(px(11.))
                             .font_features(tabular())
                             .text_color(content(0.45))
-                            .child(plural(lines as usize, "line", "lines")),
+                            .child(plural(lines as usize, "行", "行")),
                     ),
                     (None, None) => d,
                 })
@@ -542,8 +542,8 @@ impl TranscriptView {
                                             .text_size(px(11.))
                                             .text_color(content(0.4))
                                             .child(format!(
-                                                "+{} more",
-                                                plural(hidden, "file", "files")
+                                                "还有 {}",
+                                                plural(hidden, "个文件", "个文件")
                                             )),
                                     )
                                 }),
@@ -674,7 +674,7 @@ fn title_text(card: &GitCard) -> String {
         .last()
         .map(|commit| commit.subject.clone())
         .or_else(|| card.report.push.as_ref().and_then(|p| p.branch.clone()))
-        .unwrap_or_else(|| plural(card.report.staged.len(), "file", "files"))
+        .unwrap_or_else(|| plural(card.report.staged.len(), "个文件", "个文件"))
 }
 
 #[cfg(test)]

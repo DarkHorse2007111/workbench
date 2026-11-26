@@ -219,7 +219,7 @@ impl Shell {
         let (host, events) = match MobileHost::open(path) {
             Ok(opened) => opened,
             Err(error) => {
-                self.error = Some(format!("Mobile access: {error}"));
+                self.error = Some(format!("移动端访问：{error}"));
                 return;
             }
         };
@@ -289,7 +289,7 @@ impl Shell {
             let result = work.await;
             let _ = this.update(cx, |this, cx| {
                 if let Err(error) = result {
-                    this.error = Some(format!("Mobile access: {error}"));
+                    this.error = Some(format!("移动端访问：{error}"));
                 }
                 this.publish_mobile_catalog(cx);
                 this.sync_settings(cx);
@@ -309,7 +309,7 @@ impl Shell {
             let _ = this.update(cx, |this, cx| {
                 match result {
                     Ok(invite) => this.mobile.invite = Some(invite),
-                    Err(error) => this.error = Some(format!("Mobile access: {error}")),
+                    Err(error) => this.error = Some(format!("移动端访问：{error}")),
                 }
                 this.sync_settings(cx);
                 cx.notify();
@@ -330,7 +330,7 @@ impl Shell {
         if let Some(host) = &self.mobile.host
             && let Err(error) = host.revoke(device_id)
         {
-            self.error = Some(format!("Mobile access: {error}"));
+            self.error = Some(format!("移动端访问：{error}"));
         }
         self.sync_settings(cx);
     }
@@ -379,7 +379,7 @@ impl Shell {
         self.mobile_projects(cx)
             .into_iter()
             .find(|path| project_id(path) == id)
-            .ok_or_else(|| "Project is no longer available".into())
+            .ok_or_else(|| "项目已不可用".into())
     }
 
     /// What a new session in `cwd` starts with, as a new desktop tab would.
@@ -458,7 +458,7 @@ impl Shell {
                     "id": project_id(path),
                     "path": path,
                     "name": appearance.label(path),
-                    "machine": "Desktop",
+                    "machine": "桌面端",
                     "branch": "",
                     "color": hex(appearance.color(path)),
                     "additions": 0,
@@ -634,7 +634,7 @@ impl Shell {
                 .as_ref()
                 .is_some_and(|m| m.read(cx).roster.get(mono).is_some())
                 .then(|| Target::Mono(mono.to_owned()))
-                .ok_or_else(|| "Mono is no longer available".into());
+                .ok_or_else(|| "Mono 已不可用".into());
         }
         let session = self
             .mobile
@@ -644,7 +644,7 @@ impl Shell {
             .map(|(id, _)| *id)
             .or_else(|| locked(&self.store).ok()?.resolve_existing_session_id(id))
             .filter(|id| self.session_summaries.contains_key(id))
-            .ok_or("Session is no longer available")?;
+            .ok_or("会话已不可用")?;
         Ok(Target::Session(session))
     }
 
@@ -784,7 +784,7 @@ impl Shell {
         let result = match self.mobile.git_jobs.get(&request.command_id) {
             Some(job) if job.signature != signature => {
                 return request.reply(Err(
-                    "Command ID was already used with different input".into()
+                    "命令 ID 已被用于不同的输入".into()
                 ));
             }
             Some(job) => job.result.clone(),
@@ -994,8 +994,8 @@ impl Shell {
         // Built for every streamed frame, so only once there's history to show.
         let launches = self.mobile_launches(target, cx);
         let waiting = match chat.mobile_waiting(cx) {
-            Some(crate::conversation::MobileWaiting::Approval) => Some("Waiting for approval"),
-            Some(crate::conversation::MobileWaiting::Question) => Some("Waiting for answers"),
+            Some(crate::conversation::MobileWaiting::Approval) => Some("等待批准"),
+            Some(crate::conversation::MobileWaiting::Question) => Some("等待回答"),
             None => None,
         };
         let snapshot = Snapshot {
@@ -1057,7 +1057,7 @@ impl Shell {
                     .into_iter()
                     .find(|s| s.id == id)
                     .map(|s| (s.provider, s.cwd))
-                    .ok_or("Session is no longer available")?,
+                    .ok_or("会话已不可用")?,
             };
             Ok(Arc::new(Saved {
                 id,
@@ -1269,12 +1269,12 @@ impl Shell {
         match self.mobile.receipts.get(&request.command_id) {
             Some(Receipt::Pending(seen) | Receipt::Done(seen, _)) if *seen != signature => {
                 return request.reply(Err(
-                    "Command ID was already used with different input".into()
+                    "命令 ID 已被用于不同的输入".into()
                 ));
             }
             Some(Receipt::Done(_, result)) => return request.reply(result.clone()),
             Some(Receipt::Pending(_)) => {
-                return request.reply(Err("Desktop is still working on this; try again".into()));
+                return request.reply(Err("桌面端仍在处理，请稍后重试".into()));
             }
             None => {}
         }
@@ -1345,7 +1345,7 @@ impl Shell {
                     Some(
                         params["enabled"]
                             .as_bool()
-                            .ok_or("Choose whether to resume at reset")?,
+                            .ok_or("请选择是否在用量重置后自动继续")?,
                     )
                 } else {
                     None
@@ -1357,7 +1357,7 @@ impl Shell {
                         .clone()
                         .and_then(|m| m.update(cx, |m, cx| m.mobile_chat(mono, cx))),
                 }
-                .ok_or("This conversation is still opening on desktop; try again")?;
+                .ok_or("这个对话仍在桌面端打开中，请稍后重试")?;
                 view.update(cx, |v, cx| {
                     v.mobile_resume_usage(&params["token"], automatic, cx)
                 })?;
@@ -1371,7 +1371,7 @@ impl Shell {
                         .clone()
                         .and_then(|m| m.update(cx, |m, cx| m.mobile_chat(mono, cx))),
                 }
-                .ok_or("This conversation is still opening on desktop; try again")?;
+                .ok_or("这个对话仍在桌面端打开中，请稍后重试")?;
                 let model = match (
                     string(params, "harness").as_deref().and_then(Kind::parse),
                     string(params, "model"),
@@ -1401,7 +1401,7 @@ impl Shell {
                     .trim()
                     .to_owned();
                 if title.is_empty() || title.chars().count() > 200 {
-                    return Err("Enter a title under 200 characters".into());
+                    return Err("请输入不超过 200 个字符的标题".into());
                 }
                 let id = *id;
                 if let Some(summary) = self.session_summaries.get_mut(&id) {
@@ -1410,7 +1410,7 @@ impl Shell {
                 if let Some(view) = self.sessions.get(&id) {
                     view.update(cx, |v, cx| v.rename(title.clone(), cx));
                 }
-                self.store_write("rename the session", cx, move |s| s.title(id, &title));
+                self.store_write("重命名会话", cx, move |s| s.title(id, &title));
                 self.invalidate_chrome(cx);
                 cx.notify();
                 Ok(reply)
@@ -1432,10 +1432,10 @@ impl Shell {
                         self.monos.as_ref().and_then(|m| m.read(cx).open_chat(mono))
                     }
                 }
-                .ok_or("This question was already answered")?;
+                .ok_or("这个问题已经回答过了")?;
                 let request_id = params["requestId"]
                     .as_u64()
-                    .ok_or("This question was already answered")?;
+                    .ok_or("这个问题已经回答过了")?;
                 // Keeping it open sends no reply, only holds a timed question.
                 let answer = method == "session.answerQuestion";
                 let answered = answer.then(|| &params["reply"]);
@@ -1445,10 +1445,10 @@ impl Shell {
                 Ok(reply)
             }
             ("session.rename", Target::Mono(_)) => {
-                Err("A Mono's conversation can't be renamed".into())
+                Err("Mono 的对话无法重命名".into())
             }
             ("session.archive" | "session.delete", Target::Mono(_)) => {
-                Err("This session can't be changed from the phone".into())
+                Err("无法在手机上更改这个会话".into())
             }
             _ => Err("Unsupported mobile command".into()),
         }
@@ -1478,7 +1478,7 @@ impl Shell {
                     Target::Session(id) => {
                         let view = this
                             .ensure_session(*id, cx)
-                            .ok_or("Session is no longer available")?;
+                            .ok_or("会话已不可用")?;
                         view.update(cx, |v, cx| v.mobile_submit(text, attachments, cx));
                         this.mobile.started.insert(*id);
                         Ok(())
@@ -1486,7 +1486,7 @@ impl Shell {
                     Target::Mono(mono) => this
                         .monos
                         .clone()
-                        .ok_or("Mono is no longer available")?
+                        .ok_or("Mono 已不可用")?
                         .update(cx, |m, cx| {
                             m.mobile_send(
                                 mono,
@@ -1646,7 +1646,7 @@ impl Shell {
                 title: name,
                 subtitle: None,
                 body: if body.is_empty() {
-                    "Sent you a message".into()
+                    "给你发了一条消息".into()
                 } else {
                     body
                 },
@@ -1671,7 +1671,7 @@ impl Shell {
                     .to_owned(),
                     subtitle: Some(project),
                     body: if body.is_empty() {
-                        "Finished".into()
+                        "已完成".into()
                     } else {
                         body
                     },
@@ -1766,12 +1766,12 @@ impl Shell {
             return Ok(center.selected(kind, cwd));
         };
         if !monocode_core::accounts::supports_profiles(kind) {
-            return Err("This provider does not support account switching".into());
+            return Err("这个服务商不支持切换账号".into());
         }
         match id.as_str() {
             Some(id) if center.book.exists(kind, id) => Ok(center.profile(id)),
             _ => Err(
-                "Account is no longer available. Choose another account in the model picker."
+                "账号已不可用。请在模型选择器中选择其他账号。"
                     .into(),
             ),
         }
@@ -1793,7 +1793,7 @@ impl Shell {
             let items = value
                 .as_array()
                 .filter(|items| items.len() <= MAX_ATTACHMENTS)
-                .ok_or(format!("Attach up to {MAX_ATTACHMENTS} files"))?;
+                .ok_or(format!("最多可附加 {MAX_ATTACHMENTS} 个文件"))?;
             if items.is_empty() {
                 return Ok(Vec::new());
             }
@@ -1809,14 +1809,14 @@ impl Shell {
                     .as_str()
                     .map(str::trim)
                     .filter(|name| !name.is_empty() && name.len() <= 255)
-                    .ok_or("An attachment is missing its name")?;
+                    .ok_or("有附件缺少名称")?;
                 let data = item["data"]
                     .as_str()
-                    .ok_or_else(|| format!("{name} has no contents"))?;
+                    .ok_or_else(|| format!("{name} 没有内容"))?;
                 use base64::Engine;
                 let bytes = base64::engine::general_purpose::STANDARD
                     .decode(data)
-                    .map_err(|_| format!("{name} could not be read"))?;
+                    .map_err(|_| format!("无法读取 {name}"))?;
                 // Only the file name survives; a phone never picks the folder.
                 let safe: String = Path::new(name)
                     .file_name()
@@ -1872,7 +1872,7 @@ impl Shell {
                             let summary = self
                                 .session_summaries
                                 .get(&id)
-                                .ok_or("Session is no longer available")?;
+                                .ok_or("会话已不可用")?;
                             let settings =
                                 locked(&self.store)?.agent_settings(id)?.unwrap_or_default();
                             Ok((
@@ -1891,7 +1891,7 @@ impl Shell {
                                 .as_ref()
                                 .and_then(|m| m.read(cx).roster.get(&mono)?.session_id)
                                 .ok_or(
-                                    "This conversation is still opening on desktop; try again",
+                                    "这个对话仍在桌面端打开中，请稍后重试",
                                 )?;
                             let store = locked(&self.store)?;
                             let (cwd, provider) = match self.session_summaries.get(&id) {
@@ -1901,7 +1901,7 @@ impl Shell {
                                     .into_iter()
                                     .find(|s| s.id == id)
                                     .map(|s| (s.cwd, s.provider))
-                                    .ok_or("Session is no longer available")?,
+                                    .ok_or("会话已不可用")?,
                             };
                             let settings = store.agent_settings(id)?.unwrap_or_default();
                             Ok((
@@ -2030,7 +2030,7 @@ impl Shell {
             })
         });
         let Some(document) = listed else {
-            return request.reply(Err("This document is no longer available".into()));
+            return request.reply(Err("这个文档已不可用".into()));
         };
         // A visual runs here and goes as its rendered tree, which the phone
         // draws with the same dither; its source stays on the desktop.
@@ -2056,7 +2056,7 @@ impl Shell {
             request.reply(work.await.and_then(|document| {
                 document
                     .map(reply)
-                    .ok_or_else(|| "This document is no longer available".into())
+                    .ok_or_else(|| "这个文档已不可用".into())
             }))
         })
         .detach();
@@ -2066,7 +2066,7 @@ impl Shell {
     fn mobile_mono(&mut self, request: Request, cx: &mut Context<Self>) {
         let id = string(&request.params, "monoId").unwrap_or_default();
         let Some(monos) = self.monos.clone() else {
-            return request.reply(Err("Mono is no longer available".into()));
+            return request.reply(Err("Mono 已不可用".into()));
         };
         let result = if request.method == "mono.create" {
             let result = monos.update(cx, |monos, cx| monos.mobile_create(cx));
@@ -2130,7 +2130,7 @@ impl Shell {
     fn mobile_mono_file(&mut self, request: Request, cx: &mut Context<Self>) {
         let id = string(&request.params, "monoId").unwrap_or_default();
         let Some(monos) = self.monos.clone() else {
-            return request.reply(Err("Mono is no longer available".into()));
+            return request.reply(Err("Mono 已不可用".into()));
         };
         let work = monos.update(cx, |monos, cx| monos.mobile_file(&id, &request.params, cx));
         cx.spawn(async move |_, _| request.reply(work.await))
@@ -2143,7 +2143,7 @@ impl Shell {
             Some("codex") => Kind::Codex,
             _ => {
                 return request.reply(Err(
-                    "Usage is only available for Claude Code and Codex accounts".into(),
+                    "仅 Claude Code 和 Codex 账号支持查看用量".into(),
                 ));
             }
         };
@@ -2197,23 +2197,23 @@ impl Shell {
                             .iter()
                             .filter_map(|window| {
                                 let title = match window.minutes {
-                                    300 => "5h",
-                                    10_080 => "Weekly",
-                                    43_200 => "Monthly",
+                                    300 => "5 小时",
+                                    10_080 => "每周",
+                                    43_200 => "每月",
                                     _ => return None,
                                 };
                                 let used = window.used_percent.clamp(0., 100.);
                                 let percent = if show_remaining { 100. - used } else { used };
                                 let reset = match window.resets_at {
                                     None => window.label(),
-                                    Some(at) if at <= now => "reset due".into(),
-                                    Some(at) => format!("Resets in {}", monocode_core::usage::duration(at - now)),
+                                    Some(at) if at <= now => "即将重置".into(),
+                                    Some(at) => format!("{} 后重置", monocode_core::usage::duration(at - now)),
                                 };
                                 Some(json!({
                                     "title": title,
                                     "usedPercent": used,
                                     "percent": percent,
-                                    "label": format!("{percent:.0}% {}", if show_remaining { "left" } else { "used" }),
+                                    "label": format!("{percent:.0}% {}", if show_remaining { "剩余" } else { "已用" }),
                                     "reset": reset,
                                 }))
                             })
@@ -2300,7 +2300,7 @@ fn older_page(
                 Some(id) => ids
                     .iter()
                     .position(|turn| turn == id)
-                    .ok_or("This part of the conversation is no longer available")?,
+                    .ok_or("对话的这一部分已不可用")?,
                 None => ids.len(),
             };
             let start = end.saturating_sub(limit);
@@ -2362,7 +2362,7 @@ fn message_text(params: &Value) -> Result<String, String> {
         .as_array()
         .is_some_and(|a| !a.is_empty());
     if (text.is_empty() && !attached) || text.len() > MAX_MESSAGE {
-        return Err("Enter a message under 100,000 characters".into());
+        return Err("请输入不超过 100,000 个字符的消息".into());
     }
     Ok(text)
 }
@@ -2405,24 +2405,24 @@ fn catalog_model(kind: Kind, model: monocode_core::catalog::Model) -> Value {
     let toggle = |id: &str, label: &str| {
         json!({
             "id": id, "label": label, "kind": "toggle", "value": "false",
-            "options": [{"value": "true", "label": "On"}, {"value": "false", "label": "Off"}],
+            "options": [{"value": "true", "label": "开"}, {"value": "false", "label": "关"}],
         })
     };
     let mut settings = Vec::new();
     if !model.efforts.is_empty() {
         settings.push(json!({
             "id": "effort",
-            "label": "Reasoning",
+            "label": "推理",
             "kind": "select",
             "value": model.default_effort.clone().or_else(|| model.efforts.first().cloned()).unwrap_or_default(),
             "options": model.efforts.iter().map(|e| json!({"value": e, "label": title_case(e)})).collect::<Vec<_>>(),
         }));
     }
     if model.fast {
-        settings.push(toggle("fast", "Fast"));
+        settings.push(toggle("fast", "快速"));
     }
     if model.thinking {
-        settings.push(toggle("thinking", "Thinking"));
+        settings.push(toggle("thinking", "思考"));
     }
     for control in &model.controls {
         let is_toggle = control.choices.len() == 2

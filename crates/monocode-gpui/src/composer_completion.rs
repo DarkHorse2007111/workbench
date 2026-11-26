@@ -26,8 +26,8 @@ use std::{
 actions!(completion, [Accept, Dismiss]);
 pub(crate) fn bind(cx: &mut App) {
     cx.bind_keys([
-        KeyBinding::new("tab", Accept, Some("Completion")),
-        KeyBinding::new("escape", Dismiss, Some("Completion")),
+        KeyBinding::new("tab", Accept, Some("补全")),
+        KeyBinding::new("escape", Dismiss, Some("补全")),
     ]);
 }
 pub(crate) struct ModePicked(pub &'static str);
@@ -453,7 +453,7 @@ impl Completion {
         let cancel = self.cancel.clone();
         let work = cx.background_executor().spawn(async move {
             if cancel.load(Ordering::Relaxed) {
-                return Err("Stopped".into());
+                return Err("已停止".into());
             }
             let Some(binary) = monocode_core::provider::resolve(provider) else {
                 return Ok(Vec::new());
@@ -596,11 +596,11 @@ impl Completion {
                         server.provider,
                         server.scope,
                         if server.provider != self.provider.id() {
-                            "Different provider"
+                            "不同的服务商"
                         } else if !server.enabled {
-                            "Disabled in provider configuration"
+                            "已在服务商配置中停用"
                         } else {
-                            "Configured for this provider"
+                            "已为此服务商配置"
                         }
                     ),
                     insertion: String::new(),
@@ -664,46 +664,46 @@ impl Completion {
             for (order, (id, label, detail)) in [
                 (
                     "draft",
-                    "Draft",
-                    "Save this message without starting the agent",
+                    "草稿",
+                    "保存此消息，暂不启动智能体",
                 ),
                 (
                     "orchestrator",
-                    "Orchestrator",
-                    "Plan and coordinate agent work",
+                    "协调模式",
+                    "规划并协调智能体工作",
                 ),
                 (
                     "operator",
-                    "Operator",
-                    "Give this thread access to MonoCode",
+                    "操作模式",
+                    "允许此会话访问 MonoCode",
                 ),
-                ("plan", "Plan mode", "Review a plan before building"),
+                ("plan", "计划模式", "执行前先审阅计划"),
                 (
                     "btw",
-                    "Side question",
-                    "Ask a read-only side question about the current turn",
+                    "附加问题",
+                    "就当前轮次提出只读的附加问题",
                 ),
                 (
                     "compact",
-                    "Compact context",
-                    "Summarize older conversation context to free space",
+                    "压缩上下文",
+                    "总结较早的对话以释放上下文空间",
                 ),
                 (
                     "add-to-folder",
-                    "Add to folder",
-                    "Place this session in an existing or new sidebar folder",
+                    "添加到文件夹",
+                    "将此会话放入侧边栏的已有或新建文件夹",
                 ),
-                ("mcp", "MCP server", "Find an MCP server for this message"),
-                ("stage", "Stage", "Stage only this session's changes"),
+                ("mcp", "MCP server", "为此消息查找 MCP 服务器"),
+                ("stage", "暂存", "仅暂存此会话的更改"),
                 (
                     "commit",
-                    "Commit",
-                    "Stage and commit this session's changes",
+                    "提交",
+                    "暂存并提交此会话的更改",
                 ),
                 (
                     "visualize",
-                    "Visualize",
-                    "Create an inline visual of this topic or a specific request",
+                    "可视化",
+                    "为此主题或具体请求创建内嵌可视化",
                 ),
             ]
             .into_iter()
@@ -921,7 +921,7 @@ impl Render for Completion {
             .relative()
             .w_full()
             .child(self.anchor.layout_probe())
-            .key_context(if open { "Completion" } else { "" })
+            .key_context(if open { "补全" } else { "" })
             .capture_action(cx.listener(|this, _: &input::Up, _, cx| {
                 if this.token.is_some() && !this.input.read(cx).is_composing() {
                     this.step(-1, cx);
@@ -1115,11 +1115,11 @@ impl Render for Completion {
                                         .text_size(px(12.))
                                         .text_color(content(0.45))
                                         .child(SharedString::from(if self.loading {
-                                            "Loading…".to_owned()
+                                            "正在加载…".to_owned()
                                         } else {
                                             self.error
                                                 .clone()
-                                                .unwrap_or_else(|| "No matches".into())
+                                                .unwrap_or_else(|| "没有匹配项".into())
                                         })),
                                 )
                             })
@@ -1134,7 +1134,7 @@ impl Render for Completion {
                                     .border_color(content(0.07))
                                     .text_size(px(10.))
                                     .text_color(content(0.35))
-                                    .child("↑ ↓ navigate    ↵ / Tab select    Esc dismiss"),
+                                    .child("↑ ↓ 移动    ↵ / Tab 选择    Esc 关闭"),
                             ),
                     ),
             );

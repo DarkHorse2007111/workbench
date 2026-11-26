@@ -50,7 +50,7 @@ fn command(kind: &str, session_id: Option<&str>) -> Value {
 pub(crate) fn host_model(provider: &str, model: Option<&str>) -> Result<String, String> {
     let model = model
         .filter(|value| !value.trim().is_empty())
-        .ok_or("Choose a model on the remote machine before sending")?;
+        .ok_or("发送前请先在远程机器上选择模型")?;
     Ok(if model.starts_with(&format!("{provider}:")) {
         model.into()
     } else {
@@ -94,7 +94,7 @@ fn configure_command(
 /// background callback cannot overwrite a more recent model/access choice.
 pub(crate) fn configure_saved(store: Database, id: i64) -> Result<(), String> {
     let lock = operation_lock(&store, id);
-    let _guard = lock.lock().map_err(|_| "Remote session is unavailable")?;
+    let _guard = lock.lock().map_err(|_| "远程会话不可用")?;
     let (mut binding, settings) = {
         let store = locked(&store)?;
         let Some(binding) = store.remote_session(id)? else {
@@ -155,7 +155,7 @@ fn dispatch_outbox(
                 binding
                     .session_id
                     .as_deref()
-                    .ok_or("Remote session creation has not been confirmed")?
+                    .ok_or("远程会话创建尚未确认")?
             );
             let mut durable = binding.clone();
             durable.outbox[0] = next.clone();
@@ -166,7 +166,7 @@ fn dispatch_outbox(
             .iter()
             .any(|upload| Some(upload.command_id.as_str()) == next["commandId"].as_str())
         {
-            return Err("Remote attachments have not finished uploading".into());
+            return Err("远程附件尚未上传完成".into());
         }
         let receipt = match client.request(machine, "commands.dispatch", next.clone()) {
             Ok(receipt) => receipt,
@@ -186,15 +186,15 @@ fn dispatch_outbox(
         let id = receipt["sessionId"]
             .as_str()
             .filter(|id| !id.is_empty())
-            .ok_or("Host command receipt has no session identity")?;
+            .ok_or("主机命令回执缺少会话标识")?;
         if receipt["commandId"] != next["commandId"] {
-            return Err("Host returned a receipt for another command".into());
+            return Err("主机返回了其他命令的回执".into());
         }
         if next["type"] != "create" && binding.session_id.as_deref() != Some(id) {
-            return Err("Host returned a receipt for another session".into());
+            return Err("主机返回了其他会话的回执".into());
         }
         if receipt["revision"].as_u64().is_none() {
-            return Err("Host command receipt has no revision".into());
+            return Err("主机命令回执缺少修订号".into());
         }
         let mut durable = binding.clone();
         if next["type"] == "create" {
@@ -234,20 +234,20 @@ fn prepare_attachments(
     command_id: &str,
 ) -> Result<(Vec<Value>, Vec<RemoteUpload>), String> {
     if files.len() > 20 {
-        return Err("Too many attachments (20 maximum)".into());
+        return Err("附件过多（最多 20 个）".into());
     }
     let mut references = Vec::new();
     let mut uploads = Vec::new();
     for path in files {
         let metadata =
-            std::fs::metadata(path).map_err(|e| format!("Cannot read {}: {e}", path.display()))?;
+            std::fs::metadata(path).map_err(|e| format!("无法读取 {}：{e}", path.display()))?;
         if !metadata.is_file() {
-            return Err(format!("{} is not a file", path.display()));
+            return Err(format!("{} 不是文件", path.display()));
         }
         let size = metadata.len();
         if size > MAX_ATTACHMENT_BYTES {
             return Err(format!(
-                "{} is too large to send to a remote machine (20 MB maximum)",
+                "{} 太大，无法发送到远程机器（最大 20 MB）",
                 path.display()
             ));
         }
@@ -255,7 +255,7 @@ fn prepare_attachments(
             .file_name()
             .and_then(|s| s.to_str())
             .filter(|name| !name.trim().is_empty() && name.encode_utf16().count() <= 255)
-            .ok_or("Invalid attachment file name")?;
+            .ok_or("附件文件名无效")?;
         let id = monocode_core::remote::protocol::new_attachment_id();
         let (mime, kind) = attachment_type(path);
         references.push(json!({"id":id,"name":name,"size":size,"mimeType":mime,"kind":kind}));
@@ -276,7 +276,7 @@ fn prepare_for_session(
     command_id: &str,
 ) -> Result<(Vec<Value>, Vec<RemoteUpload>), String> {
     if files.len() > 20 {
-        return Err("Too many attachments (20 maximum)".into());
+        return Err("附件过多（最多 20 个）".into());
     }
     let mut references = Vec::new();
     let mut uploads = Vec::new();
@@ -284,9 +284,9 @@ fn prepare_for_session(
         let source = path.to_string_lossy();
         if monocode_core::remote::attachments::is_attachment_source(&source) {
             let source = monocode_core::remote::attachments::parse_source(&source)
-                .ok_or("Invalid remote attachment")?;
+                .ok_or("远程附件无效")?;
             if source.environment != environment {
-                return Err("Attachment belongs to another machine".into());
+                return Err("附件属于其他机器".into());
             }
             let snapshot = client.load_session(machine, &source.session, None)?;
             let file = snapshot["session"]["blocks"]
@@ -298,7 +298,7 @@ fn prepare_for_session(
                     file["id"].as_str() == Some(source.id.as_str())
                         && file["size"].as_u64() == Some(source.size as u64)
                 })
-                .ok_or("Original remote attachment is no longer available")?;
+                .ok_or("原远程附件已不可用")?;
             let mut reference = json!({});
             for key in ["id", "name", "mimeType", "kind", "size"] {
                 reference[key] = file[key].clone();
@@ -321,14 +321,14 @@ fn upload_pending(
 ) -> Result<(), String> {
     while let Some(upload) = binding.uploads.first().cloned() {
         let mut file = std::fs::File::open(&upload.path)
-            .map_err(|e| format!("Cannot read {}: {e}", upload.path.display()))?;
+            .map_err(|e| format!("无法读取 {}：{e}", upload.path.display()))?;
         let metadata = file.metadata().map_err(|e| e.to_string())?;
         if !metadata.is_file()
             || metadata.len() != upload.size
             || upload.size > MAX_ATTACHMENT_BYTES
         {
             return Err(
-                "Attachment changed before upload. Restore the original file before retrying."
+                "附件在上传前已更改。请恢复原文件后再重试。"
                     .into(),
             );
         }
@@ -342,11 +342,11 @@ fn upload_pending(
             }
             let expected = offset + read as u64;
             if expected > upload.size {
-                return Err("Attachment changed during upload".into());
+                return Err("附件在上传期间已更改".into());
             }
             let reply = client.request(machine,"attachments.upload",json!({"id":upload.id,"offset":offset,"size":upload.size,"data":STANDARD.encode(&data)}))?;
             if reply["offset"].as_u64() != Some(expected) {
-                return Err("Host returned an invalid attachment offset".into());
+                return Err("主机返回了无效的附件偏移量".into());
             }
             offset = expected;
             if read == 0 {
@@ -354,7 +354,7 @@ fn upload_pending(
             }
         }
         if offset != upload.size {
-            return Err("Attachment changed during upload".into());
+            return Err("附件在上传期间已更改".into());
         }
         let mut durable = binding.clone();
         durable.uploads.remove(0);
@@ -409,7 +409,7 @@ pub(crate) fn question(snapshot: &Value) -> Option<Question> {
         .collect();
     Some(Question {
         id: id.to_string(),
-        title: prompt["title"].as_str().unwrap_or("Question").into(),
+        title: prompt["title"].as_str().unwrap_or("问题").into(),
         items,
         auto_resolve_at: prompt["autoResolveAt"].as_u64(),
     })
@@ -433,7 +433,7 @@ pub(crate) fn approvals(snapshot: &Value) -> Vec<Approval> {
                 title: block["tool"]["title"]
                     .as_str()
                     .or(block["text"].as_str())
-                    .unwrap_or("Approval required")
+                    .unwrap_or("需要批准")
                     .into(),
                 detail: block["tool"]["preview"]["title"]
                     .as_str()
@@ -508,10 +508,10 @@ pub(crate) fn run_with_client(
         let operation = operation_lock(&store, summary.id);
         let guard = operation
             .lock()
-            .map_err(|_| "Remote session is unavailable")?;
+            .map_err(|_| "远程会话不可用")?;
         let mut binding = locked(&store)?
             .remote_session(summary.id)?
-            .ok_or("Remote session no longer exists")?;
+            .ok_or("远程会话已不存在")?;
         let action = settings
             .remote_action
             .take()
@@ -526,17 +526,17 @@ pub(crate) fn run_with_client(
         {
             return Err(recovery["error"]
                 .as_str()
-                .unwrap_or("Older pending requests need recovery in the original desktop app.")
+                .unwrap_or("较早的待处理请求需要在原桌面应用中恢复。")
                 .into());
         }
         let machine = binding.machine(&client)?;
         if !attaching && !retrying {
             if !binding.outbox.is_empty() {
-                return Err("A remote command needs confirmation. Choose Retry before sending another message.".into());
+                return Err("远程命令需要确认。请先选择“重试”，再发送其他消息。".into());
             }
             if settings.operator || settings.orchestrator {
                 return Err(
-                    "Operator and orchestration are not available on remote projects".into(),
+                    "远程项目不支持操作模式和协调模式".into(),
                 );
             }
             if settings
@@ -572,9 +572,9 @@ pub(crate) fn run_with_client(
                 create["runtimeMode"] = json!(settings.access.id());
                 if let Some(path) = &settings.worktree_cwd {
                     let remote = monocode_core::remote::parse_remote_path(path)
-                        .ok_or("Invalid remote worktree")?;
+                        .ok_or("远程工作树无效")?;
                     if remote.environment_id != binding.project.environment_id {
-                        return Err("Worktree belongs to another machine".into());
+                        return Err("工作树属于其他机器".into());
                     }
                     create["worktreeCwd"] = json!(remote.host_path);
                 }
@@ -603,7 +603,7 @@ pub(crate) fn run_with_client(
                     &settings.attachments,
                     send["commandId"]
                         .as_str()
-                        .ok_or("Remote command identity is missing")?,
+                        .ok_or("缺少远程命令标识")?,
                 )?;
                 send["attachments"] = json!(references);
                 binding.uploads.extend(uploads);
@@ -630,7 +630,7 @@ pub(crate) fn run_with_client(
                     .any(|provider| provider.as_str() == Some(&summary.provider))
             }) {
                 return Err(format!(
-                    "{} is not installed on this machine",
+                    "此机器未安装 {}",
                     summary.provider
                 ));
             }
@@ -643,7 +643,7 @@ pub(crate) fn run_with_client(
         let id = binding
             .session_id
             .clone()
-            .ok_or("No remote session has been started")?;
+            .ok_or("尚未启动远程会话")?;
         let mut known = None;
         let mut seen_approvals = HashSet::new();
         let mut seen_questions = HashSet::new();
@@ -727,7 +727,7 @@ pub(crate) fn run_with_client(
                 let run_id = snapshot["runId"]
                     .as_str()
                     .filter(|id| !id.is_empty())
-                    .ok_or("Running host session has no run identity")?;
+                    .ok_or("正在运行的主机会话缺少运行标识")?;
                 let mut stop = command("cancel", Some(&id));
                 stop["runId"] = json!(run_id);
                 control_commands.push(stop);
@@ -740,7 +740,7 @@ pub(crate) fn run_with_client(
                     control
                         .id
                         .parse::<i64>()
-                        .map_err(|_| "Invalid host request ID")?
+                        .map_err(|_| "主机请求 ID 无效")?
                 );
                 match control.decision {
                     Decision::Allow | Decision::Session => next["decision"] = json!("allow"),
@@ -757,13 +757,13 @@ pub(crate) fn run_with_client(
                         let question = current_question
                             .as_ref()
                             .filter(|q| q.id == control.id)
-                            .ok_or("Host question is no longer pending")?;
+                            .ok_or("主机问题已不再等待回答")?;
                         next["type"] = json!("answer");
                         next["reply"] = reply(question, answers);
                     }
                     Decision::KeepOpen => continue,
                     Decision::Steer(_) => {
-                        return Err("Steering is not supported by this remote host".into());
+                        return Err("此远程主机不支持插话引导".into());
                     }
                 }
                 control_commands.push(next);

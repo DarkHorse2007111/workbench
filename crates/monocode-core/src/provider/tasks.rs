@@ -940,7 +940,7 @@ mod tests {
             };
             assert_eq!(run.display_name(), "Correctness review");
             assert_eq!(run.display_brief(), "Correctness review");
-            assert_eq!(run.status_line(&call.state), "1 step");
+            assert_eq!(run.status_line(&call.state), "1 步");
             assert!(run.steps.iter().any(|step| step.text == "Inspecting files"));
         }
         assert_eq!(p.tools["agent-call"].state, ToolState::Completed);

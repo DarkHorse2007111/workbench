@@ -45,7 +45,7 @@ pub(crate) fn resolve_root(cwd: &Path, worktree: Option<&str>) -> Result<PathBuf
                 .find(|tree| !tree.main && !tree.missing && files::path_key(&tree.path) == wanted)
         })
         .map(|tree| PathBuf::from(tree.path))
-        .ok_or_else(|| "That worktree is no longer available".to_string())
+        .ok_or_else(|| "该工作树已不可用".to_string())
 }
 
 /// The other working copies a phone can start a session in, as the desktop
@@ -79,13 +79,13 @@ fn project_name(path: &str) -> String {
 pub(crate) fn inside_root(root: &Path, relative: &str) -> Result<PathBuf, String> {
     let root = root
         .canonicalize()
-        .map_err(|_| "Project folder is unavailable".to_string())?;
+        .map_err(|_| "项目文件夹不可用".to_string())?;
     let path = root
         .join(relative)
         .canonicalize()
-        .map_err(|_| "No such file or folder".to_string())?;
+        .map_err(|_| "文件或文件夹不存在".to_string())?;
     if !path.starts_with(&root) {
-        return Err("That is outside the project".into());
+        return Err("该位置不在项目内".into());
     }
     Ok(path)
 }
@@ -156,19 +156,19 @@ pub(crate) fn file(root: &Path, relative: &str) -> Result<Value, String> {
 fn read_text(path: &Path) -> Result<String, String> {
     let meta = std::fs::metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
     if !meta.is_file() {
-        return Err("Not a file".into());
+        return Err("不是文件".into());
     }
     if meta.len() > scm::MAX_TEXT_FILE_BYTES {
         return Err(format!(
-            "File is too large to edit (maximum {} MB).",
+            "文件太大，无法编辑（最大 {} MB）。",
             scm::MAX_TEXT_FILE_BYTES / 1024 / 1024
         ));
     }
     let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     if bytes.contains(&0) {
-        return Err("Binary files cannot be edited.".into());
+        return Err("无法编辑二进制文件。".into());
     }
-    String::from_utf8(bytes).map_err(|_| "File is not valid UTF-8.".into())
+    String::from_utf8(bytes).map_err(|_| "文件不是有效的 UTF-8 编码。".into())
 }
 
 /// resolveOpenablePath, minimally: a reference as a transcript writes it,
@@ -407,7 +407,7 @@ pub(crate) fn git_action(
         "unstageAll" => scm::unstage_all(root).map(|()| json!({})),
         "generate" => {
             let harness =
-                harness().ok_or("No provider CLI is installed to write a commit message.")?;
+                harness().ok_or("未安装可生成提交说明的服务商 CLI。")?;
             let message = crate::changes::generate_commit_message(
                 harness,
                 root.to_path_buf(),
@@ -436,7 +436,7 @@ pub(crate) fn git_action(
             }
             Ok(json!({ "url": create_pr_url(root, harness())? }))
         }
-        _ => Err("Unsupported git action".into()),
+        _ => Err("不支持的 Git 操作".into()),
     }
 }
 

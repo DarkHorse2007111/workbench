@@ -54,10 +54,10 @@ impl Shell {
                 return;
             }
             [(label, process)] => {
-                format!("\"{process}\" is still running in {label}. Close this terminal anyway?")
+                format!("“{process}”仍在 {label} 中运行。仍要关闭这个终端吗？")
             }
             many => format!(
-                "These terminals are still running:\n{}\n\nClose them anyway?",
+                "以下终端仍在运行：\n{}\n\n仍要关闭它们吗？",
                 many.iter()
                     .map(|(label, process)| format!("• {label} ({process})"))
                     .collect::<Vec<_>>()
@@ -68,7 +68,7 @@ impl Shell {
             gpui::PromptLevel::Warning,
             &message,
             None,
-            &["Close", "Cancel"],
+            &["关闭", "取消"],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -326,7 +326,7 @@ impl Shell {
             .id(("terminal-pane", pane.unsigned_abs() as usize))
             .debug_selector(move || format!("terminal-pane-{pane}"))
             .role(Role::Region)
-            .aria_label("Terminal")
+            .aria_label("终端")
             .size_full()
             .flex()
             .flex_col()

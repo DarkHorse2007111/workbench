@@ -30,7 +30,7 @@ impl Conversation {
             "authentication required",
             "please log in",
             "please login",
-            "no longer signed in",
+            "no longer signed in", "已退出登录",
         ]
         .iter()
         .any(|s| status.contains(s))
@@ -52,16 +52,16 @@ impl Conversation {
                 .child(
                     div()
                         .flex_1()
-                        .child(format!("Sign in to {} to continue", kind.label())),
+                        .child(format!("登录 {} 以继续", kind.label())),
                 )
                 .child(
                     crate::settings::widgets::secondary_button(
                         "conversation-sign-in",
-                        "Sign in",
+                        "登录",
                         true,
                         false,
                     )
-                    .child("Sign in")
+                    .child("登录")
                     .on_click(cx.listener(move |_, _, _, cx| {
                         if let Some(center) = crate::accounts::get(cx) {
                             center.update(cx, |center, cx| {
@@ -339,7 +339,7 @@ impl Conversation {
         self.catalog_epoch += 1;
         self.catalog.clear();
         self.status =
-            "This provider account is no longer signed in. Choose another account to continue."
+            "此服务商账号已退出登录。请选择其他账号以继续。"
                 .into();
         cx.notify();
     }
@@ -366,7 +366,7 @@ impl Conversation {
                 d.child(
                     usage_button(
                         "usage-model-picker",
-                        "Choose another model",
+                        "选择其他模型",
                         false,
                         switching,
                         true,
@@ -377,7 +377,7 @@ impl Conversation {
                     .font_weight(gpui::FontWeight::MEDIUM)
                     .text_color(content(1.))
                     .bg(content(0.1))
-                    .child("Choose another model")
+                    .child("选择其他模型")
                     .child(icon("chevron-down", 11.).text_color(content(0.5)))
                     .when(!switching, |d| {
                         d.on_click(cx.listener(|this, _, window, cx| {
@@ -399,7 +399,7 @@ impl Conversation {
             controls = controls.child(
                 usage_button(
                     "usage-account-picker",
-                    "Choose another account",
+                    "选择其他账号",
                     false,
                     switching,
                     mono,
@@ -414,11 +414,11 @@ impl Conversation {
                 })
                 .child(self.account_anchor.probe())
                 .child(if switching {
-                    "Switching…"
+                    "正在切换…"
                 } else if mono {
-                    "Choose another account"
+                    "选择其他账号"
                 } else {
-                    "Switch account"
+                    "切换账号"
                 })
                 .child(icon("chevron-down", 12.).text_color(content(0.5)))
                 .when(!switching, |d| {
@@ -430,19 +430,19 @@ impl Conversation {
         }
         let resume = if waiting {
             if armed {
-                "Resuming at reset"
+                "将在重置后继续"
             } else {
-                "Resume at reset"
+                "重置后继续"
             }
         } else {
-            "Resume"
+            "继续"
         };
         controls = controls
             .child(
                 usage_button(
                     "resume-usage-limit",
                     if waiting && armed {
-                        "Cancel the automatic resume"
+                        "取消自动继续"
                     } else {
                         resume
                     },
@@ -478,7 +478,7 @@ impl Conversation {
                 controls.child(
                     usage_button(
                         "dismiss-usage-limit",
-                        "Dismiss usage limit notice",
+                        "忽略用量上限提示",
                         false,
                         false,
                         false,
@@ -509,16 +509,16 @@ impl Conversation {
                     .text_size(px(12.))
                     .text_color(content(0.85))
                     .child(if mono {
-                        format!("{} usage limit reached", kind.label())
+                        format!("{} 已达用量上限", kind.label())
                     } else {
-                        "Usage limit reached".into()
+                        "已达用量上限".into()
                     }),
             );
         let notice = div()
             .id("usage-limit-notice")
             .debug_selector(|| "usage-limit-notice".into())
             .role(Role::Status)
-            .aria_label("Usage limit reached")
+            .aria_label("已达用量上限")
             .text_size(px(12.))
             .line_height(px(16.))
             .text_color(content(if mono { 0.6 } else { 0.55 }));
@@ -527,7 +527,7 @@ impl Conversation {
                 .px(px(12.)).py(px(10.)).child(heading)
                 .child(div().pl(px(22.))
                     .child(div().mt(px(4.)).text_size(px(12.)).line_height(px(19.5)).text_color(content(0.6))
-                        .child("Your conversation is saved. Choose another model or account to keep going."))
+                        .child("你的对话已保存。请选择其他模型或账号以继续。"))
                     .children(reset.map(|label| div().mt(px(4.)).text_color(content(0.45)).child(label)))
                     .child(controls.mt(px(8.))))
                 .into_any_element()
@@ -605,7 +605,7 @@ fn usage_button(
 pub(super) fn usage_reset_label(limit: &Limit, now: i64) -> Option<String> {
     limit.resets_at.map(|at| {
         if at <= now {
-            return "Limit has reset".to_owned();
+            return "用量上限已重置".to_owned();
         }
         let when = chrono::DateTime::from_timestamp_millis(at)
             .map(|d| {
@@ -613,15 +613,15 @@ pub(super) fn usage_reset_label(limit: &Limit, now: i64) -> Option<String> {
                 let today = chrono::Local::now().date_naive() == local.date_naive();
                 local
                     .format(if today {
-                        "%-I:%M %p"
+                        "%H:%M"
                     } else {
-                        "%b %-d, %-I:%M %p"
+                        "%-m 月 %-d 日 %H:%M"
                     })
                     .to_string()
             })
             .unwrap_or_default();
         format!(
-            "Resets {when} · in {}",
+            "将于 {when} 重置 · 剩余 {}",
             usage::Window {
                 used_percent: 100.,
                 minutes: 300,

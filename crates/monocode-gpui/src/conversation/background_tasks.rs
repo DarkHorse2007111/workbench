@@ -59,9 +59,9 @@ impl Conversation {
         let collapsible = count > 1;
         let collapsed = collapsible && self.background.collapsed;
         let title = if count == 1 {
-            "Running in background".to_owned()
+            "正在后台运行".to_owned()
         } else {
-            format!("{count} tasks running in background")
+            format!("{count} 个任务正在后台运行")
         };
         let agent = Kind::from_id(&self.summary.provider).label();
         let header = div()
@@ -113,7 +113,7 @@ impl Conversation {
                             .collect::<Vec<_>>()
                             .join(" · ")
                     } else {
-                        format!("{agent} continues when they finish")
+                        format!("任务完成后 {agent} 会继续")
                     }),
             )
             .when_some(single, |d, task| d.child(live_clock(task)))
@@ -148,7 +148,7 @@ impl Conversation {
             }));
         let card = composer_shelf::card("background-tasks-card", self.classic_layout)
             .role(Role::Group)
-            .aria_label("Background tasks")
+            .aria_label("后台任务")
             .child(header)
             .when(!collapsed && single.is_none(), |d| d.child(rows));
         composer_shelf::shelf("background-tasks")
@@ -166,7 +166,7 @@ fn background_row(task: &BackgroundTask) -> gpui::Stateful<gpui::Div> {
             move || format!("background-task-{id}")
         })
         .role(Role::Group)
-        .aria_label(format!("Background task: {}", task.description))
+        .aria_label(format!("后台任务：{}", task.description))
         .min_h(px(ROW_HEIGHT))
         .flex()
         .items_center()
@@ -265,13 +265,13 @@ fn first_line(command: &str) -> &str {
 fn elapsed(ms: u64) -> String {
     let seconds = ms / 1000;
     if seconds < 60 {
-        return format!("{seconds}s");
+        return format!("{seconds} 秒");
     }
     let (minutes, rest) = (seconds / 60, seconds % 60);
     if minutes < 60 {
-        return format!("{minutes}m {rest:02}s");
+        return format!("{minutes} 分 {rest:02} 秒");
     }
-    format!("{}h {:02}m", minutes / 60, minutes % 60)
+    format!("{} 小时 {:02} 分", minutes / 60, minutes % 60)
 }
 
 #[cfg(test)]

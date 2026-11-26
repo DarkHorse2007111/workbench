@@ -15,9 +15,9 @@ pub(crate) enum AppView {
 impl AppView {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Inbox => "Inbox",
-            Self::Notes => "Notes",
-            Self::Automations => "Automations",
+            Self::Inbox => "收件箱",
+            Self::Notes => "笔记",
+            Self::Automations => "自动化",
         }
     }
     pub fn icon(self) -> &'static str {

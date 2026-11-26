@@ -26,7 +26,7 @@ impl FileEditor {
             .border_b_1()
             .border_color(stroke())
             .role(Role::Toolbar)
-            .aria_label("Jump between changes")
+            .aria_label("在更改之间跳转")
             .text_size(px(11.))
             .when(additions > 0, |d| {
                 d.child(
@@ -46,7 +46,7 @@ impl FileEditor {
             .child(
                 icon_action(
                     "previous-change",
-                    "Previous change",
+                    "上一处更改",
                     "chevron-up",
                     total > 0 && self.change_index > 0,
                 )
@@ -69,7 +69,7 @@ impl FileEditor {
             .child(
                 icon_action(
                     "next-change",
-                    "Next change",
+                    "下一处更改",
                     "chevron-down",
                     self.change_index + 1 < total,
                 )

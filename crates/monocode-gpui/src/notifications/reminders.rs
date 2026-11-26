@@ -92,7 +92,7 @@ impl View {
                 action.into()
             })
             .collect();
-        let menu = cx.new(|cx| Menu::new("Snooze reminder", items, window, cx));
+        let menu = cx.new(|cx| Menu::new("稍后提醒", items, window, cx));
         let events = cx.subscribe(&menu, move |this, _, event: &MenuEvent, cx| {
             if let MenuEvent::Picked(id, _) = event
                 && this
@@ -184,7 +184,7 @@ impl Render for View {
                                     .hover(|s| s.bg(content(0.15)))
                                     .px_2()
                                     .py_1()
-                                    .child("Open session")
+                                    .child("打开会话")
                                     .on_click(cx.listener(move |_, _, _, cx| {
                                         cx.emit(Action::Open {
                                             session_id: target.0,
@@ -196,7 +196,7 @@ impl Render for View {
                                 div()
                                     .id(("due-reminder-snooze", ix))
                                     .role(Role::Button)
-                                    .aria_label("Snooze")
+                                    .aria_label("稍后提醒")
                                     .cursor_pointer()
                                     .relative()
                                     .rounded_md()
@@ -204,7 +204,7 @@ impl Render for View {
                                     .hover(|s| s.bg(content(0.1)))
                                     .px_2()
                                     .py_1()
-                                    .child("Snooze")
+                                    .child("稍后提醒")
                                     .child(anchor.probe())
                                     .on_click(cx.listener(move |this, _, window, cx| {
                                         this.snooze(target, trigger.clone(), window, cx)
@@ -221,7 +221,7 @@ impl Render for View {
                                     .hover(|s| s.bg(content(0.1)))
                                     .px_2()
                                     .py_1()
-                                    .child("Dismiss")
+                                    .child("忽略")
                                     .on_click(cx.listener(move |_, _, _, cx| {
                                         cx.emit(Action::Dismiss {
                                             session_id: target.0,
@@ -242,7 +242,7 @@ impl Render for View {
                     .id("reminder-accessible-1")
                     .relative()
                     .role(Role::Region)
-                    .aria_label("Due reminders")
+                    .aria_label("到期提醒")
                     .overflow_hidden()
                     .rounded(px(12.))
                     .border_1()
@@ -266,7 +266,7 @@ impl Render for View {
                                     .flex_1()
                                     .text_size(px(12.))
                                     .font_weight(gpui::FontWeight::SEMIBOLD)
-                                    .child("Due reminders"),
+                                    .child("到期提醒"),
                             )
                             .child(
                                 div()
@@ -292,14 +292,14 @@ impl Render for View {
                                 .text_color(content(0.7))
                                 .flex()
                                 .gap_1()
-                                .child("Couldn’t load reminders.")
+                                .child("无法加载提醒。")
                                 .child(
                                     div()
                                         .id("reminder-retry")
                                         .role(Role::Button)
                                         .cursor_pointer()
                                         .underline()
-                                        .child("Retry")
+                                        .child("重试")
                                         .on_click(
                                             cx.listener(|_, _, _, cx| cx.emit(Action::Retry)),
                                         ),
@@ -327,7 +327,7 @@ impl Render for View {
                                 .text_size(px(11.))
                                 .text_color(content(0.5))
                                 .hover(|s| s.text_color(content(1.)))
-                                .child("Desktop alerts are off. Enable in Settings.")
+                                .child("桌面通知已关闭，请在设置中启用。")
                                 .on_click(cx.listener(|_, _, _, cx| cx.emit(Action::OpenSettings))),
                         )
                     }),

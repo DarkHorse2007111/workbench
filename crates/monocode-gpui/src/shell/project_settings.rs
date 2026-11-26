@@ -337,16 +337,16 @@ impl Shell {
                 || preference["mutedUntil"].as_u64().is_some_and(|at| at > now)
         });
         if muted {
-            MenuAction::new("mute:resume", "Resume notifications").icon("bell")
+            MenuAction::new("mute:resume", "恢复通知").icon("bell")
         } else {
-            MenuAction::new("notifications-mute", "Mute notifications")
+            MenuAction::new("notifications-mute", "静音通知")
                 .icon("bell-off")
                 .submenu(vec![
-                    MenuAction::new("mute:1h", "For 1 hour"),
-                    MenuAction::new("mute:4h", "For 4 hours"),
-                    MenuAction::new("mute:8h", "For 8 hours"),
-                    MenuAction::new("mute:forever", "Until resumed"),
-                    MenuAction::new("mute:custom", "Custom…"),
+                    MenuAction::new("mute:1h", "1 小时"),
+                    MenuAction::new("mute:4h", "4 小时"),
+                    MenuAction::new("mute:8h", "8 小时"),
+                    MenuAction::new("mute:forever", "直到手动恢复"),
+                    MenuAction::new("mute:custom", "自定义…"),
                 ])
         }
     }

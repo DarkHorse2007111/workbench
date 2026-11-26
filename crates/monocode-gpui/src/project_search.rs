@@ -83,17 +83,17 @@ impl Drop for ProjectSearch {
 impl ProjectSearch {
     pub(crate) fn new(cwd: String, active: bool, cx: &mut Context<Self>) -> Self {
         let query = cx.new(|cx| {
-            let mut input = Input::field("Search", "Search", content(0.35), cx);
+            let mut input = Input::field("搜索", "搜索", content(0.35), cx);
             input.set_font_size(12.);
             input
         });
         let include = cx.new(|cx| {
-            let mut input = Input::field("files to include", "files to include", content(0.35), cx);
+            let mut input = Input::field("要包含的文件", "要包含的文件", content(0.35), cx);
             input.set_font_size(11.);
             input
         });
         let exclude = cx.new(|cx| {
-            let mut input = Input::field("files to exclude", "files to exclude", content(0.35), cx);
+            let mut input = Input::field("要排除的文件", "要排除的文件", content(0.35), cx);
             input.set_font_size(11.);
             input
         });
@@ -317,25 +317,25 @@ impl Render for ProjectSearch {
                 .py_2()
                 .text_size(px(12.))
                 .text_color(content(0.5))
-                .child("No project folder")
+                .child("没有项目文件夹")
                 .into_any_element();
         }
         let status = if self.loading {
-            "Searching…".to_owned()
+            "正在搜索…".to_owned()
         } else if let Some(error) = &self.error {
             error.clone()
         } else if self.query.read(cx).content.trim().is_empty() {
-            "Type to search across the project".to_owned()
+            "输入内容以在整个项目中搜索".to_owned()
         } else if self.count == 0 {
-            "No results".to_owned()
+            "无结果".to_owned()
         } else {
             format!(
-                "{} result{} in {} file{}{}",
+                "{}{} 个结果，位于 {}{} 个文件中{}",
                 self.count,
-                if self.count == 1 { "" } else { "s" },
+                if self.count == 1 { "" } else { "" },
                 self.groups.len(),
-                if self.groups.len() == 1 { "" } else { "s" },
-                if self.truncated { " (limited)" } else { "" }
+                if self.groups.len() == 1 { "" } else { "" },
+                if self.truncated { "（结果已截断）" } else { "" }
             )
         };
         let groups = self
@@ -448,7 +448,7 @@ impl Render for ProjectSearch {
             .id("explorer-project-search")
             .debug_selector(|| "explorer-project-search".into())
             .role(Role::TabPanel)
-            .aria_label("Search in files")
+            .aria_label("在文件中搜索")
             .size_full()
             .min_h_0()
             .min_w_0()
@@ -486,7 +486,7 @@ impl Render for ProjectSearch {
                         div()
                             .id("project-search-back")
                             .role(Role::Button)
-                            .aria_label("Back to files")
+                            .aria_label("返回文件列表")
                             .size(px(28.))
                             .flex_shrink_0()
                             .flex()
@@ -505,7 +505,7 @@ impl Render for ProjectSearch {
                             .truncate()
                             .text_size(px(12.))
                             .text_color(content(0.55))
-                            .child("Search in files"),
+                            .child("在文件中搜索"),
                     ),
             )
             .child(
@@ -540,7 +540,7 @@ impl Render for ProjectSearch {
                             .child(
                                 Self::toggle(
                                     "project-search-case",
-                                    "Match case",
+                                    "区分大小写",
                                     "case-sensitive",
                                     self.case_sensitive,
                                 )
@@ -554,7 +554,7 @@ impl Render for ProjectSearch {
                             .child(
                                 Self::toggle(
                                     "project-search-word",
-                                    "Match whole word",
+                                    "全字匹配",
                                     "whole-word",
                                     self.whole_word,
                                 )
@@ -568,7 +568,7 @@ impl Render for ProjectSearch {
                             .child(
                                 Self::toggle(
                                     "project-search-regex",
-                                    "Use regular expression",
+                                    "使用正则表达式",
                                     "regex",
                                     self.regex,
                                 )

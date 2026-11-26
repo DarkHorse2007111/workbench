@@ -67,7 +67,7 @@ impl Registration {
                 &mut handler,
             );
             if error != 0 {
-                return Err(format!("Could not register Quick composer ({error})."));
+                return Err(format!("无法注册快捷输入框的快捷键（{error}）。"));
             }
             let error = RegisterEventHotKey(
                 code,
@@ -83,7 +83,7 @@ impl Registration {
             if error != 0 {
                 RemoveEventHandler(handler);
                 return Err(
-                    "This shortcut is already in use. Choose another in Keybindings.".into(),
+                    "此快捷键已被占用，请在“快捷键”设置中另选一个。".into(),
                 );
             }
         }
@@ -118,7 +118,7 @@ fn parse(shortcut: &str) -> Result<(u32, u32), String> {
             v => key = Some(v),
         }
     }
-    let key = key.ok_or("Choose a key for Quick composer.")?;
+    let key = key.ok_or("请为快捷输入框选择一个按键。")?;
     let code = match key {
         "a" => 0,
         "s" => 1,
@@ -166,10 +166,10 @@ fn parse(shortcut: &str) -> Result<(u32, u32), String> {
         "right" => 124,
         "down" => 125,
         "up" => 126,
-        _ => return Err("This Quick composer shortcut is not supported.".into()),
+        _ => return Err("快捷输入框不支持此快捷键。".into()),
     };
     if modifiers == 0 {
-        return Err("Quick composer needs a modifier key.".into());
+        return Err("快捷输入框的快捷键需要包含修饰键。".into());
     }
     Ok((code, modifiers))
 }

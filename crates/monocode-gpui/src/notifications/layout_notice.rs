@@ -41,20 +41,20 @@ impl Render for LayoutNotice {
             return div().into_any_element();
         }
         super::surface::glass_frame()
-            .id("new-layout-notice").role(Role::Status).aria_label("Try the Focused layout")
+            .id("new-layout-notice").role(Role::Status).aria_label("试试专注布局")
             .child(div().relative().p(px(12.))
-            .child(div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).child("Try the Focused layout"))
+            .child(div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).child("试试专注布局"))
             .child(div().mt(px(4.)).text_size(px(12.)).line_height(px(19.5)).text_color(content(0.6))
-                .child("A project switcher, workspace tabs and a right panel. Switch back to Classic anytime in Settings → Appearance → Layout."))
+                .child("包含项目切换器、工作区标签页和会话侧栏。可随时在“设置 → 外观 → 布局”中切换回经典布局。"))
             .child(div().mt(px(12.)).flex().justify_end().gap(px(8.))
-                .child(div().id("new-layout-not-now").role(Role::Button).aria_label("Not now").cursor_pointer()
+                .child(div().id("new-layout-not-now").role(Role::Button).aria_label("以后再说").cursor_pointer()
                     .rounded(px(6.)).px(px(10.)).py(px(6.)).text_size(px(12.)).text_color(content(0.6))
                     .hover(|s| s.bg(content(0.1)).text_color(content(1.)))
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(LayoutNoticeEvent::Dismiss))).child("Not now"))
-                .child(div().id("new-layout-try").role(Role::Button).aria_label("Try it").cursor_pointer()
+                    .on_click(cx.listener(|_, _, _, cx| cx.emit(LayoutNoticeEvent::Dismiss))).child("以后再说"))
+                .child(div().id("new-layout-try").role(Role::Button).aria_label("试一试").cursor_pointer()
                     .rounded(px(6.)).px(px(10.)).py(px(6.)).text_size(px(12.)).font_weight(FontWeight::MEDIUM)
                     .bg(content(0.1)).hover(|s| s.bg(content(0.15)))
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(LayoutNoticeEvent::Try))).child("Try it")))
+                    .on_click(cx.listener(|_, _, _, cx| cx.emit(LayoutNoticeEvent::Try))).child("试一试")))
             ).into_any_element()
     }
 }

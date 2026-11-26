@@ -17,10 +17,10 @@ pub enum TimeFilter {
 }
 impl TimeFilter {
     pub const OPTIONS: [(Self, &'static str, &'static str); 4] = [
-        (Self::All, "all", "All time"),
-        (Self::Today, "today", "Today"),
-        (Self::Week, "7d", "Last 7 days"),
-        (Self::Month, "30d", "Last 30 days"),
+        (Self::All, "all", "全部时间"),
+        (Self::Today, "today", "今天"),
+        (Self::Week, "7d", "最近 7 天"),
+        (Self::Month, "30d", "最近 30 天"),
     ];
     pub fn start(self, now: u64) -> u64 {
         match self {

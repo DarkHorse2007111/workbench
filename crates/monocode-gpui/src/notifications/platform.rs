@@ -34,7 +34,7 @@ pub fn request_permission() -> Receiver<Permission> {
 #[cfg(not(target_os = "macos"))]
 pub fn show(_: Notification) -> Receiver<Result<(), String>> {
     resolved(Err(
-        "Native notifications are unavailable on this platform".into()
+        "此平台不支持系统通知".into()
     ))
 }
 #[cfg(not(target_os = "macos"))]
@@ -47,7 +47,7 @@ pub fn set_dock_badge(_: usize) {}
 pub fn dismiss(_: &str) {}
 #[cfg(not(target_os = "macos"))]
 pub fn open_settings() -> Result<(), String> {
-    Err("Notification settings are unavailable on this platform".into())
+    Err("此平台无法打开通知设置".into())
 }
 
 fn resolved<T>(value: T) -> Receiver<T> {

@@ -72,11 +72,11 @@ pub(super) fn reminder_caption(ms: u64) -> String {
     };
     let now = Local::now().naive_local();
     if at <= now {
-        "Now".into()
+        "现在".into()
     } else if at.date() == now.date() {
         at.format("%-H:%M").to_string()
     } else {
-        at.format("%a").to_string()
+        monocode_core::time::weekday_label(chrono::Datelike::weekday(&at)).into()
     }
 }
 
@@ -133,9 +133,9 @@ impl Render for FolderSwatches {
                     .debug_selector(move || format!("folder-color-{ix}"))
                     .role(Role::Button)
                     .aria_label(if ix == 0 {
-                        "Default color".to_string()
+                        "默认颜色".to_string()
                     } else {
-                        format!("Color {ix}")
+                        format!("颜色 {ix}")
                     })
                     .size(px(18.))
                     .rounded_full()
@@ -296,7 +296,7 @@ impl Shell {
         let groups = self.groups.entry(project.clone()).or_default();
         change(groups);
         let groups = groups.clone();
-        self.store_write("save folders", cx, move |store| {
+        self.store_write("保存文件夹", cx, move |store| {
             store.save_groups(&project, &groups)
         });
         self.invalidate_chrome(cx);
@@ -319,7 +319,7 @@ impl Shell {
                 .spawn(async move { write(&mut *locked(&store)?) });
             if let Err(error) = work.await {
                 let _ = this.update(cx, |this, cx| {
-                    this.error = Some(format!("Could not {what}: {error}"));
+                    this.error = Some(format!("无法{what}：{error}"));
                     cx.notify();
                 });
             }
@@ -436,33 +436,33 @@ impl Shell {
             .all(|id| self.session_metadata(*id, cx).summary.archived);
         let mut items = Vec::new();
         if self.reminders.iter().any(|r| ids.contains(&r.session_id)) {
-            items.push(MenuAction::new("reminder:cancel", "Cancel reminder").into());
+            items.push(MenuAction::new("reminder:cancel", "取消提醒").into());
             items.push(MenuItem::Separator);
         }
-        items.push(MenuAction::new("pin", if all_pinned { "Unpin" } else { "Pin" }).into());
+        items.push(MenuAction::new("pin", if all_pinned { "取消固定" } else { "固定" }).into());
         if !multiple {
             items.extend([
-                MenuAction::new("rename", "Rename").shortcut("F2").into(),
-                MenuAction::new("copy-session-id", "Copy session ID")
+                MenuAction::new("rename", "重命名").shortcut("F2").into(),
+                MenuAction::new("copy-session-id", "拷贝会话 ID")
                     .submenu(vec![
-                        MenuAction::new("copy-harness-session-id", "Harness session ID")
+                        MenuAction::new("copy-harness-session-id", "智能体程序会话 ID")
                             .disabled(summary.provider_id.is_none()),
-                        MenuAction::new("copy-monocode-session-id", "MonoCode session ID"),
+                        MenuAction::new("copy-monocode-session-id", "MonoCode 会话 ID"),
                     ])
                     .into(),
                 MenuAction::new(
                     "link-work-item",
                     if summary.work_item.is_some() {
-                        "Edit GitHub issue or PR link…"
+                        "编辑 GitHub 议题或 PR 链接…"
                     } else {
-                        "Link GitHub issue or PR…"
+                        "关联 GitHub 议题或 PR…"
                     },
                 )
                 .into(),
             ]);
         }
         items.extend([
-            MenuAction::new("reminder", "Remind me")
+            MenuAction::new("reminder", "提醒我")
                 .submenu(
                     reminder_presets(Local::now().naive_local())
                         .into_iter()
@@ -471,14 +471,14 @@ impl Shell {
                 )
                 .into(),
             MenuItem::Separator,
-            MenuAction::new("folder-new", "New folder").into(),
+            MenuAction::new("folder-new", "新建文件夹").into(),
         ]);
         if !groups.folders.is_empty() {
             items.push(MenuItem::Separator);
             items.extend(groups.folders.iter().map(|folder| {
                 MenuAction::new(
                     format!("folder-add:{}", folder.id),
-                    format!("Add to {}", folder.name),
+                    format!("添加到 {}", folder.name),
                 )
                 .checked(ids.iter().all(|id| folder.session_ids.contains(id)))
                 .into()
@@ -489,9 +489,9 @@ impl Shell {
                 MenuAction::new(
                     "folder-remove",
                     if multiple {
-                        "Remove from folders"
+                        "从文件夹中移除"
                     } else {
-                        "Remove from folder"
+                        "从文件夹中移除"
                     },
                 )
                 .into(),
@@ -501,10 +501,10 @@ impl Shell {
             MenuItem::Separator,
             MenuAction::new(
                 "archive",
-                if all_archived { "Unarchive" } else { "Archive" },
+                if all_archived { "取消归档" } else { "归档" },
             )
             .into(),
-            MenuAction::new("delete", "Delete")
+            MenuAction::new("delete", "删除")
                 .shortcut("⌫")
                 .danger()
                 .into(),
@@ -548,7 +548,7 @@ impl Shell {
                         view.update(cx, |s, _| s.summary.pinned = pinned);
                     }
                 }
-                self.store_write("pin the session", cx, move |s| s.set_pinned(&ids, pinned));
+                self.store_write("固定会话", cx, move |s| s.set_pinned(&ids, pinned));
                 self.invalidate_chrome(cx);
             }
             "rename" => self.start_rename(RenameTarget::Session(id), window, cx),
@@ -582,7 +582,7 @@ impl Shell {
                     groups.reminders_collapsed = false;
                 }
                 self.update_groups(cx, |_| {});
-                self.store_write("set the reminder", cx, move |s| {
+                self.store_write("设置提醒", cx, move |s| {
                     s.set_reminders(&ids, due_at)
                 });
             }
@@ -645,9 +645,9 @@ impl Shell {
         let focus = swatches.read(cx).focus.clone();
         vec![
             MenuItem::Custom(swatches.into(), focus),
-            MenuAction::new("rename", "Rename").shortcut("F2").into(),
+            MenuAction::new("rename", "重命名").shortcut("F2").into(),
             MenuItem::Separator,
-            MenuAction::new("ungroup", "Ungroup").into(),
+            MenuAction::new("ungroup", "取消分组").into(),
         ]
     }
     pub(super) fn run_folder_menu(
@@ -737,7 +737,7 @@ impl Shell {
                             }
                         }
                         this.notification_state.reminder_error =
-                            Some(format!("Could not deliver reminders: {error}"));
+                            Some(format!("无法发送提醒：{error}"));
                     }
                 }
                 this.invalidate_chrome(cx);
@@ -756,7 +756,7 @@ impl Shell {
                         .get(pane)
                         .is_some_and(|r| r.read(cx).unsaved_files(cx)))
         }) {
-            self.error = Some("Close this session's detached file panes before deleting it".into());
+            self.error = Some("删除前请先关闭这个会话分离出去的文件窗格".into());
             cx.notify();
             return;
         }
@@ -766,7 +766,7 @@ impl Shell {
             .iter()
             .any(|(pane, t)| t.owner == id && self.workspace.tab_of(*pane).is_some())
         {
-            self.error = Some("Close this session's terminal panes before deleting it".into());
+            self.error = Some("删除前请先关闭这个会话的终端窗格".into());
             cx.notify();
             return;
         }
@@ -782,7 +782,7 @@ impl Shell {
         }
         if self.workspace.tab_of(id).is_some() {
             self.deleting.remove(&id);
-            self.error = Some("Could not delete a session that is still open".into());
+            self.error = Some("无法删除仍处于打开状态的会话".into());
             cx.notify();
             return;
         }
@@ -807,7 +807,7 @@ impl Shell {
                 match result {
                     Ok(()) => this.forget_session(id, cx),
                     Err(error) => {
-                        this.error = Some(format!("Could not delete the session: {error}"))
+                        this.error = Some(format!("无法删除会话：{error}"))
                     }
                 }
                 this.invalidate_chrome(cx);
@@ -863,7 +863,7 @@ impl Shell {
             let groups = self.groups.get_mut(&project).unwrap();
             groups.remove_sessions(&[id]);
             let groups = groups.clone();
-            self.store_write("save folders", cx, move |s| {
+            self.store_write("保存文件夹", cx, move |s| {
                 s.save_groups(&project, &groups)
             });
         }
@@ -882,7 +882,7 @@ impl Shell {
         };
         let input = cx.new(|cx| {
             let mut input = input::Input::field(
-                "Rename. Press Enter to confirm or Escape to cancel.",
+                "重命名。按 Enter 确认，按 Escape 取消。",
                 "",
                 content(0.35),
                 cx,
@@ -938,7 +938,7 @@ impl Shell {
                                 s.rename(name.clone(), cx);
                             });
                         }
-                        self.store_write("rename the session", cx, move |s| s.title(id, &name));
+                        self.store_write("重命名会话", cx, move |s| s.title(id, &name));
                     }
                 }
                 RenameTarget::Folder(folder) => {
@@ -1090,13 +1090,13 @@ impl Shell {
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         let item = self.session_metadata(id, cx).summary.work_item.clone()?;
-        let noun = if item.kind == "pr" { "PR" } else { "issue" };
+        let noun = if item.kind == "pr" { "PR" } else { "议题" };
         let url = item.url.clone();
         Some(
             div()
                 .id(("work-item", id as usize))
                 .role(Role::Link)
-                .aria_label(format!("Open {noun} #{}", item.number))
+                .aria_label(format!("打开 {noun} #{}", item.number))
                 .flex_shrink_0()
                 .flex()
                 .items_center()
@@ -1158,7 +1158,7 @@ impl Shell {
                 sessions,
             } => (
                 "reminders".into(),
-                "Reminders".into(),
+                "提醒".into(),
                 "clock",
                 Some(rgb(REMINDERS_COLOR).into()),
                 *collapsed,
@@ -1185,7 +1185,7 @@ impl Shell {
             }
             Entry::Pinned { sessions } if self.workspace.classic_layout => (
                 "pinned".into(),
-                "Pinned".into(),
+                "已固定".into(),
                 "pin",
                 None,
                 folders.pinned_collapsed,
@@ -1620,7 +1620,7 @@ impl Shell {
                     div()
                         .id(SharedString::from(format!("new-session-in-folder-{id}")))
                         .role(Role::Button)
-                        .aria_label("New session")
+                        .aria_label("新建会话")
                         .cursor_pointer()
                         .border_1()
                         .border_color(content(0.))
@@ -1636,7 +1636,7 @@ impl Shell {
                         .text_color(content(0.45))
                         .hover(|s| s.bg(content(0.1)).text_color(content(1.)))
                         .child(icon("plus", 12.))
-                        .child("New session")
+                        .child("新建会话")
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.create_in_folder(folder.clone(), cx);
                         })),
@@ -1650,7 +1650,7 @@ impl Shell {
         let initial = self.session_metadata(id, cx).summary.work_item.clone();
         let input = cx.new(|cx| {
             input::Input::field(
-                "GitHub issue or pull request URL",
+                "GitHub 议题或拉取请求的 URL",
                 "https://github.com/owner/repo/pull/123",
                 content(0.3),
                 cx,
@@ -1700,7 +1700,7 @@ impl Shell {
             match parse_github_work_item(dialog.input.read(cx).content.trim()) {
                 Some(item) => Some(item),
                 None => {
-                    dialog.error = Some("Enter a valid GitHub issue or pull request URL.".into());
+                    dialog.error = Some("请输入有效的 GitHub 议题或拉取请求 URL。".into());
                     cx.notify();
                     return;
                 }
@@ -1714,7 +1714,7 @@ impl Shell {
         if let Some(session) = self.sessions.get(&id) {
             session.update(cx, |s, _| s.summary.work_item = item.clone());
         }
-        self.store_write("link the session", cx, move |s| {
+        self.store_write("关联会话", cx, move |s| {
             s.set_work_item(id, item.as_ref())
         });
         self.invalidate_chrome(cx);
@@ -1775,9 +1775,9 @@ impl Shell {
                                 .debug_selector(|| "link-work-item-dialog".into())
                                 .role(Role::Dialog)
                                 .aria_label(if dialog.editing {
-                                    "Edit GitHub link"
+                                    "编辑 GitHub 链接"
                                 } else {
-                                    "Link GitHub issue or PR"
+                                    "关联 GitHub 议题或 PR"
                                 })
                                 .flex()
                                 .flex_col()
@@ -1794,9 +1794,9 @@ impl Shell {
                                                 .font_weight(FontWeight::SEMIBOLD)
                                                 .text_color(content(1.))
                                                 .child(if dialog.editing {
-                                                    "Edit GitHub link"
+                                                    "编辑 GitHub 链接"
                                                 } else {
-                                                    "Link GitHub issue or PR"
+                                                    "关联 GitHub 议题或 PR"
                                                 }),
                                         )
                                         .child(
@@ -1823,7 +1823,7 @@ impl Shell {
                                                     div()
                                                         .font_weight(FontWeight::MEDIUM)
                                                         .text_color(content(0.8))
-                                                        .child("Issue or pull request URL"),
+                                                        .child("议题或拉取请求的 URL"),
                                                 )
                                                 .child(field)
                                                 .child(match &dialog.error {
@@ -1838,7 +1838,7 @@ impl Shell {
                                                         .text_size(px(11.))
                                                         .text_color(content(0.45))
                                                         .child(
-                                                            "Paste the full github.com URL. The linked item will appear on the session card.",
+                                                            "粘贴完整的 github.com 链接。关联的条目会显示在会话卡片上。",
                                                         ),
                                                 }),
                                         )
@@ -1850,7 +1850,7 @@ impl Shell {
                                                 .gap_2()
                                                 .when(dialog.editing, |d| {
                                                     d.child(
-                                                        button("link-remove", "Remove link")
+                                                        button("link-remove", "移除链接")
                                                             .text_color(rgb(0xf87171))
                                                             .hover(|s| s.bg(rgba(0xf871711a)))
                                                             .on_click(cx.listener(|this, _, window, cx| {
@@ -1860,7 +1860,7 @@ impl Shell {
                                                     .child(div().flex_1())
                                                 })
                                                 .child(
-                                                    crate::modal::ghost_button("link-cancel", "Cancel")
+                                                    crate::modal::ghost_button("link-cancel", "取消")
                                                         .cursor_pointer()
                                                         .on_click(cx.listener(|this, _, window, cx| {
                                                             this.close_link_dialog(window, cx)
@@ -1869,7 +1869,7 @@ impl Shell {
                                                 .child(
                                                     crate::modal::primary_button(
                                                         "link-save",
-                                                        if dialog.editing { "Update link" } else { "Link" },
+                                                        if dialog.editing { "更新链接" } else { "关联" },
                                                     )
                                                     .debug_selector(|| "link-save".into())
                                                     .cursor_pointer()

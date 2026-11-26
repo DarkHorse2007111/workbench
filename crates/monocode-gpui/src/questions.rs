@@ -55,9 +55,9 @@ impl QuestionCard {
             .iter()
             .map(|item| {
                 let placeholder = if item.options.is_empty() {
-                    "Type your answer"
+                    "输入你的回答"
                 } else {
-                    "Something else"
+                    "其他回答"
                 };
                 cx.new(|cx| input::Input::field(&item.prompt, placeholder, content(0.35), cx))
             })
@@ -151,7 +151,7 @@ impl QuestionCard {
                 .items
                 .first()
                 .map(|item| item.prompt.as_str())
-                .unwrap_or("Question")
+                .unwrap_or("问题")
         }
     }
     fn answers(&self, cx: &App) -> Vec<Vec<String>> {
@@ -386,7 +386,7 @@ impl QuestionCard {
                             div()
                                 .text_size(px(11.))
                                 .text_color(content(0.45))
-                                .child("Select all that apply"),
+                                .child("选择所有适用项"),
                         )
                     }),
             )
@@ -410,9 +410,9 @@ impl QuestionCard {
         let countdown = self.request.auto_resolve_at.map(|deadline| {
             let remaining = deadline.saturating_sub(monocode_core::time::now_ms());
             if remaining > 60_000 {
-                "Optional".to_owned()
+                "可选".to_owned()
             } else {
-                format!("Continues in {}s", remaining.div_ceil(1000))
+                format!("{} 秒后继续", remaining.div_ceil(1000))
             }
         });
         div()
@@ -431,7 +431,7 @@ impl QuestionCard {
                 d.child(
                     icon_button_enabled(
                         "question-prev",
-                        "Previous question",
+                        "上一题",
                         "chevron-left",
                         step > 0,
                     )
@@ -448,7 +448,7 @@ impl QuestionCard {
                 .child(
                     icon_button_enabled(
                         "question-next",
-                        "Next question",
+                        "下一题",
                         "chevron-right",
                         step < self.reached,
                     )
@@ -459,7 +459,7 @@ impl QuestionCard {
                 )
             })
             .child(
-                icon_button("question-dismiss", "Dismiss question", "close")
+                icon_button("question-dismiss", "忽略问题", "close")
                     .ml(px(4.))
                     .on_click(cx.listener(|this, _, _, cx| this.dismiss(cx))),
             )
@@ -500,16 +500,16 @@ impl QuestionCard {
                         .text_size(px(12.))
                         .text_color(content(0.4))
                         .child(if item.options.len() > 1 {
-                            format!("Press 1–{} to choose", item.options.len().min(9))
+                            format!("按 1–{} 选择", item.options.len().min(9))
                         } else {
-                            "Choose an option".to_owned()
+                            "选择一个选项".to_owned()
                         }),
                 )
             })
             .child(
-                footer_button("question-skip", "Skip question", false)
+                footer_button("question-skip", "跳过问题", false)
                     .debug_selector(|| "question-skip".into())
-                    .child("Skip")
+                    .child("跳过")
                     .on_click(cx.listener(|this, _, _, cx| this.skip(cx))),
             )
             .when(proceed, |d| {
@@ -517,14 +517,14 @@ impl QuestionCard {
                     footer_button(
                         "question-continue",
                         if last {
-                            "Submit answers"
+                            "提交回答"
                         } else {
-                            "Next question"
+                            "下一题"
                         },
                         true,
                     )
                     .debug_selector(|| "question-continue".into())
-                    .child(if last { "Submit" } else { "Next" })
+                    .child(if last { "提交" } else { "下一步" })
                     .on_click(cx.listener(|this, _, _, cx| this.advance(cx))),
                 )
             })

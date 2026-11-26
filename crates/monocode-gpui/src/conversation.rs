@@ -69,26 +69,26 @@ const COMPOSER_RADIUS: f32 = 12.;
 const ACCESS_MODES: &[(&str, &str, &str, &str)] = &[
     (
         "supervised",
-        "Supervised",
-        "Ask before commands and file changes.",
+        "受监督",
+        "执行命令和修改文件前先询问。",
         "square-lock",
     ),
     (
         "auto-accept-edits",
-        "Auto-accept edits",
-        "Auto-approve edits, ask before other actions.",
+        "自动接受编辑",
+        "自动批准编辑，其他操作前先询问。",
         "pencil-edit",
     ),
     (
         "auto",
-        "Auto",
-        "An AI reviewer can approve or deny actions.",
+        "自动",
+        "由 AI 审查员批准或拒绝操作。",
         "sparkles",
     ),
     (
         "full-access",
-        "Full access",
-        "Allow commands, edits, and supported MCP confirmations in non-plan turns without prompts.",
+        "完全访问",
+        "在非计划轮次中，直接允许命令、编辑和受支持的 MCP 确认，不再询问。",
         "shield-alert",
     ),
 ];
@@ -428,13 +428,13 @@ impl Conversation {
                                 content(0.45)
                             })
                             .child(if self.needs_approval() {
-                                "Needs approval".to_owned()
+                                "需要批准".to_owned()
                             } else if self.busy {
-                                "Working…".to_owned()
+                                "运行中…".to_owned()
                             } else if done {
-                                "Done".to_owned()
+                                "已完成".to_owned()
                             } else if self.loading {
-                                "Loading…".to_owned()
+                                "加载中…".to_owned()
                             } else {
                                 monocode_core::time::relative(
                                     self.summary.updated_at,
@@ -464,10 +464,10 @@ impl Conversation {
                     .flex_col()
                     .gap_1p5()
                     .when_some(self.branch.clone(), |d, branch| {
-                        d.child(detail("Branch", branch))
+                        d.child(detail("分支", branch))
                     })
                     .child(detail(
-                        if linked { "Worktree" } else { "Directory" },
+                        if linked { "工作树" } else { "目录" },
                         directory,
                     )),
             )
@@ -626,7 +626,7 @@ impl Conversation {
             orchestration_plan: None,
             orchestration_error: None,
             orchestration_progress: None,
-            status: "Loading conversation…".into(),
+            status: "正在加载对话…".into(),
             loaded: false,
             history_unloaded: false,
             history_actions: Default::default(),
@@ -916,7 +916,7 @@ impl Conversation {
             return;
         }
         if self.settings.worktree_removed {
-            self.status = "Select a branch or worktree to continue this conversation.".into();
+            self.status = "请选择一个分支或工作树以继续此对话。".into();
             cx.notify();
             return;
         }
@@ -1107,7 +1107,7 @@ impl Conversation {
         self.status = if self.settings.pending_provider_switch.is_some() {
             "Preparing handoff…"
         } else {
-            "Connecting…"
+            "正在连接…"
         }
         .into();
         self.cancel = Arc::new(AtomicBool::new(false));
@@ -1170,7 +1170,7 @@ impl Conversation {
         self.preparing_worktree = settings.new_worktree && settings.worktree_cwd.is_none();
         if self.preparing_worktree {
             settings.worktree_base = settings.worktree_base.or(self.branch.clone());
-            self.status = "Creating worktree…".into();
+            self.status = "正在创建工作树…".into();
         }
         if settings.mono.is_none()
             && settings
@@ -1411,7 +1411,7 @@ impl Conversation {
                                             .is_err()
                                     }) {
                                         this.status =
-                                            "The provider is no longer waiting for this answer"
+                                            "服务商已不再等待此回答"
                                                 .into();
                                         cx.notify();
                                         return;
@@ -1420,11 +1420,11 @@ impl Conversation {
                                         this.question_overlay.release(card, cx);
                                     }
                                     this.status = if !this.approvals.is_empty() {
-                                        "Waiting for approval"
+                                        "等待批准"
                                     } else if !this.questions.is_empty() {
-                                        "Waiting for your answer"
+                                        "等待你的回答"
                                     } else {
-                                        "Working…"
+                                        "运行中…"
                                     }
                                     .into();
                                     if before != this.needs_approval() {
@@ -1447,12 +1447,12 @@ impl Conversation {
                                 },
                             );
                             this.questions.push_back((card, vec![events, keep_open]));
-                            this.status = "Waiting for your answer".into();
+                            this.status = "等待你的回答".into();
                         }
                         if !finished && !this.approvals.is_empty() {
-                            this.status = "Waiting for approval".into();
+                            this.status = "等待批准".into();
                         } else if !finished && !this.questions.is_empty() {
-                            this.status = "Waiting for your answer".into();
+                            this.status = "等待你的回答".into();
                         }
                         if finished {
                             if this.is_remote() {
@@ -1489,7 +1489,7 @@ impl Conversation {
                             if let Some(id) = this.follow_ups.sending.clone() {
                                 this.fail_follow_up(
                                     &id,
-                                    "The turn ended before this message was accepted".into(),
+                                    "本轮在这条消息被接收前就结束了".into(),
                                     cx,
                                 );
                             }
@@ -1747,7 +1747,7 @@ impl Conversation {
         self.summary = summary;
         self.settings = settings;
         self.context = None;
-        self.status = "Worktree deleted".into();
+        self.status = "工作树已删除".into();
         self.refresh_git(cx);
         cx.emit(SessionChanged);
         cx.notify();
@@ -1810,7 +1810,7 @@ impl Conversation {
     }
     fn prepare_worktree(&mut self, cx: &mut Context<Self>) {
         self.preparing_worktree = true;
-        self.status = "Creating worktree…".into();
+        self.status = "正在创建工作树…".into();
         let cwd = self.summary.cwd.clone();
         let base = self
             .settings
@@ -2149,9 +2149,9 @@ impl Conversation {
     }
     fn effort_setting_label(&self) -> &'static str {
         if Kind::from_id(&self.summary.provider) == Kind::Codex {
-            "Reasoning"
+            "推理强度"
         } else {
-            "Effort"
+            "强度"
         }
     }
     fn selected_tier(&self) -> Option<&str> {
@@ -2481,7 +2481,7 @@ impl Conversation {
                             .collect()
                     })
                     .unwrap_or_default();
-                ("Switch account", items, 250., MenuStyle::Explorer)
+                ("切换账号", items, 250., MenuStyle::Explorer)
             }
             ComposerMenu::Workspace => {
                 let picker = cx.new(|cx| {
@@ -2508,21 +2508,21 @@ impl Conversation {
                 ));
                 let focus = picker.read(cx).focus(cx);
                 (
-                    "Workspace",
+                    "工作区",
                     vec![
-                        MenuItem::Header("Workspace".into()),
-                        MenuAction::new("workspace:current", "Current checkout")
+                        MenuItem::Header("工作区".into()),
+                        MenuAction::new("workspace:current", "当前检出")
                             .icon("folder")
                             .checked(
                                 !self.settings.new_worktree && self.settings.worktree_cwd.is_none(),
                             )
                             .into(),
-                        MenuAction::new("workspace:new", "New worktree")
+                        MenuAction::new("workspace:new", "新建工作树")
                             .icon("folder-tree")
                             .checked(self.settings.new_worktree)
                             .into(),
                         MenuItem::Separator,
-                        MenuAction::new("workspace:existing", "Existing worktrees")
+                        MenuAction::new("workspace:existing", "已有工作树")
                             .icon("folder-tree")
                             .flyout(Flyout {
                                 view: picker.into(),
@@ -2541,30 +2541,30 @@ impl Conversation {
             }
             // Composer.tsx's plus menu with native mode and attachment actions.
             ComposerMenu::Add => {
-                let mut items = vec![MenuItem::Header("Add to message".into())];
+                let mut items = vec![MenuItem::Header("添加到消息".into())];
                 items.extend(
                     [
-                        MenuAction::new("upload", "Upload file")
+                        MenuAction::new("upload", "上传文件")
                             .icon("file-add")
-                            .description("Attach files or images"),
-                        MenuAction::new("plan", "Plan mode")
+                            .description("添加文件或图片"),
+                        MenuAction::new("plan", "计划模式")
                             .icon("ai-idea")
                             .icon_color(tint(YELLOW_300, 0.8))
-                            .description("Review a plan before building"),
-                        MenuAction::new("operator", "Operator")
+                            .description("动手前先审查计划"),
+                        MenuAction::new("operator", "操作员")
                             .disabled(self.is_remote())
                             .icon("cursor-magic")
                             .icon_color(tint(SKY_300, 0.8))
-                            .description("Give this thread access to MonoCode"),
-                        MenuAction::new("orchestrator", "Orchestrator")
+                            .description("让此对话可以访问 MonoCode"),
+                        MenuAction::new("orchestrator", "编排者")
                             .disabled(self.is_remote())
                             .icon("share")
                             .icon_color(tint(FUCHSIA_300, 0.65))
                             .badge("v1")
-                            .description("Plan and coordinate agent work"),
-                        MenuAction::new("draft", "Draft")
+                            .description("规划并协调智能体的工作"),
+                        MenuAction::new("draft", "草稿")
                             .icon("circle-dashed-hi")
-                            .description("Save this message without starting the agent")
+                            .description("保存这条消息，但不启动智能体")
                             .disabled(self.busy || self.follow_ups.state.draft.is_some()),
                     ]
                     .into_iter()
@@ -2579,10 +2579,10 @@ impl Conversation {
                         action.checked(checked).into()
                     }),
                 );
-                ("Add to message", items, 250., MenuStyle::Composer)
+                ("添加到消息", items, 250., MenuStyle::Composer)
             }
             ComposerMenu::GitActions => (
-                "Git actions",
+                "Git 操作",
                 self.git_action_menu_items(cx),
                 250.,
                 MenuStyle::Composer,
@@ -2623,7 +2623,7 @@ impl Conversation {
                     Vec::new()
                 };
                 items.push(
-                    MenuAction::new("model", "Model")
+                    MenuAction::new("model", "模型")
                         .value_image(provider.id())
                         .value(self.model_info().map_or_else(
                             || model_name(provider, self.model.as_deref()),
@@ -2640,17 +2640,17 @@ impl Conversation {
                         })
                         .into(),
                 );
-                ("Model and settings", items, 250., MenuStyle::Settings)
+                ("模型与设置", items, 250., MenuStyle::Settings)
             }
             ComposerMenu::Recent => (
-                "Recently used models",
+                "最近使用的模型",
                 self.recent_model_items(cx),
                 250.,
                 MenuStyle::Recent,
             ),
             ComposerMenu::Access => {
                 let items = self.mono_access_options();
-                ("Access", items, 288., MenuStyle::Access)
+                ("权限", items, 288., MenuStyle::Access)
             }
             ComposerMenu::Setting(ix) => self.mono_setting_menu(ix),
         }
@@ -2850,7 +2850,7 @@ impl Conversation {
             .child(self.background_shelf(window, cx))
             .child(self.message_queue(window, cx))
             .children(if self.is_remote() { None } else { self.auth_notice(cx) })
-            .when(self.settings.worktree_removed,|d|d.child(div().mb_2().p_3().rounded_lg().border_1().border_color(content(0.1)).flex().items_center().gap_3().text_size(px(12.)).child(div().flex_1().child("Worktree deleted. Select a branch or worktree to continue this conversation.")).child(tool_pill("reattach-worktree","Select worktree").child("Select worktree").on_click(cx.listener(|this,_,window,cx|this.open_git(GitMode::Worktree,window,cx))))))
+            .when(self.settings.worktree_removed,|d|d.child(div().mb_2().p_3().rounded_lg().border_1().border_color(content(0.1)).flex().items_center().gap_3().text_size(px(12.)).child(div().flex_1().child("工作树已删除。请选择一个分支或工作树以继续此对话。")).child(tool_pill("reattach-worktree","选择工作树").child("选择工作树").on_click(cx.listener(|this,_,window,cx|this.open_git(GitMode::Worktree,window,cx))))))
             .when_some(self.settings.handoff.clone(), |d, handoff| {
                 d.child(
                     div()
@@ -2866,11 +2866,11 @@ impl Conversation {
                         .text_color(content(0.7))
                         .child(icon("response-handoff", 14.))
                         .child(div().min_w_0().flex_1().child(format!(
-                            "Handoff from {} · Add your next instruction below",
+                            "已从 {} 交接 · 请在下方输入下一步指示",
                             Kind::from_id(&handoff.from).label()
                         )))
                         .child(
-                            tool_pill("dismiss-handoff", "Dismiss handoff")
+                            tool_pill("dismiss-handoff", "忽略交接")
                                 .child(icon("close", 12.))
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.settings.handoff = None;
@@ -2949,7 +2949,7 @@ impl Conversation {
                             .px_2()
                             .pb(px(10.))
                             .child(
-                                tool_pill("composer-add", "Add files or choose a mode")
+                                tool_pill("composer-add", "添加文件或选择模式")
                                     .aria_expanded(self.menu_is(ComposerMenu::Add))
                                     .when(self.menu_is(ComposerMenu::Add), |d| d.bg(content(0.2)))
                                     .child(self.add_anchor.probe())
@@ -2976,7 +2976,7 @@ impl Conversation {
                                     .items_center()
                                     .gap_1()
                                     .child(
-                                        tool_pill("composer-model", "Model")
+                                        tool_pill("composer-model", "模型")
                                             .min_w_0()
                                             .max_w(px(220.))
                                             .flex_shrink(1.)
@@ -2986,7 +2986,7 @@ impl Conversation {
                                                 self.model_label(),
                                                 trigger_effort
                                                     .as_ref()
-                                                    .map(|effort| format!(", effort {effort}"))
+                                                    .map(|effort| format!("，强度 {effort}"))
                                                     .unwrap_or_default()
                                             ))
                                             .child(self.model_anchor.probe())
@@ -3020,9 +3020,9 @@ impl Conversation {
                                     )
                                     .children(controls)
                                     .child(
-                                        tool_pill("composer-access", "Access")
+                                        tool_pill("composer-access", "权限")
                                             .aria_label(format!(
-                                                "Access, {}",
+                                                "权限，{}",
                                                 self.settings.access.label()
                                             ))
                                             .aria_expanded(self.menu_is(ComposerMenu::Access))
@@ -3073,11 +3073,11 @@ impl Conversation {
             self.git.as_ref().is_some_and(|s| s.linked) || self.settings.worktree_cwd.is_some();
         let new = draft && self.settings.new_worktree;
         let label = if new {
-            "New worktree"
+            "新建工作树"
         } else if linked {
-            "Worktree"
+            "工作树"
         } else {
-            "Current checkout"
+            "当前检出"
         };
         let enabled = !self.busy && !self.preparing_worktree && self.git.is_some();
         // Still reading git is not unavailable: don't dim, then brighten.
@@ -3092,7 +3092,7 @@ impl Conversation {
                 },
                 label.into(),
             )
-            .aria_label(format!("Workspace {label}"))
+            .aria_label(format!("工作区：{label}"))
             .aria_expanded(self.menu_is(ComposerMenu::Workspace))
             .child(self.workspace_anchor.probe())
             .when(dimmed, |d| d.opacity(0.4))
@@ -3108,7 +3108,7 @@ impl Conversation {
             div()
                 .id("composer-workspace")
                 .role(Role::Group)
-                .aria_label(format!("Workspace {label}"))
+                .aria_label(format!("工作区：{label}"))
                 .flex_shrink_0()
                 .h(px(24.))
                 .ml(px(-6.))
@@ -3133,11 +3133,11 @@ impl Conversation {
         let ratio = self.context.and_then(|usage| usage.ratio());
         let show_context = ratio.is_some() || draft;
         let headline = ratio
-            .map(|r| format!("{:.0}% context used", r * 100.))
-            .unwrap_or_else(|| "No context used yet".into());
+            .map(|r| format!("已使用 {:.0}% 上下文", r * 100.))
+            .unwrap_or_else(|| "尚未使用上下文".into());
         let detail = self.context.map(|usage| {
             format!(
-                "{} / {} tokens",
+                "{} / {} token",
                 monocode_core::context::format_tokens(usage.used),
                 monocode_core::context::format_tokens(usage.window.unwrap_or(0))
             )
@@ -3153,7 +3153,7 @@ impl Conversation {
             .when_some(branch, |d, branch| {
                 let detached = !new && self.git.as_ref().is_some_and(|s| s.detached);
                 let label = if detached {
-                    format!("detached {branch}")
+                    format!("已分离 {branch}")
                 } else {
                     branch
                 };
@@ -3161,7 +3161,7 @@ impl Conversation {
                     bar_trigger("composer-branch", "git-branch", label.clone().into())
                         .aria_label(format!(
                             "{} {label}",
-                            if new { "Worktree base" } else { "Branch" }
+                            if new { "工作树基准" } else { "分支" }
                         ))
                         .aria_description(self.execution_cwd().to_owned())
                         .max_w(px(256.))
@@ -3190,10 +3190,10 @@ impl Conversation {
                             div()
                                 .id("cancel-edit-last-turn")
                                 .role(Role::Button)
-                                .aria_label("Cancel editing")
+                                .aria_label("取消编辑")
                                 .text_size(px(11.))
                                 .text_color(content(0.6))
-                                .child("Cancel edit")
+                                .child("取消编辑")
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.cancel_edit_last_turn(cx);
                                 })),
@@ -3292,11 +3292,11 @@ impl Conversation {
         // empty or stopping, it rests as a square.
         let face = crate::send_morph::Face {
             label: if busy {
-                "Stop"
+                "停止"
             } else if draft {
                 "Save draft"
             } else {
-                follow_up.map_or("Send", |(label, _)| label)
+                follow_up.map_or("发送", |(label, _)| label)
             },
             glyph: follow_up.map_or("send", |(_, glyph)| glyph),
             stop: busy,
@@ -3424,7 +3424,7 @@ impl Conversation {
                                 .text_color(content(1.))
                                 .truncate()
                                 .child(format!(
-                                    "What should we work on in {}?",
+                                    "在 {} 中，我们要做点什么？",
                                     self.project_appearance.label(&self.summary.cwd)
                                 )),
                         )
@@ -3506,14 +3506,14 @@ pub(crate) fn preferred_effort(provider: &str, cx: &gpui::App) -> Option<String>
 }
 pub(crate) fn effort_name(value: &str) -> String {
     match value {
-        "default" => "Default",
-        "none" => "None",
-        "minimal" => "Minimal",
-        "low" => "Low",
-        "medium" => "Medium",
-        "high" => "High",
-        "xhigh" => "Extra High",
-        "max" => "Max",
+        "default" => "默认",
+        "none" => "无",
+        "minimal" => "最低",
+        "low" => "低",
+        "medium" => "中",
+        "high" => "高",
+        "xhigh" => "超高",
+        "max" => "最大",
         "ultra" => "Ultra",
         "ultracode" => "Ultracode",
         "ultrathink" => "Ultrathink",

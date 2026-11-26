@@ -427,7 +427,7 @@ impl Shell {
             {
                 let summary = view.read(cx).summary.clone();
                 let body = if input.kind == approvals::InputKind::Approval {
-                    format!("Approve: {}", input.label)
+                    format!("批准：{}", input.label)
                 } else {
                     input.label
                 };
@@ -675,14 +675,14 @@ impl Shell {
         }
         self.notification_state.sequence = self.notification_state.sequence.wrapping_add(1);
         let body = if body.trim().is_empty() && category == "agentFinished" {
-            format!("{} finished", Kind::from_id(&summary.provider).label())
+            format!("{} 已完成", Kind::from_id(&summary.provider).label())
         } else {
             body.to_owned()
         };
         let receiver = platform::show(platform::Notification {
             tag: target.tag(self.notification_state.sequence),
             subtitle: if category == "reminders" {
-                "Session reminder".into()
+                "会话提醒".into()
             } else {
                 summary.title.clone()
             },
@@ -961,7 +961,7 @@ impl Shell {
                 stack.child(errors::card(
                     "app-error",
                     message,
-                    icon_button("dismiss-error", "Dismiss error", "close")
+                    icon_button("dismiss-error", "忽略错误", "close")
                         .debug_selector(|| "dismiss-error".into())
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.error = None;
@@ -973,7 +973,7 @@ impl Shell {
                 stack.child(errors::card(
                     "mono-error",
                     message,
-                    icon_button("mono-error-close", "Dismiss Mono error", "close")
+                    icon_button("mono-error-close", "忽略 Mono 错误", "close")
                         .debug_selector(|| "mono-error-close".into())
                         .on_click(cx.listener(move |_, _, _, cx| {
                             monos.update(cx, |monos, cx| monos.dismiss_error(cx));
@@ -1332,9 +1332,9 @@ impl Shell {
                     let prompt = this.update_in(cx, |_, window, cx| {
                         window.prompt(
                             gpui::PromptLevel::Warning,
-                            "Delete this conversation permanently?",
-                            Some("Its messages and saved settings will be removed."),
-                            &["Delete", "Cancel"],
+                            "永久删除这个对话？",
+                            Some("其中的消息和已保存的设置都会被移除。"),
+                            &["删除", "取消"],
                             cx,
                         )
                     });

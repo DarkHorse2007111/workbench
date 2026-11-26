@@ -17,7 +17,7 @@ pub(super) struct State {
 impl State {
     fn legacy_recovery_error(&self) -> Option<&str> {
         self.rejected.as_ref().filter(|rejected| rejected["legacyRecovery"] == true)
-            .map(|rejected| rejected["error"].as_str().unwrap_or("Older pending requests could not be linked to one conversation. Open the original desktop to recover them."))
+            .map(|rejected| rejected["error"].as_str().unwrap_or("较早的待处理请求无法关联到单个对话。请打开原桌面应用恢复。"))
     }
 }
 impl Conversation {
@@ -77,11 +77,11 @@ impl Conversation {
                 (
                     store
                         .remote_session(id)?
-                        .ok_or("Remote session no longer exists")?,
+                        .ok_or("远程会话已不存在")?,
                     store.agent_settings(id)?.unwrap_or_default(),
                 )
             };
-            let client = client.ok_or("Remote connections are unavailable")?;
+            let client = client.ok_or("远程连接不可用")?;
             let machine = remote.machine(&client)?;
             let descriptor = if initial {
                 Some(client.request(&machine.id, "environment.describe", json!({}))?)
@@ -98,7 +98,7 @@ impl Conversation {
                 let summary = store.register_remote_summary(&remote.project, snapshot)?;
                 remote = store
                     .remote_session(summary.id)?
-                    .ok_or("Remote session identity is missing")?;
+                    .ok_or("缺少远程会话标识")?;
                 settings = store.agent_settings(summary.id)?.unwrap_or_default();
             }
             let changed = initial
@@ -227,15 +227,15 @@ impl Conversation {
     }
     pub(super) fn remote_send_guard(&mut self, cx: &mut Context<Self>) -> bool {
         let error = if !self.loaded {
-            Some("Wait for this remote conversation to load.")
+            Some("请等待此远程对话加载完成。")
         } else if !self.remote_state.online {
-            Some("The machine is offline. Reconnect in Settings → Connections, then Retry.")
+            Some("机器已离线。请在“设置 → 连接”中重新连接，然后重试。")
         } else if self.remote_state.pending {
             Some(self.remote_state.legacy_recovery_error().unwrap_or(
-                "A remote command needs confirmation. Choose Retry before sending another message.",
+                "远程命令需要确认。请先选择“重试”，再发送其他消息。",
             ))
         } else if self.busy || self.stopping {
-            Some("Wait for this remote turn to finish before sending another message.")
+            Some("请等待此远程轮次结束后再发送其他消息。")
         } else {
             None
         };
@@ -257,17 +257,17 @@ impl Conversation {
                 .contains("attachments.upload")
         {
             self.status =
-                "Update MonoCode Host in Connections settings to send attachments.".into();
+                "请在连接设置中更新 MonoCode Host，以发送附件。".into();
             cx.notify();
             return true;
         }
         if self.settings.plan && !self.remote_state.capabilities.contains("sessions.plan") {
-            self.status = "Update MonoCode Host in Connections settings to use Plan mode.".into();
+            self.status = "请在连接设置中更新 MonoCode Host，以使用计划模式。".into();
             cx.notify();
             return true;
         }
         if self.draft_active(cx) && !self.remote_state.capabilities.contains("sessions.draft") {
-            self.status = "Update MonoCode Host in Connections settings to save drafts.".into();
+            self.status = "请在连接设置中更新 MonoCode Host，以保存草稿。".into();
             cx.notify();
             return true;
         }
@@ -284,12 +284,12 @@ impl Conversation {
                 .any(|command| text == *command || text.starts_with(&format!("{command} ")))
         {
             self.status =
-                "Only /plan, /compact and saved drafts are supported by this remote host.".into();
+                "此远程主机仅支持 /plan、/compact 和保存的草稿。".into();
             cx.notify();
             return true;
         }
         if self.settings.operator || self.settings.orchestrator {
-            self.status = "Operator and orchestration are not available on remote projects.".into();
+            self.status = "远程项目不支持操作模式和协调模式。".into();
             cx.notify();
             return true;
         }
@@ -340,9 +340,9 @@ impl Conversation {
         }
         let legacy = self.remote_state.legacy_recovery_error();
         Some(div().mx_2().my_2().p_3().rounded_lg().bg(content(0.04)).flex().items_center().gap_2()
-            .child(div().flex_1().text_size(px(12.)).child(if let Some(error) = legacy {error.to_owned()} else if self.remote_state.pending {"A remote command needs confirmation. Retry uses its original command ID.".to_owned()} else {self.remote_state.error.clone().unwrap_or_default()}))
+            .child(div().flex_1().text_size(px(12.)).child(if let Some(error) = legacy {error.to_owned()} else if self.remote_state.pending {"远程命令需要确认。重试会使用原命令 ID。".to_owned()} else {self.remote_state.error.clone().unwrap_or_default()}))
             .when(legacy.is_none(), |d| d
-            .child(crate::settings::widgets::secondary_button("remote-retry",if self.remote_state.rejected.is_some() {"Restore message"} else {"Retry"},true,false).debug_selector(|| "remote-retry".into()).child(if self.remote_state.rejected.is_some() {"Restore message"} else {"Retry"}).on_click(cx.listener(|this,_,_,cx| {
+            .child(crate::settings::widgets::secondary_button("remote-retry",if self.remote_state.rejected.is_some() {"恢复消息"} else {"重试"},true,false).debug_selector(|| "remote-retry".into()).child(if self.remote_state.rejected.is_some() {"恢复消息"} else {"重试"}).on_click(cx.listener(|this,_,_,cx| {
                 if this.remote_state.rejected.is_some() { this.restore_remote_message(cx); } else {this.retry_remote(cx);}
             })))).into_any_element())
     }
@@ -372,7 +372,7 @@ impl Conversation {
             return;
         }
         if !self.input.read(cx).content.trim().is_empty() || !self.attachments.is_empty() {
-            self.status = "Clear the composer before restoring the rejected message.".into();
+            self.status = "请先清空输入框，再恢复被拒绝的消息。".into();
             cx.notify();
             return;
         }

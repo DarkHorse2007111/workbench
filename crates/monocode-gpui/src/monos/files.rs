@@ -25,7 +25,7 @@ impl Monos {
         cx.spawn(async move |this, cx| {
             let files = work.await?;
             this.update(cx, |this, cx| {
-                let mono = this.roster.get_mut(&id).ok_or("Mono no longer exists")?;
+                let mono = this.roster.get_mut(&id).ok_or("Mono 已不存在")?;
                 mono.name.clear();
                 let key = format!("{id}:SOUL.md");
                 this.fields.remove(&format!("file:{key}"));
@@ -75,7 +75,7 @@ impl Monos {
                 cx,
             );
             editor.update(cx, |v, cx| {
-                v.set_placeholder("Who it is, and what it should always keep in mind", cx)
+                v.set_placeholder("它的角色，以及始终需要记住的事项", cx)
             });
             let focus = editor.focus_handle(cx);
             div()
@@ -100,7 +100,7 @@ impl Monos {
                 .text_center()
                 .text_size(px(12.))
                 .text_color(content(0.45))
-                .child("Loading…")
+                .child("正在加载…")
                 .into_any_element()
         };
         let _ = mono;
@@ -111,7 +111,7 @@ impl Monos {
             .min_h_0()
             .flex()
             .flex_col()
-            .child(Self::settings_page_header("Soul"))
+            .child(Self::settings_page_header("角色设定"))
             .child(body)
             .into_any_element()
     }
@@ -181,7 +181,7 @@ impl Monos {
                         }
                         Err(e) => {
                             this.error = Some(format!(
-                                "Could not save: {e}. Your edits are still in the editor."
+                                "无法保存：{e}。你的编辑内容仍保留在编辑器中。"
                             ))
                         }
                     }
@@ -221,9 +221,9 @@ impl Monos {
     ) {
         let prompt = window.prompt(
             gpui::PromptLevel::Warning,
-            "Reset conversation?",
-            Some("The chat will be cleared. Its soul, memory and habits stay."),
-            &["Cancel", "Reset"],
+            "重置对话？",
+            Some("将清空聊天，保留角色设定、记忆和定时任务。"),
+            &["取消", "重置"],
             cx,
         );
         let id = id.to_string();
@@ -252,9 +252,9 @@ impl Monos {
     pub(super) fn delete_mono(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         let prompt = window.prompt(
             gpui::PromptLevel::Warning,
-            "Delete mono?",
-            Some("Its scheduled habits stop. Sessions and notes it created stay saved."),
-            &["Cancel", "Delete"],
+            "删除 Mono？",
+            Some("它的定时任务将停止，已创建的会话和笔记会保留。"),
+            &["取消", "删除"],
             cx,
         );
         let id = id.to_string();

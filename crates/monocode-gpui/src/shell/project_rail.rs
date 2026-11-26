@@ -203,7 +203,7 @@ impl Shell {
                             .debug_selector(|| "project-rail-resize".into())
                             .group("resize-handle")
                             .role(Role::Splitter)
-                            .aria_label("Resize project sidebar")
+                            .aria_label("调整项目栏大小")
                             .absolute()
                             .right(px(-3.5))
                             .top_0()
@@ -278,7 +278,7 @@ impl Shell {
                 .id("project-rail")
                 .debug_selector(|| "project-rail".into())
                 .role(Role::Navigation)
-                .aria_label("Project shortcuts")
+                .aria_label("项目快捷入口")
                 .size_full()
                 .flex()
                 .flex_col()
@@ -289,7 +289,7 @@ impl Shell {
                 .child(div().min_h(px(8.)).flex_1())
                 .child(
                     div().w_full().py(px(6.)).flex().justify_center().child(
-                        icon_button("rail-settings", "Settings", "settings")
+                        icon_button("rail-settings", "设置", "settings")
                             .size(px(32.))
                             .on_click(cx.listener(|this, _, w, cx| {
                                 this.open_settings(crate::settings::Section::General, w, cx)
@@ -310,7 +310,7 @@ impl Shell {
             .id("project-rail")
             .debug_selector(|| "project-rail".into())
             .role(Role::Navigation)
-            .aria_label("Projects")
+            .aria_label("项目")
             .size_full()
             .flex()
             .flex_col()
@@ -343,7 +343,7 @@ impl Shell {
             .collect();
         if !pinned.is_empty() {
             if !compact {
-                rows.push(ProjectRailRow::Heading("Pinned"));
+                rows.push(ProjectRailRow::Heading("已固定"));
             }
             rows.extend(pinned.into_iter().map(|path| ProjectRailRow::Project {
                 path,
@@ -353,7 +353,7 @@ impl Shell {
         }
         if !self.workspace.project_rail_groups.is_empty() {
             if !compact {
-                rows.push(ProjectRailRow::Heading("Groups"));
+                rows.push(ProjectRailRow::Heading("分组"));
             }
             for group in &self.workspace.project_rail_groups {
                 let items: Vec<_> = projects
@@ -376,7 +376,7 @@ impl Shell {
             }
             rows.push(ProjectRailRow::Gap);
         }
-        rows.push(ProjectRailRow::Heading("Projects"));
+        rows.push(ProjectRailRow::Heading("项目"));
         let mut count = 0;
         for path in projects {
             let grouped = self
@@ -434,7 +434,7 @@ impl Shell {
                 .text_size(px(11.))
                 .line_height(px(13.75))
                 .text_color(content(0.4))
-                .when(!compact, |d| d.child("No projects yet"))
+                .when(!compact, |d| d.child("还没有项目"))
                 .into_any(),
         }
     }
@@ -468,9 +468,9 @@ impl Shell {
                         .child(label),
                 )
             })
-            .when(label == "Groups", |d| {
+            .when(label == "分组", |d| {
                 d.child(
-                    icon_button("rail-new-project-group", "New project group", "folder-tree")
+                    icon_button("rail-new-project-group", "新建项目分组", "folder-tree")
                         .size(px(20.))
                         .on_click(cx.listener(|this, e: &gpui::ClickEvent, w, cx| {
                             let id = this.create_project_rail_group(None, cx);
@@ -483,10 +483,10 @@ impl Shell {
                         })),
                 )
             })
-            .when(label == "Projects", |d| {
+            .when(label == "项目", |d| {
                 let anchor = AnchorSlot::default();
                 d.child(
-                    icon_button("rail-open-project", "Open project", "plus")
+                    icon_button("rail-open-project", "打开项目", "plus")
                         .debug_selector(|| "rail-open-project".into())
                         .child(anchor.probe())
                         .aria_expanded(self.menu_open(&MenuTarget::ProjectRailAdd))
@@ -527,7 +527,7 @@ impl Shell {
                     .id("rail-settings")
                     .debug_selector(|| "rail-settings".into())
                     .role(Role::Button)
-                    .aria_label("Settings")
+                    .aria_label("设置")
                     .cursor_pointer()
                     .h(px(32.))
                     .px_2()
@@ -541,7 +541,7 @@ impl Shell {
                     .hover(|s| s.bg(content(0.1)).text_color(content(1.)))
                     .child(icon("settings", 16.).text_color(content(0.35)))
                     .when(!compact, |d| {
-                        d.child(div().flex_1().child("Settings")).child(
+                        d.child(div().flex_1().child("设置")).child(
                             div()
                                 .font_weight(FontWeight::NORMAL)
                                 .text_size(px(11.))
@@ -576,7 +576,7 @@ impl Shell {
                         .debug_selector(|| "sidebar-search-field".into())
                         .group("rail-search")
                         .role(Role::Button)
-                        .aria_label("Search")
+                        .aria_label("搜索")
                         .cursor_pointer()
                         .h(px(32.))
                         .mb(px(2.))
@@ -599,7 +599,7 @@ impl Shell {
                         .text_color(content(0.5))
                         .hover(|s| s.bg(content(0.1)).text_color(content(1.)))
                         .child(icon("search", 16.).text_color(content(0.35)))
-                        .child(div().flex_1().min_w_0().child("Search"))
+                        .child(div().flex_1().min_w_0().child("搜索"))
                         .child(
                             div()
                                 .text_size(px(11.))
@@ -616,31 +616,31 @@ impl Shell {
             })
             .children(
                 [
-                    ("Inbox", "inbox"),
-                    ("Notes", "file"),
-                    ("Automations", "zap"),
+                    ("Inbox", "收件箱", "inbox"),
+                    ("Notes", "笔记", "file"),
+                    ("Automations", "自动化", "zap"),
                 ]
                 .into_iter()
-                .filter(|(label, _)| match *label {
-                    "Inbox" => self.workspace.sidebar_inbox_visible,
-                    "Notes" => {
+                .filter(|(_, label, _)| match *label {
+                    "收件箱" => self.workspace.sidebar_inbox_visible,
+                    "笔记" => {
                         self.workspace.preferences.notes && self.workspace.sidebar_notes_visible
                     }
-                    "Automations" => self.workspace.sidebar_automations_visible,
+                    "自动化" => self.workspace.sidebar_automations_visible,
                     _ => true,
                 })
-                .map(|(label, glyph)| {
+                .map(|(key, label, glyph)| {
                     let selected = self.app_view_label() == Some(label);
-                    let unread = label == "Inbox"
+                    let unread = label == "收件箱"
                         && self
                             .inbox
                             .as_ref()
                             .is_some_and(|inbox| inbox.read(cx).unread_count() > 0);
                     div()
-                        .id(label)
-                        .debug_selector(move || format!("sidebar-navigation-{label}"))
+                        .id(key)
+                        .debug_selector(move || format!("sidebar-navigation-{key}"))
                         .role(Role::Button)
-                        .aria_label(if unread { "Inbox, new items" } else { label })
+                        .aria_label(if unread { "收件箱，有新内容" } else { label })
                         .aria_selected(selected)
                         .cursor_pointer()
                         .h(px(32.))
@@ -664,9 +664,9 @@ impl Shell {
                             d.child(div().size(px(8.)).rounded_full().bg(accent_color()))
                         })
                         .on_click(cx.listener(move |this, _, w, cx| match label {
-                            "Inbox" => this.open_inbox(w, cx),
-                            "Notes" => this.open_notes(w, cx),
-                            "Automations" => this.open_automations(w, cx),
+                            "收件箱" => this.open_inbox(w, cx),
+                            "笔记" => this.open_notes(w, cx),
+                            "自动化" => this.open_automations(w, cx),
                             _ => (),
                         }))
                 }),
@@ -722,13 +722,13 @@ impl Shell {
             || {
                 (
                     format!(
-                        "Switch project, {}",
+                        "切换项目，{}",
                         self.project_label(&self.workspace.project)
                     ),
                     self.project_mark(&self.workspace.project, 16.),
                 )
             },
-            |(name, mark)| (format!("Switch project, current mono {name}"), mark),
+            |(name, mark)| (format!("切换项目，当前 Mono：{name}"), mark),
         );
         div()
             .w_full()
@@ -770,9 +770,9 @@ impl Shell {
             )
             .children(tabs.into_iter().map(|tab| {
                 let (label, glyph) = match tab {
-                    ClassicSidebarTab::Sessions => ("Sessions", "chatting"),
-                    ClassicSidebarTab::Files => ("Explorer", "file-script"),
-                    ClassicSidebarTab::Changes => ("Changes", "git-branch"),
+                    ClassicSidebarTab::Sessions => ("会话", "chatting"),
+                    ClassicSidebarTab::Files => ("文件浏览器", "file-script"),
+                    ClassicSidebarTab::Changes => ("更改", "git-branch"),
                 };
                 let selected = workspace_active
                     && self.workspace.sidebar_visible
@@ -821,7 +821,7 @@ impl Shell {
                 }))
             }))
             .child(
-                icon_button("rail-global-search", "Search", "search")
+                icon_button("rail-global-search", "搜索", "search")
                     .size(px(32.))
                     .when(self.app_search.is_some(), |d| d.bg(content(0.1)))
                     .on_click(cx.listener(|this, _, w, cx| {
@@ -1013,7 +1013,7 @@ impl Shell {
                             .child(
                                 icon_button(
                                     "rail-group-options",
-                                    "Group options",
+                                    "分组选项",
                                     "more-horizontal",
                                 )
                                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -1204,7 +1204,7 @@ impl Shell {
                     .debug_selector(move || format!("rail-project-button-{ix}"))
                     .group("project-rail-row")
                     .role(Role::Button)
-                    .aria_label(format!("Switch project, {label}"))
+                    .aria_label(format!("切换项目，{label}"))
                     .aria_description(path.clone())
                     .aria_selected(selected)
                     .cursor_pointer()
@@ -1290,9 +1290,9 @@ impl Shell {
                                     icon_button(
                                         "rail-pin-project",
                                         if pinned {
-                                            "Unpin project"
+                                            "取消固定项目"
                                         } else {
-                                            "Pin project"
+                                            "固定项目"
                                         },
                                         if pinned { "pin-off" } else { "pin" },
                                     )
@@ -1318,7 +1318,7 @@ impl Shell {
                                 .child(
                                     icon_button(
                                         "rail-project-options",
-                                        "Project options",
+                                        "项目选项",
                                         "more-horizontal",
                                     )
                                     .on_mouse_down(MouseButton::Left, |_, _, cx| {
@@ -1424,7 +1424,7 @@ impl Shell {
             .project_rail_groups
             .push(workspace::ProjectRailGroup {
                 id: id.clone(),
-                name: "New group".into(),
+                name: "新分组".into(),
                 ..Default::default()
             });
         if let Some(path) = path {

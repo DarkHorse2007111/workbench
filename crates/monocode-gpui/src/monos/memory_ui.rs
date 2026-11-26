@@ -62,7 +62,7 @@ impl Monos {
                                 ),
                         )
                         .child(if dropped > 0 {
-                            format!("{dropped} lines not loading")
+                            format!("有 {dropped} 行未加载")
                         } else {
                             format!("{lines} / 200 lines")
                         }),
@@ -76,11 +76,11 @@ impl Monos {
             .flex()
             .flex_col()
             .child(
-                Self::settings_page_header("Memory").when(files.is_some(), |d| {
+                Self::settings_page_header("记忆").when(files.is_some(), |d| {
                     d.child(
                         icon_button_enabled(
                             "mono-add-memory",
-                            "Add memory",
+                            "添加记忆",
                             "plus",
                             !self.memory_adding,
                         )
@@ -95,7 +95,7 @@ impl Monos {
                                 this.error = None;
                                 let editor = this.field(
                                     "memory-fact",
-                                    "New memory",
+                                    "新建记忆",
                                     String::new(),
                                     false,
                                     cx,
@@ -127,7 +127,7 @@ impl Monos {
                                 .text_center()
                                 .text_size(px(12.))
                                 .text_color(content(0.45))
-                                .child("Loading…"),
+                                .child("正在加载…"),
                         )
                     })
                     .when(files.is_some() && rows.is_empty(), |d| {
@@ -138,7 +138,7 @@ impl Monos {
                                 .text_center()
                                 .text_size(px(12.))
                                 .text_color(content(0.45))
-                                .child("Nothing remembered yet"),
+                                .child("暂无记忆"),
                         )
                     })
                     .children(rows),
@@ -176,16 +176,16 @@ impl Monos {
         let editor = self.field(
             &key,
             if original.is_some() {
-                "Edit memory"
+                "编辑记忆"
             } else {
-                "New memory"
+                "新建记忆"
             },
             original.map(memory::fact).unwrap_or_default(),
             false,
             cx,
         );
         editor.update(cx, |f, cx| {
-            f.set_placeholder("Something it should remember", cx)
+            f.set_placeholder("需要它记住的内容", cx)
         });
         if self.field_blurs.insert(editor.entity_id()) {
             let (mono, row, field) = (mono.id.clone(), original.map(str::to_owned), key.clone());
@@ -260,7 +260,7 @@ impl Monos {
                 .trim_start_matches("~~")
                 .get(..10)
                 .and_then(|day| chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d").ok())
-                .map(|day| day.format("%b %-d").to_string());
+                .map(|day| day.format("%-m月%-d日").to_string());
             let edit = line.to_string();
             let remove = edit.clone();
             let edit_button = edit.clone();
@@ -276,7 +276,7 @@ impl Monos {
                         div()
                             .id(("memory-fact-body", index))
                             .role(Role::Button)
-                            .aria_label(format!("Edit memory: {fact}"))
+                            .aria_label(format!("编辑记忆：{fact}"))
                             .flex_1()
                             .min_w_0()
                             .flex()
@@ -321,7 +321,7 @@ impl Monos {
                                     mono::files::content_hash(&edit)
                                 );
                                 let field =
-                                    this.field(&key, "Edit memory", memory::fact(&edit), false, cx);
+                                    this.field(&key, "编辑记忆", memory::fact(&edit), false, cx);
                                 window.focus(&field.focus_handle(cx), cx);
                                 cx.notify();
                             })),
@@ -338,7 +338,7 @@ impl Monos {
                                 d.child(
                                     icon_button(
                                         "mono-memory-edit",
-                                        "Edit memory fact",
+                                        "编辑记忆内容",
                                         "pencil-edit",
                                     )
                                     .on_click(cx.listener(
@@ -352,7 +352,7 @@ impl Monos {
                                             );
                                             let field = this.field(
                                                 &key,
-                                                "Edit memory",
+                                                "编辑记忆",
                                                 memory::fact(&edit_button),
                                                 false,
                                                 cx,
@@ -364,7 +364,7 @@ impl Monos {
                                 )
                             })
                             .child(
-                                icon_button("mono-memory-forget", "Forget memory fact", "trash")
+                                icon_button("mono-memory-forget", "忘记此条记忆", "trash")
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         this.edit_memory_fact(&remove, None, cx)
                                     })),

@@ -67,7 +67,7 @@ impl Conversation {
     }
     pub(crate) fn toggle_mode(&mut self, id: &str, cx: &mut Context<Self>) {
         if self.is_remote() && matches!(id, "operator" | "orchestrator") {
-            self.status = "This mode is not available on remote projects.".into();
+            self.status = "远程项目无法使用此模式。".into();
             cx.notify();
             return;
         }
@@ -164,7 +164,7 @@ impl Conversation {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Attach files".into()),
+            prompt: Some("添加附件".into()),
         });
         cx.spawn(async move |this, cx| {
             if let Ok(Ok(Some(paths))) = paths.await {
@@ -214,7 +214,7 @@ impl Conversation {
                 || images.iter().map(|i| i.bytes().len() as u64).sum::<u64>()
                     > monocode_core::composer::MAX_EMBED_BYTES
             {
-                return Err("Attach up to 20 files totalling 20 MB.".to_owned());
+                return Err("最多可添加 20 个文件，总大小不超过 20 MB。".to_owned());
             }
             // Kept with the conversation so deleting it removes them.
             let root = locked(&store)?
@@ -329,7 +329,7 @@ impl Conversation {
                     let remove = div()
                         .id(("remove-attachment", ix))
                         .role(Role::Button)
-                        .aria_label(format!("Remove {label}"))
+                        .aria_label(format!("移除 {label}"))
                         .cursor_pointer()
                         .flex_shrink_0()
                         .flex()
@@ -375,7 +375,7 @@ impl Conversation {
                             .role(Role::Button)
                             .focusable()
                             .debug_selector(move || format!("composer-image-{ix}"))
-                            .aria_label(format!("Open {label} full screen"))
+                            .aria_label(format!("全屏打开 {label}"))
                             .cursor(CursorStyle::PointingHand)
                             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                             .on_click(move |_, window, cx| {
@@ -406,7 +406,7 @@ impl Conversation {
                         div()
                             .text_size(px(11.))
                             .text_color(content(0.5))
-                            .child("Attaching…"),
+                            .child("正在添加附件…"),
                     )
                 })
                 .when_some(self.attachment_error.clone(), |d, error| {
@@ -535,7 +535,7 @@ impl Conversation {
                         self.orchestration_plan
                             .as_ref()
                             .map(|p| p.title.clone())
-                            .unwrap_or_else(|| "Orchestrator".into()),
+                            .unwrap_or_else(|| "编排者".into()),
                     ),
             );
         if let Some(plan) = &self.orchestration_plan {
@@ -561,7 +561,7 @@ impl Conversation {
                                         if task.depends_on.is_empty() {
                                             String::new()
                                         } else {
-                                            format!(" · after {}", task.depends_on.join(", "))
+                                            format!(" · 在 {} 之后", task.depends_on.join(", "))
                                         }
                                     ),
                                 ))
@@ -573,9 +573,9 @@ impl Conversation {
                         .flex()
                         .gap_2()
                         .child(
-                            tool_pill("start-orchestration", "Start agents")
+                            tool_pill("start-orchestration", "启动智能体")
                                 .bg(content(0.1))
-                                .child("Start agents")
+                                .child("启动智能体")
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     if let Some(plan) = this.orchestration_plan.clone() {
                                         cx.emit(StartOrchestration(plan));
@@ -583,8 +583,8 @@ impl Conversation {
                                 })),
                         )
                         .child(
-                            tool_pill("dismiss-orchestration", "Dismiss plan")
-                                .child("Dismiss")
+                            tool_pill("dismiss-orchestration", "忽略计划")
+                                .child("忽略")
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.orchestration_plan = None;
                                     cx.notify();
@@ -597,8 +597,8 @@ impl Conversation {
             card = card
                 .child(div().text_color(tint(AMBER_400, 0.9)).child(error.clone()))
                 .child(
-                    tool_pill("dismiss-plan-error", "Dismiss")
-                        .child("Dismiss")
+                    tool_pill("dismiss-plan-error", "忽略")
+                        .child("忽略")
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.orchestration_error = None;
                             cx.notify();
@@ -609,8 +609,8 @@ impl Conversation {
             card = card
                 .child(div().text_color(content(0.6)).child(progress.clone()))
                 .child(
-                    tool_pill("stop-orchestration", "Stop agents")
-                        .child("Stop agents")
+                    tool_pill("stop-orchestration", "停止智能体")
+                        .child("停止智能体")
                         .on_click(cx.listener(|_, _, _, cx| cx.emit(StopOrchestration))),
                 );
         }

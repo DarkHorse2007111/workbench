@@ -4,7 +4,7 @@
 //! phone's `Turn` JSON (mobile/src/features/workspace/types.ts) out.
 //!
 //! Known gaps against the React port, because native rows do not carry them:
-//! approvals are not persisted, so no "Waiting for approval on desktop" notice
+//! approvals are not persisted, so no "等待在桌面端批准" notice
 //! (the live header still says `waiting`); there are no Mono habits, operator
 //! prompts or background-task labels; and assignment wrappers stay in user
 //! text, as the desktop shows them.
@@ -175,9 +175,9 @@ pub(crate) fn build(source: &Source, range: std::ops::Range<usize>) -> Vec<Value
             {
                 items.extend(source.pending.iter().map(|pending| {
                     let what = if pending.question {
-                        "Question waiting on desktop"
+                        "桌面端有问题等待回答"
                     } else {
-                        "Waiting for approval on desktop"
+                        "等待在桌面端批准"
                     };
                     json!({
                         "type": "notice",
@@ -280,7 +280,7 @@ fn document_item(value: &Value, id: &str) -> Option<Value> {
         "type": "document",
         "id": id,
         "documentId": value["documentId"].as_str()?,
-        "title": value["title"].as_str().unwrap_or("Document"),
+        "title": value["title"].as_str().unwrap_or("文档"),
         "kind": value["kind"].as_str().unwrap_or("document"),
     }))
 }
@@ -315,7 +315,7 @@ fn notice(rows: &[Row], at: usize, end: usize) -> Option<Value> {
     let id = format!("r{at}");
     match rows[at].role.as_str() {
         // Older native versions saved a user's stop as an error; the desktop hides it.
-        "error" if text.trim() == "Stopped" => None,
+        "error" if text.trim() == "已停止" => None,
         "error" if !text.trim().is_empty() => {
             Some(json!({"type": "notice", "id": id, "text": text, "error": true}))
         }
@@ -338,9 +338,9 @@ fn notice(rows: &[Row], at: usize, end: usize) -> Option<Value> {
             }
             let title = document
                 .map(|document| document.title)
-                .unwrap_or_else(|| "Interactive visual".into());
+                .unwrap_or_else(|| "交互式可视化".into());
             Some(
-                json!({"type": "notice", "id": id, "text": format!("{title} · Open on desktop to interact")}),
+                json!({"type": "notice", "id": id, "text": format!("{title} · 在桌面端打开以交互")}),
             )
         }
         "system" if !text.trim().is_empty() => {
@@ -383,7 +383,7 @@ fn tool_label(call: &ToolCall, cwd: &str) -> String {
         .collect::<Vec<_>>()
         .join(" ");
     if label.is_empty() {
-        "Working".into()
+        "工作中".into()
     } else {
         label
     }
@@ -442,7 +442,7 @@ fn phase(
             let summary = desk::tasks::prose_summary(&text);
             object(json!({
                 "id": format!("r{at}"),
-                "label": if summary.is_empty() { "Thinking".into() } else { summary },
+                "label": if summary.is_empty() { "思考".into() } else { summary },
             }))
         };
         steps.push(Value::Object(step));
@@ -455,7 +455,7 @@ fn phase(
         return json!({"id": id, "kind": kind, "title": title, "steps": []});
     }
     let title = if group.calls.is_empty() {
-        if active { "Thinking…" } else { "Thought" }.to_owned()
+        if active { "正在思考…" } else { "思考过程" }.to_owned()
     } else {
         crate::activity::summary(&group.calls, active).0
     };

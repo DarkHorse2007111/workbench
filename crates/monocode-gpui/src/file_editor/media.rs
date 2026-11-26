@@ -24,11 +24,11 @@ pub(super) fn prepare_document(doc: Document) -> Result<Document, String> {
         use objc2_app_kit::NSImage;
         let data = objc2_foundation::NSData::with_bytes(bytes);
         let image =
-            NSImage::initWithData(NSImage::alloc(), &data).ok_or("Couldn’t decode this image")?;
+            NSImage::initWithData(NSImage::alloc(), &data).ok_or("无法解码此图片")?;
         let dimensions = image.size();
         let data = image
             .TIFFRepresentation()
-            .ok_or("Couldn’t decode this image")?;
+            .ok_or("无法解码此图片")?;
         return Ok(Document::Image {
             bytes: data.to_vec(),
             format: "tiff",
@@ -290,8 +290,8 @@ impl MediaPreview {
     fn image_menu(&mut self, at: Point<gpui::Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         let menu = cx.new(|cx| {
             Menu::new(
-                "Image actions",
-                vec![MenuAction::new("copy", "Copy Original File").into()],
+                "图片操作",
+                vec![MenuAction::new("copy", "拷贝原始文件").into()],
                 window,
                 cx,
             )
@@ -469,8 +469,8 @@ impl gpui::Render for MediaPreview {
                 .p_6()
                 .text_size(px(12.))
                 .text_color(content(0.5))
-                .child("Couldn’t play this video")
-                .child("This video’s format or codec is unsupported, or the file is damaged.")
+                .child("无法播放此视频")
+                .child("不支持此视频的格式或编码，或者文件已损坏。")
                 .child(
                     div()
                         .flex()
@@ -480,24 +480,24 @@ impl gpui::Render for MediaPreview {
                             div()
                                 .id("retry-video")
                                 .role(Role::Button)
-                                .aria_label("Retry")
+                                .aria_label("重试")
                                 .px_3()
                                 .py_1()
                                 .rounded_md()
                                 .bg(content(0.1))
-                                .child("Retry")
+                                .child("重试")
                                 .on_click(cx.listener(|_, _, _, cx| cx.emit(MediaEvent::Retry))),
                         )
                         .child(
                             div()
                                 .id("open-video-externally")
                                 .role(Role::Button)
-                                .aria_label("Open externally")
+                                .aria_label("用外部应用打开")
                                 .px_3()
                                 .py_1()
                                 .rounded_md()
                                 .bg(content(0.1))
-                                .child("Open externally")
+                                .child("用外部应用打开")
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     cx.open_url(&format!(
                                         "file://{}",
@@ -513,12 +513,12 @@ impl gpui::Render for MediaPreview {
                             div()
                                 .id("reveal-video")
                                 .role(Role::Button)
-                                .aria_label("Reveal")
+                                .aria_label("在文件夹中显示")
                                 .px_3()
                                 .py_1()
                                 .rounded_md()
                                 .bg(content(0.1))
-                                .child("Reveal")
+                                .child("在文件夹中显示")
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     let path = PathBuf::from(&this.path);
                                     cx.background_executor()
@@ -532,12 +532,12 @@ impl gpui::Render for MediaPreview {
                             div()
                                 .id("copy-video-path")
                                 .role(Role::Button)
-                                .aria_label("Copy path")
+                                .aria_label("拷贝路径")
                                 .px_3()
                                 .py_1()
                                 .rounded_md()
                                 .bg(content(0.1))
-                                .child("Copy path")
+                                .child("拷贝路径")
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     cx.write_to_clipboard(ClipboardItem::new_string(
                                         this.path.clone(),
@@ -558,7 +558,7 @@ impl gpui::Render for MediaPreview {
             {
                 div()
                     .flex_1()
-                    .child("Video playback is unavailable on this platform")
+                    .child("此平台不支持视频播放")
                     .into_any_element()
             }
         };
@@ -597,9 +597,9 @@ impl gpui::Render for MediaPreview {
                         icon_action(
                             "copy-original-image",
                             if self.copied {
-                                "Copied"
+                                "已拷贝"
                             } else {
-                                "Copy original file"
+                                "拷贝原始文件"
                             },
                             if self.copied { "check" } else { "copy" },
                             true,
@@ -608,7 +608,7 @@ impl gpui::Render for MediaPreview {
                     )
                 })
                 .child(
-                    icon_action("image-zoom-out", "Zoom out", "minus", true).on_click(cx.listener(
+                    icon_action("image-zoom-out", "缩小", "minus", true).on_click(cx.listener(
                         |this, _, _, cx| this.zoom_at(Some(this.scale() / 1.5), None, cx),
                     )),
                 )
@@ -616,17 +616,17 @@ impl gpui::Render for MediaPreview {
                     div()
                         .id("image-fit")
                         .role(Role::Button)
-                        .aria_label("Fit to window")
+                        .aria_label("适应窗口")
                         .w(px(44.))
                         .text_center()
                         .child(
                             self.zoom
-                                .map_or("Fit".into(), |z| format!("{:.0}%", z * 100.)),
+                                .map_or("适应".into(), |z| format!("{:.0}%", z * 100.)),
                         )
                         .on_click(cx.listener(|this, _, _, cx| this.zoom_at(None, None, cx))),
                 )
                 .child(
-                    icon_action("image-zoom-in", "Zoom in", "plus", true).on_click(cx.listener(
+                    icon_action("image-zoom-in", "放大", "plus", true).on_click(cx.listener(
                         |this, _, _, cx| this.zoom_at(Some(this.scale() * 1.5), None, cx),
                     )),
                 )

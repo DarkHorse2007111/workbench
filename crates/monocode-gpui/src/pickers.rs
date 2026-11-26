@@ -89,9 +89,9 @@ pub(crate) fn remember_model(kind: Kind, model: Option<String>, cx: &mut gpui::A
 /// The accessible name of a row's favorite star.
 fn favorite_label(starred: bool, name: &str) -> String {
     if starred {
-        format!("Remove {name} from favorites")
+        format!("将 {name} 从收藏中移除")
     } else {
-        format!("Add {name} to favorites")
+        format!("将 {name} 加入收藏")
     }
 }
 fn contains_account_id(value: &str) -> bool {

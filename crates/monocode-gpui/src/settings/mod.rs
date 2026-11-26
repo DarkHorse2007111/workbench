@@ -158,12 +158,12 @@ impl SliderKind {
     }
     fn label(self) -> &'static str {
         match self {
-            SliderKind::Hue => "Hue",
-            SliderKind::Saturation => "Saturation",
-            SliderKind::DarkLightness => "Dark-mode lightness",
-            SliderKind::SidebarOpacity => "Sidebar opacity",
-            SliderKind::BackgroundEmpty => "Empty chat background visibility",
-            SliderKind::BackgroundSession => "Session background visibility",
+            SliderKind::Hue => "色相",
+            SliderKind::Saturation => "饱和度",
+            SliderKind::DarkLightness => "深色模式亮度",
+            SliderKind::SidebarOpacity => "侧边栏不透明度",
+            SliderKind::BackgroundEmpty => "空聊天背景可见度",
+            SliderKind::BackgroundSession => "会话背景可见度",
         }
     }
     fn range(self) -> (u32, u32) {
@@ -279,27 +279,27 @@ impl SettingsView {
             center.update(cx, |center, _| center.hide_emails());
         }
         let search = cx.new(|cx| {
-            let mut input = Input::field("Search settings", "Search settings", content(0.35), cx);
+            let mut input = Input::field("搜索设置", "搜索设置", content(0.35), cx);
             input.set_font_size(12.);
             input
         });
         let keybinding_filter = cx.new(|cx| {
-            let mut input = Input::field("Filter keybindings", "Filter", content(0.35), cx);
+            let mut input = Input::field("筛选快捷键", "筛选", content(0.35), cx);
             input.set_font_size(12.);
             input
         });
         let accent_custom = cx.new(|cx| {
-            let mut input = Input::field("Custom accent color", "#4da3f5", content(0.35), cx);
+            let mut input = Input::field("自定义强调色", "#4da3f5", content(0.35), cx);
             input.set_font_size(12.);
             input
         });
         let skill_filter = cx.new(|cx| {
-            let mut input = Input::field("Filter skills", "Filter", content(0.35), cx);
+            let mut input = Input::field("筛选技能", "筛选", content(0.35), cx);
             input.set_font_size(12.);
             input
         });
         let select_filter = cx.new(|cx| {
-            let mut input = Input::field("Filter options", "Search", content(0.35), cx);
+            let mut input = Input::field("筛选选项", "搜索", content(0.35), cx);
             input.set_font_size(12.);
             input
         });
@@ -630,7 +630,7 @@ impl SettingsView {
                         div()
                             .flex_shrink_0()
                             .text_color(content(0.45))
-                            .child("Settings"),
+                            .child("设置"),
                     )
                     .child(div().flex_shrink_0().text_color(content(0.25)).child("/"))
                     .child(
@@ -653,7 +653,7 @@ impl SettingsView {
                             div()
                                 .id("restore-defaults")
                                 .role(Role::Button)
-                                .aria_label("Restore defaults")
+                                .aria_label("恢复默认设置")
                                 .flex()
                                 .flex_shrink_0()
                                 .items_center()
@@ -671,7 +671,7 @@ impl SettingsView {
                                         .text_color(gpui::transparent_black())
                                         .map(|i| i.text_color(content(0.5))),
                                 )
-                                .child("Restore defaults")
+                                .child("恢复默认设置")
                                 .on_click(cx.listener(|this, _, _, cx| this.restore_defaults(cx))),
                         )
                     })
@@ -746,7 +746,7 @@ impl SettingsView {
                             div()
                                 .id("clear-settings-search")
                                 .role(Role::Button)
-                                .aria_label("Clear settings search")
+                                .aria_label("清除设置搜索")
                                 .size_4()
                                 .flex_shrink_0()
                                 .flex()
@@ -823,7 +823,7 @@ impl SettingsView {
                         div()
                             .id("settings-search-list")
                             .role(Role::ListBox)
-                            .aria_label("Settings search results")
+                            .aria_label("设置搜索结果")
                             .flex()
                             .flex_col()
                             .when(results.is_empty(), |d| {
@@ -834,14 +834,14 @@ impl SettingsView {
                                         .text_size(px(12.))
                                         .line_height(px(16.))
                                         .text_color(content(0.45))
-                                        .child("No matching settings"),
+                                        .child("没有匹配的设置"),
                                 )
                             })
                             .children(results.into_iter().enumerate().map(|(ix, result)| {
                                 let tag = if result.setting.is_some() {
                                     result.section.label()
                                 } else {
-                                    "Page"
+                                    "页面"
                                 };
                                 let label = result.label;
                                 div()
@@ -946,7 +946,7 @@ pub(crate) fn nav(
         .id("settings-nav")
         .debug_selector(|| "settings-nav".into())
         .role(Role::Navigation)
-        .aria_label("Settings")
+        .aria_label("设置")
         .size_full()
         .flex()
         .flex_col()
@@ -1015,7 +1015,7 @@ pub(crate) fn nav(
                         .debug_selector(|| "settings-nav-back".into())
                         .group("settings-nav-back")
                         .role(Role::Button)
-                        .aria_label("Back to app")
+                        .aria_label("返回应用")
                         .flex()
                         .items_center()
                         // The nav rows' inset, icon column and gap, so the
@@ -1048,7 +1048,7 @@ pub(crate) fn nav(
                                 .text_size(px(13.))
                                 .line_height(px(16.))
                                 .font_weight(gpui::FontWeight::MEDIUM)
-                                .child("Back to app"),
+                                .child("返回应用"),
                         )
                         .on_click(move |_, window, cx| back(window, cx)),
                 ),
@@ -1081,7 +1081,7 @@ impl Render for SettingsView {
             .id("settings-view")
             .debug_selector(|| "settings-view".into())
             .role(Role::Region)
-            .aria_label("Settings")
+            .aria_label("设置")
             .track_focus(if self.recording.is_some() {
                 &self.recorder_focus
             } else {

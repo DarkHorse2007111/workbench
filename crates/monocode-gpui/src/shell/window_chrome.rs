@@ -39,7 +39,7 @@ pub(super) fn controls(
         .items_center()
         .occlude()
         .child(caption_button(
-            crate::theme::icon_button("window-minimize", "Minimize window", MINIMIZE_ICON)
+            crate::theme::icon_button("window-minimize", "最小化窗口", MINIMIZE_ICON)
                 .debug_selector(|| "window-minimize".into()),
             WindowControlArea::Min,
             |_, window, _| window.minimize_window(),
@@ -48,9 +48,9 @@ pub(super) fn controls(
             crate::theme::icon_button(
                 "window-maximize",
                 if maximized {
-                    "Restore window"
+                    "还原窗口"
                 } else {
-                    "Maximize window"
+                    "最大化窗口"
                 },
                 if maximized {
                     RESTORE_ICON
@@ -63,7 +63,7 @@ pub(super) fn controls(
             |_, window, _| window.zoom_window(),
         ))
         .child(caption_button(
-            crate::theme::icon_button("window-close", "Close window", CLOSE_ICON)
+            crate::theme::icon_button("window-close", "关闭窗口", CLOSE_ICON)
                 .debug_selector(|| "window-close".into()),
             WindowControlArea::Close,
             on_close,

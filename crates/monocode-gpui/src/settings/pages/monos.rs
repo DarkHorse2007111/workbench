@@ -8,10 +8,10 @@ impl SettingsView {
     pub(super) fn monos_page(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let p = self.prefs.clone();
         let mut rows=vec![
-            self.row(Some("monos-enabled"),true,"Show monos",Some("Agents of your own on the project rail. Each works on the projects you give it, remembers what matters and picks up habits it runs on its own. Turn this off to hide them.".into()),vec![self.toggle("monos-enabled","Show monos",p.monos,false,cx,|this,on,cx|this.update(cx,|p|p.monos=on))]),
-            self.row(Some("rail-monos-pinned"),false,"Pin monos to the icon rail",Some("When the project rail is collapsed to icons, show each Mono at the top of the rail, above a divider, instead of inside the project picker.".into()),vec![self.toggle("rail-monos-pinned","Pin monos to the icon rail",p.rail_monos_pinned,!p.monos,cx,|this,on,cx|this.update(cx,|p|p.rail_monos_pinned=on))])];
+            self.row(Some("monos-enabled"),true,"显示 Mono",Some("项目栏上属于你自己的智能体。每个 Mono 负责你交给它的项目，记住重要的事情，并养成自己主动执行的习惯。关闭此项可隐藏它们。".into()),vec![self.toggle("monos-enabled","显示 Mono",p.monos,false,cx,|this,on,cx|this.update(cx,|p|p.monos=on))]),
+            self.row(Some("rail-monos-pinned"),false,"将 Mono 固定到图标栏",Some("项目栏折叠为图标时，把每个 Mono 显示在项目栏顶部的分隔线上方，而不是放在项目选择器里。".into()),vec![self.toggle("rail-monos-pinned","将 Mono 固定到图标栏",p.rail_monos_pinned,!p.monos,cx,|this,on,cx|this.update(cx,|p|p.rail_monos_pinned=on))])];
         if cfg!(target_os = "macos") {
-            rows.push(self.row(Some("mono-menu-bar-icon"),false,"Menu bar icon",Some("Chat with a Mono or open the quick composer from the macOS menu bar. Turn this off to hide the icon.".into()),vec![self.toggle("mono-menu-bar-icon","Menu bar icon",p.mono_menu_bar_icon,false,cx,|this,on,cx|this.update(cx,|p|p.mono_menu_bar_icon=on))]));
+            rows.push(self.row(Some("mono-menu-bar-icon"),false,"菜单栏图标",Some("从 macOS 菜单栏与 Mono 聊天或打开快捷输入框。关闭此项可隐藏该图标。".into()),vec![self.toggle("mono-menu-bar-icon","菜单栏图标",p.mono_menu_bar_icon,false,cx,|this,on,cx|this.update(cx,|p|p.mono_menu_bar_icon=on))]));
         }
         let mut roster = Vec::new();
         for (ix, mono) in self.ctx.monos.clone().into_iter().enumerate() {
@@ -19,9 +19,9 @@ impl SettingsView {
             let show = mono.show;
             let folders = mono.folders;
             let description = match mono.projects.split_last() {
-                None => "No projects yet".to_owned(),
-                Some((last, [])) => format!("Works on {last}"),
-                Some((last, others)) => format!("Works on {} and {last}", others.join(", ")),
+                None => "还没有项目".to_owned(),
+                Some((last, [])) => format!("负责 {last}"),
+                Some((last, others)) => format!("负责 {} 和 {last}", others.join("、")),
             };
             let label = div()
                 .min_w_0()
@@ -54,14 +54,14 @@ impl SettingsView {
                     .text_size(px(12.))
                     .line_height(px(20.))
                     .text_color(content(0.5))
-                    .child("Show Mono spawned session on the sidebar")
+                    .child("在侧边栏显示 Mono 发起的会话")
                     .into_any_element(),
                 div()
                     .debug_selector(|| "settings-mono-sidebar-switch".into())
                     .flex_shrink_0()
                     .child(self.toggle(
                         "mono-sidebar-show",
-                        format!("Show sessions started by {} in sidebar", mono.name),
+                        format!("在侧边栏显示 {} 发起的会话", mono.name),
                         show,
                         false,
                         cx,
@@ -72,7 +72,7 @@ impl SettingsView {
                     .into_any_element(),
                 icon_action(
                     "reset-mono",
-                    format!("Reset {} to defaults", mono.name),
+                    format!("将 {} 重置为默认状态", mono.name),
                     "rotate-ccw",
                     28.,
                     14.,
@@ -93,8 +93,8 @@ impl SettingsView {
             );
         }
         if roster.is_empty() {
-            roster.push(super::super::widgets::note("No monos yet."));
+            roster.push(super::super::widgets::note("还没有 Mono。"));
         }
-        vec![self.group(None,true,"Monos",None,None,rows),self.group(Some("mono-list"),false,"Your monos",Some("Show or hide sessions started by each Mono. Hidden sessions remain available from the Mono's chat.".into()),None,roster)]
+        vec![self.group(None,true,"Mono",None,None,rows),self.group(Some("mono-list"),false,"你的 Mono",Some("显示或隐藏每个 Mono 发起的会话。隐藏的会话仍可在该 Mono 的聊天中找到。".into()),None,roster)]
     }
 }

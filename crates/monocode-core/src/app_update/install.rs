@@ -34,7 +34,7 @@ pub(super) fn install(
                     .arg(argument)
                     .arg("--")
                     .arg(package),
-                "The package update was cancelled or failed",
+                "软件包更新被取消或失败",
             )?;
             Ok(Installed::Relaunch(installation.path.clone()))
         }
@@ -87,10 +87,10 @@ fn replace(prepared: &Path, target: &Path, backup: &Path) -> Result<(), String> 
     if let Err(error) = fs::rename(prepared, target) {
         return match fs::rename(backup, target) {
             Ok(()) => Err(format!(
-                "Could not install update; the previous version was restored: {error}"
+                "无法安装更新，已恢复到之前的版本：{error}"
             )),
             Err(rollback) => Err(format!(
-                "Could not install update: {error}. The previous version is at {}: {rollback}",
+                "无法安装更新：{error}。之前的版本保存在 {}：{rollback}",
                 backup.display()
             )),
         };
@@ -197,13 +197,13 @@ fn install_mac(update: &Update, package: &Path, target: &Path) -> Result<Install
         Command::new("/usr/bin/codesign")
             .args(["--verify", "--deep", "--strict"])
             .arg(&prepared),
-        "The downloaded app signature is invalid",
+        "下载的应用签名无效",
     )?;
     success(
         Command::new("/usr/sbin/spctl")
             .args(["--assess", "--type", "execute"])
             .arg(&prepared),
-        "macOS did not approve the downloaded app",
+        "macOS 没有通过对下载应用的验证",
     )?;
     if authorize {
         // Pass paths as quoted shell data, then quote the complete command as
@@ -223,7 +223,7 @@ fn install_mac(update: &Update, package: &Path, target: &Path) -> Result<Install
         );
         success(
             Command::new("/usr/bin/osascript").arg("-e").arg(script),
-            "The app update was cancelled or failed",
+            "应用更新被取消或失败",
         )?;
     } else {
         let backup = stage.path().join("previous.app");

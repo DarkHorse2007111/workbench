@@ -143,7 +143,7 @@ impl Store {
     ) -> Result<crate::scm::FileDiff, String> {
         validate_id(session_id, "session")?;
         self.turn_file_diff(session_id, cwd, relative)?
-            .ok_or_else(|| "Session changes are no longer available".into())
+            .ok_or_else(|| "会话更改已不可用".into())
     }
 
     pub fn undo(
@@ -588,7 +588,7 @@ impl Store {
         let change = changes(root, turn)?
             .into_iter()
             .find(|change| change.relative == relative)
-            .ok_or("This file did not change during the recorded turn")?;
+            .ok_or("这个文件在所记录的这一轮中没有变化")?;
         let original = read_blob(root, change.before.as_ref())?;
         let current = read_blob(root, change.after.as_ref())?;
         let too_large =
@@ -655,7 +655,7 @@ impl Store {
             })
             .collect();
         if selected.iter().any(|file| !file.undoable) {
-            return Err("Cannot safely undo this turn: the workspace was shared, the branch moved, or a recorded file changed afterward".into());
+            return Err("无法安全撤销这一轮：工作区被共用、分支已移动，或记录的文件之后又被修改".into());
         }
         let turn = completed_turn(&review)?;
         let selected: HashSet<_> = selected.iter().map(|file| file.relative.as_str()).collect();
@@ -666,7 +666,7 @@ impl Store {
         // Validate all paths again before restoring any, preserving later edits
         // and refusing symlink traversal. The user's Git index is never reset.
         if changes.iter().any(|change| !restorable(root, change)) {
-            return Err("Cannot safely undo: a recorded file changed after the checkpoint".into());
+            return Err("无法安全撤销：记录的文件在检查点之后又被修改".into());
         }
         for change in changes {
             if change.before.is_some() {
@@ -740,15 +740,15 @@ fn completed_turn(review: &TurnReview) -> Result<&RecordedTurn, String> {
         .active
         .as_ref()
         .or(review.latest.as_ref())
-        .ok_or("No recorded turn is available")?;
+        .ok_or("没有可用的已记录轮次")?;
     if let Some(error) = &turn.error {
-        return Err(format!("Could not record workspace changes: {error}"));
+        return Err(format!("无法记录工作区更改：{error}"));
     }
     if review.active.is_some() {
-        return Err("The turn ended without a final workspace checkpoint".into());
+        return Err("这一轮结束时没有生成最终的工作区检查点".into());
     }
     if turn.before.is_none() || turn.after.is_none() {
-        return Err("The turn's workspace checkpoints are incomplete".into());
+        return Err("这一轮的工作区检查点不完整".into());
     }
     Ok(turn)
 }
@@ -936,7 +936,7 @@ fn capture_workspace(root: &Path, reference: &str) -> Result<String, String> {
         .ok()
         .is_some_and(|bytes| bytes.starts_with(b"true"))
     {
-        return Err("Workspace checkpoints are unavailable for sparse checkouts".into());
+        return Err("稀疏检出的仓库无法使用工作区检查点".into());
     }
     let index =
         PrivateIndex(std::env::temp_dir().join(format!("monocode-checkpoint-{}", unique_id())));

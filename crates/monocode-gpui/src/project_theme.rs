@@ -22,9 +22,9 @@ impl Slider {
     const ALL: [Self; 3] = [Self::Hue, Self::Saturation, Self::DarkLightness];
     fn label(self) -> &'static str {
         match self {
-            Self::Hue => "Hue",
-            Self::Saturation => "Saturation",
-            Self::DarkLightness => "Dark-mode lightness",
+            Self::Hue => "色相",
+            Self::Saturation => "饱和度",
+            Self::DarkLightness => "深色模式亮度",
         }
     }
     fn id(self) -> &'static str {
@@ -152,12 +152,12 @@ impl ThemeDialog {
             .flex()
             .flex_col()
             .gap_2()
-            .child(Self::heading("Workspace theme"))
+            .child(Self::heading("工作区主题"))
             .child(
                 div()
                     .id("project-theme-palette-group")
                     .role(Role::RadioGroup)
-                    .aria_label("Workspace theme")
+                    .aria_label("工作区主题")
                     .flex()
                     .flex_wrap()
                     .gap(px(6.))
@@ -217,7 +217,7 @@ impl ThemeDialog {
             .accent_color
             .as_deref()
             .and_then(|hex| u32::from_str_radix(hex.trim_start_matches('#'), 16).ok());
-        let choices = std::iter::once((None, "Default"))
+        let choices = std::iter::once((None, "默认"))
             .chain(ACCENTS.iter().map(|&(c, label)| (Some(c), label)));
         Self::section()
             .debug_selector(|| "project-theme-accent".into())
@@ -227,12 +227,12 @@ impl ThemeDialog {
                     .items_center()
                     .justify_between()
                     .gap_4()
-                    .child(Self::heading("Accent color"))
+                    .child(Self::heading("强调色"))
                     .child(
                         div()
                             .id("project-theme-accent-group")
                             .role(Role::RadioGroup)
-                            .aria_label("Accent color")
+                            .aria_label("强调色")
                             .flex()
                             .items_center()
                             .gap_1()
@@ -387,7 +387,7 @@ impl Render for ThemeDialog {
             .id("project-theme-dialog")
             .debug_selector(|| "project-theme-dialog".into())
             .role(Role::Dialog)
-            .aria_label("Theme Colors")
+            .aria_label("主题颜色")
             .track_focus(&self.focus)
             .relative()
             .min_h_0()
@@ -427,7 +427,7 @@ impl Render for ThemeDialog {
                                     .text_size(px(16.))
                                     .line_height(px(20.))
                                     .font_weight(gpui::FontWeight::SEMIBOLD)
-                                    .child("Theme Colors"),
+                                    .child("主题颜色"),
                             )
                             .child(
                                 div()
@@ -438,14 +438,14 @@ impl Render for ThemeDialog {
                                     .line_height(px(16.5))
                                     .text_color(content(0.5))
                                     .child(if custom {
-                                        format!("Used while {label} is open")
+                                        format!("打开 {label} 时使用")
                                     } else {
-                                        format!("{label} uses the app colors")
+                                        format!("{label} 使用应用颜色")
                                     }),
                             ),
                     )
                     .child(
-                        icon_button("close-project-theme", "Close theme colors", "close")
+                        icon_button("close-project-theme", "关闭主题颜色", "close")
                             .size(px(28.))
                             .on_click(cx.listener(|_, _, _, cx| cx.emit(Event::Close))),
                     ),
@@ -469,7 +469,7 @@ impl Render for ThemeDialog {
                     .child(
                         Self::section()
                             .child(
-                                button("project-theme-use-app-colors", "Use app colors")
+                                button("project-theme-use-app-colors", "使用应用颜色")
                                     .flex_shrink_0()
                                     .when(!custom, |d| d.opacity(0.4))
                                     .when(custom, |d| {
@@ -484,7 +484,7 @@ impl Render for ThemeDialog {
                                     .line_height(px(17.875))
                                     .text_color(content(0.45))
                                     .child(
-                                        "Light or dark mode, translucency and diff colors follow Settings › Appearance.",
+                                        "深浅色模式、半透明和差异颜色遵循“设置 › 外观”。",
                                     ),
                             ),
                     ),

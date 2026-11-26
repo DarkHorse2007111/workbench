@@ -59,18 +59,18 @@ impl GitAction {
     }
     pub(crate) fn label(self) -> &'static str {
         match self {
-            Self::Stage => "Stage",
-            Self::Commit => "Commit",
-            Self::CommitPush => "Commit & push",
-            Self::Push => "Push",
+            Self::Stage => "暂存",
+            Self::Commit => "提交",
+            Self::CommitPush => "提交并推送",
+            Self::Push => "推送",
         }
     }
     fn description(self) -> &'static str {
         match self {
-            Self::Stage => "Stage only this session's changes",
-            Self::Commit => "Stage and commit with a written message",
-            Self::CommitPush => "Commit, then push the branch",
-            Self::Push => "Push this session's commits",
+            Self::Stage => "仅暂存此会话的更改",
+            Self::Commit => "暂存并填写说明后提交",
+            Self::CommitPush => "提交后推送分支",
+            Self::Push => "推送此会话的提交",
         }
     }
     pub(crate) fn icon(self) -> &'static str {
@@ -87,10 +87,10 @@ impl GitAction {
     /// What the transcript shows for the turn.
     pub(crate) fn message(self) -> &'static str {
         match self {
-            Self::Stage => "Stage your changes",
-            Self::Commit => "Commit your changes",
-            Self::CommitPush => "Commit and push your changes",
-            Self::Push => "Push your commits",
+            Self::Stage => "暂存你的更改",
+            Self::Commit => "提交你的更改",
+            Self::CommitPush => "提交并推送你的更改",
+            Self::Push => "推送你的提交",
         }
     }
     /// What the agent receives instead.
@@ -306,11 +306,11 @@ impl Conversation {
         if !self.git_actions_ready() {
             self.status = if self.busy || !self.follow_ups.state.messages.is_empty() {
                 format!(
-                    "Wait for the current turn and queued messages before /{}.",
+                    "请等待当前轮次和排队消息结束后再使用 /{}。",
                     action.id()
                 )
             } else {
-                format!("/{} is not available in this session.", action.id())
+                format!("此会话不支持 /{}。", action.id())
             };
             cx.notify();
             return true;
@@ -365,7 +365,7 @@ impl Conversation {
             .child(div().text_size(px(12.)).child(current.label()))
             .on_click(cx.listener(move |this, _, _, cx| this.run_git_action(current, cx)));
         let chevron = segment("git-action-menu")
-            .aria_label("Git actions")
+            .aria_label("Git 操作")
             .aria_expanded(menu_open)
             .relative()
             .px(px(7.))
@@ -380,7 +380,7 @@ impl Conversation {
                 .id("git-actions")
                 .debug_selector(|| "git-actions".into())
                 .role(Role::Group)
-                .aria_label("Git actions")
+                .aria_label("Git 操作")
                 .relative()
                 .h(px(30.))
                 .flex()

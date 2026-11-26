@@ -321,7 +321,7 @@ impl Accounts {
         let key = Key::new(kind, self.profile(id), None);
         let checking = Status {
             tone: Tone::Checking,
-            label: "Checking…".into(),
+            label: "检查中…".into(),
             detail: None,
         };
         let Some(state) = self.usage.get(&key) else {
@@ -334,23 +334,23 @@ impl Accounts {
             if headroom <= 0. {
                 return Status {
                     tone: Tone::Exhausted,
-                    label: "Exhausted".into(),
+                    label: "已用完".into(),
                     detail: snapshot
                         .exhausted_reset()
                         .filter(|at| *at > now)
-                        .map(|at| format!("back in {}", usage::duration(at - now))),
+                        .map(|at| format!("{} 后恢复", usage::duration(at - now))),
                 };
             }
             if headroom <= 20. {
                 return Status {
                     tone: Tone::Low,
-                    label: "Running low".into(),
-                    detail: Some(format!("{headroom:.0}% left")),
+                    label: "即将用完".into(),
+                    detail: Some(format!("剩余 {headroom:.0}%")),
                 };
             }
             return Status {
                 tone: Tone::Ready,
-                label: "Ready".into(),
+                label: "可用".into(),
                 detail: None,
             };
         }
@@ -363,7 +363,7 @@ impl Accounts {
                 .error
                 .as_ref()
                 .map(|e| e.message.clone())
-                .unwrap_or_else(|| "Usage unavailable".into()),
+                .unwrap_or_else(|| "无法获取用量".into()),
             detail: None,
         }
     }
@@ -567,11 +567,11 @@ impl Accounts {
         let input = cx.new(|cx| {
             let mut input = Input::field(
                 format!(
-                    "{} {} account",
-                    if id.is_some() { "Rename" } else { "New" },
+                    "{} {} 账号",
+                    if id.is_some() { "重命名" } else { "新建" },
                     kind.label()
                 ),
-                "Work or Personal",
+                "工作或个人",
                 crate::theme::content(0.25),
                 cx,
             );
@@ -784,7 +784,7 @@ impl Accounts {
         if self.working || account.is_default() {
             return;
         }
-        let answer=window.prompt(gpui::PromptLevel::Warning,&format!("Remove “{}”?",account.label),Some("Its stored credentials will be deleted and any running turns for this account will stop. Existing conversations stay in history, but cannot continue until you switch accounts."),&["Remove account","Cancel"],cx);
+        let answer=window.prompt(gpui::PromptLevel::Warning,&format!("要移除“{}”吗？",account.label),Some("该账号保存的凭据会被删除，正在用它运行的任务也会停止。已有对话仍保留在历史记录中，但要切换到其他账号后才能继续。"),&[gpui::PromptButton::new("移除账号"),gpui::PromptButton::cancel("取消")],cx);
         cx.spawn_in(window, async move |this, cx| {
             if !matches!(answer.await, Ok(0)) {
                 return;

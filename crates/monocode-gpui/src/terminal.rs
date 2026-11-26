@@ -220,7 +220,7 @@ fn spawn(cwd: &str, size: GridSize, id: u64) -> Spawned {
         Err(error) => {
             write_note(
                 &term,
-                &format!("\x1b[31mCould not start the shell ({program}): {error}\x1b[0m"),
+                &format!("\x1b[31m无法启动 shell（{program}）：{error}\x1b[0m"),
             );
             None
         }
@@ -369,7 +369,7 @@ impl Terminal {
             }
             TermEvent::ChildExit(status) => {
                 let code = status.code().map(|c| format!(" ({c})")).unwrap_or_default();
-                write_note(&self.term, &format!("\r\n[process exited{code}]"));
+                write_note(&self.term, &format!("\r\n[进程已退出{code}]"));
                 self.finish(cx);
             }
             TermEvent::Exit => self.finish(cx),
@@ -1371,7 +1371,7 @@ fn default_title(cwd: &str) -> String {
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     if name.is_empty() || name == "/" {
-        "Terminal".into()
+        "终端".into()
     } else {
         name
     }

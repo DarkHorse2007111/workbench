@@ -12,30 +12,30 @@ use gpui::{
 
 /// ACCENT_COLOR_PRESETS, after the Default swatch.
 pub(crate) const ACCENTS: [(u32, &str); 6] = [
-    (0x4da3f5, "Blue"),
-    (0x8b5cf6, "Violet"),
-    (0xec4899, "Pink"),
-    (0xef4444, "Red"),
-    (0xf59e0b, "Orange"),
-    (0x10b981, "Green"),
+    (0x4da3f5, "蓝色"),
+    (0x8b5cf6, "紫罗兰"),
+    (0xec4899, "粉色"),
+    (0xef4444, "红色"),
+    (0xf59e0b, "橙色"),
+    (0x10b981, "绿色"),
 ];
 
 const EFFECTS: [(&str, &str); 6] = [
-    ("none", "None"),
-    ("dither", "Dither"),
+    ("none", "无"),
+    ("dither", "抖动"),
     ("ascii", "ASCII"),
-    ("halftone", "Halftone"),
-    ("scanlines", "Scanlines"),
-    ("gradient-blur", "Haze"),
+    ("halftone", "半调"),
+    ("scanlines", "扫描线"),
+    ("gradient-blur", "雾化"),
 ];
 fn effect_description(effect: &str) -> &'static str {
     match effect {
-        "dither" => "Rebuilds the artwork with a dithered color palette.",
-        "ascii" => "Recreates the artwork with colored characters on black.",
-        "halftone" => "Recreates the artwork with colored print dots on black.",
-        "scanlines" => "Adds a pronounced horizontal display-line texture.",
-        "gradient-blur" => "Blurs and fades the artwork into the background below.",
-        _ => "Shows the original artwork.",
+        "dither" => "用抖动调色板重新绘制图片。",
+        "ascii" => "用黑底彩色字符重新绘制图片。",
+        "halftone" => "用黑底彩色印刷网点重新绘制图片。",
+        "scanlines" => "添加明显的横向扫描线纹理。",
+        "gradient-blur" => "模糊图片并让它渐隐到下方背景中。",
+        _ => "显示原始图片。",
     }
 }
 
@@ -97,13 +97,13 @@ impl SettingsView {
         let mut theme = vec![self.row(
             Some("theme"),
             true,
-            "Theme",
-            Some("System follows the OS appearance.".into()),
+            "主题",
+            Some("“跟随系统”会随操作系统的外观切换。".into()),
             vec![self.segmented(
                 "theme",
-                "Theme",
+                "主题",
                 &p.theme,
-                &[("system", "System"), ("dark", "Dark"), ("light", "Light")],
+                &[("system", "跟随系统"), ("dark", "深色"), ("light", "浅色")],
                 cx,
                 |this, v, cx| this.update(cx, |p| p.theme = v.into()),
             )],
@@ -127,11 +127,11 @@ impl SettingsView {
         theme.push(self.row(
             Some("workspace-theme"),
             false,
-            "Workspace theme",
-            Some("Choose a color preset.".into()),
+            "工作区主题",
+            Some("选择一套配色预设。".into()),
             vec![self.select(
                 "workspace-theme",
-                "Workspace theme",
+                "工作区主题",
                 &p.workspace_theme,
                 options,
                 Some(192.),
@@ -144,11 +144,11 @@ impl SettingsView {
             theme.push(self.row(
                 Some("wayland-window-decorations"),
                 false,
-                "Wayland window decorations",
-                Some("Show compositor decorations. Monocode's title bar stays visible.".into()),
+                "Wayland 窗口装饰",
+                Some("显示合成器的窗口装饰。Monocode 的标题栏仍会保留。".into()),
                 vec![self.toggle(
                     "wayland-window-decorations",
-                    "Wayland window decorations",
+                    "Wayland 窗口装饰",
                     p.wayland_window_decorations,
                     false,
                     cx,
@@ -160,42 +160,42 @@ impl SettingsView {
         theme.push(self.row(
             Some("accent-color"),
             false,
-            "Accent color",
-            Some("Used for the composer send button and your message bubbles.".into()),
+            "强调色",
+            Some("用于输入框的发送按钮和你的消息气泡。".into()),
             vec![accent_picker],
         ));
         theme.push(self.row(
             Some("diff-colors"),
             false,
-            "Diff colors",
-            Some("Colorblind and High contrast use blue and orange for changes.".into()),
+            "差异颜色",
+            Some("“色盲友好”和“高对比度”用蓝色和橙色表示更改。".into()),
             vec![self.segmented(
                 "diff-colors",
-                "Diff colors",
+                "差异颜色",
                 &p.diff_palette,
                 &[
-                    ("default", "Default"),
-                    ("colorblind", "Colorblind"),
-                    ("high-contrast", "High contrast"),
+                    ("default", "默认"),
+                    ("colorblind", "色盲友好"),
+                    ("high-contrast", "高对比度"),
                 ],
                 cx,
                 |this, v, cx| this.update(cx, |p| p.diff_palette = v.into()),
             )],
         ));
-        let mut page = vec![self.group(None, true, "Theme", None, None, theme)];
+        let mut page = vec![self.group(None, true, "主题", None, None, theme)];
         let color = vec![
                 self.row(
                     Some("hue"),
                     true,
-                    "Hue",
-                    Some("Base hue for the window and main-pane surfaces.".into()),
+                    "色相",
+                    Some("窗口和主窗格表面的基础色相。".into()),
                     vec![self.slider(SliderKind::Hue, format!("{}°", p.theme_hue), false, cx)],
                 ),
                 self.row(
                     Some("saturation"),
                     false,
-                    "Saturation",
-                    Some("How strongly the hue tints the interface. Zero keeps it neutral.".into()),
+                    "饱和度",
+                    Some("色相对界面的着色强度。设为零则保持中性。".into()),
                     vec![self.slider(
                         SliderKind::Saturation,
                         format!("{}%", p.theme_saturation),
@@ -206,11 +206,11 @@ impl SettingsView {
                 self.row(
                     Some("dark-lightness"),
                     false,
-                    "Dark-mode lightness",
+                    "深色模式亮度",
                     Some(if light {
-                        "This only affects dark mode. Your dark-mode value is preserved.".into()
+                        "此项只影响深色模式。你的深色模式设置会保留。".into()
                     } else {
-                        "Base brightness of the dark theme. Lower values are darker; zero is true black.".into()
+                        "深色主题的基础亮度。数值越低越暗；零为纯黑。".into()
                     }),
                     vec![self.slider(
                         SliderKind::DarkLightness,
@@ -220,13 +220,13 @@ impl SettingsView {
                     )],
                 ),
             ];
-        page.push(self.group(None, false, "Color", None, None, color));
+        page.push(self.group(None, false, "颜色", None, None, color));
         let translucency = vec![
                 self.row(
                     Some("sidebar-opacity"),
                     true,
-                    "Sidebar opacity",
-                    Some("Applies to the project rail and the other glass panes.".into()),
+                    "侧边栏不透明度",
+                    Some("应用于项目栏和其他玻璃效果窗格。".into()),
                     vec![self.slider(
                         SliderKind::SidebarOpacity,
                         format!("{}%", p.sidebar_opacity),
@@ -237,11 +237,11 @@ impl SettingsView {
                 self.row(
                     Some("main-pane-glass"),
                     false,
-                    "Main pane glass",
-                    Some("Extend the translucent treatment to the main pane behind sessions and editors.".into()),
+                    "主窗格玻璃效果",
+                    Some("把半透明效果延伸到会话和编辑器背后的主窗格。".into()),
                     vec![self.toggle(
                         "main-pane-glass",
-                        "Main pane glass",
+                        "主窗格玻璃效果",
                         p.body_glass,
                         light,
                         cx,
@@ -252,11 +252,11 @@ impl SettingsView {
         page.push(self.group(
             None,
             false,
-            "Translucency",
+            "半透明",
             Some(if light {
-                "Translucency is available in dark mode.".into()
+                "半透明仅在深色模式下可用。".into()
             } else {
-                "How much of the desktop shows through MonoCode.".into()
+                "桌面透过 MonoCode 显示的程度。".into()
             }),
             None,
             translucency,
@@ -276,13 +276,13 @@ impl SettingsView {
             self.row(
                 Some("inset-layout"),
                 true,
-                "Layout",
-                Some("Classic keeps everything in one sidebar. Focused adds a project switcher, workspace tabs and a right panel.".into()),
+                "布局",
+                Some("“经典”把所有内容放在一个侧边栏里。“专注”增加了项目切换器、工作区标签页和会话侧栏。".into()),
                 vec![self.segmented(
                     "inset-layout",
-                    "Layout",
+                    "布局",
                     if inset { "focused" } else { "classic" },
-                    &[("classic", "Classic"), ("focused", "Focused")],
+                    &[("classic", "经典"), ("focused", "专注")],
                     cx,
                     |_, value, cx| cx.emit(SettingsEvent::NewLayout(value == "focused")),
                 )],
@@ -290,11 +290,11 @@ impl SettingsView {
             self.row(
                 Some("interface-scale"),
                 false,
-                "Interface scale",
-                Some("Zoom the whole interface. You can also use Ctrl+=, Ctrl+-, and Ctrl+0 (Cmd on macOS).".into()),
+                "界面缩放",
+                Some("缩放整个界面。也可以使用 Ctrl+=、Ctrl+- 和 Ctrl+0（macOS 上为 Cmd）。".into()),
                 vec![self.select(
                     "interface-scale",
-                    "Interface scale",
+                    "界面缩放",
                     &p.ui_scale.to_string(),
                     scale_options,
                     None,
@@ -309,11 +309,11 @@ impl SettingsView {
             self.row(
                 Some("show-excluded-files"),
                 false,
-                "Show excluded files",
-                Some("Show files and folders Git excludes, such as build output and dependencies, in the explorer.".into()),
+                "显示被排除的文件",
+                Some("在文件浏览器中显示被 Git 排除的文件和文件夹，例如构建产物和依赖项。".into()),
                 vec![self.toggle(
                     "show-excluded-files",
-                    "Show excluded files",
+                    "显示被排除的文件",
                     p.show_excluded_files,
                     false,
                     cx,
@@ -327,28 +327,28 @@ impl SettingsView {
                 self.row(
                     Some("new-layout-style"),
                     false,
-                    "Workspace style",
+                    "工作区样式",
                     Some(if cfg!(target_os = "macos") {
-                        "Choose a rounded card or a full-height boxy workspace. ⌘⌥L switches between them.".into()
+                        "选择圆角卡片式或占满高度的方正式工作区。按 ⌘⌥L 可在两者间切换。".into()
                     } else {
-                        "Choose a rounded card or a full-height boxy workspace. Ctrl+Alt+L switches between them.".into()
+                        "选择圆角卡片式或占满高度的方正式工作区。按 Ctrl+Alt+L 可在两者间切换。".into()
                     }),
                     vec![self.segmented(
                         "new-layout-style",
-                        "Workspace style",
+                        "工作区样式",
                         if self.ctx.new_layout_boxy {
                             "boxy"
                         } else {
                             "rounded"
                         },
-                        &[("rounded", "Rounded"), ("boxy", "Boxy")],
+                        &[("rounded", "圆角"), ("boxy", "方正")],
                         cx,
                         |_, value, cx| cx.emit(SettingsEvent::NewLayoutBoxy(value == "boxy")),
                     )],
                 ),
             );
         }
-        page.push(self.group(None, false, "Layout", None, None, layout));
+        page.push(self.group(None, false, "布局", None, None, layout));
         page
     }
 
@@ -375,7 +375,7 @@ impl SettingsView {
                 .when(selected, |d| d.border_2().border_color(content(0.8)))
         };
         let colors: Vec<(gpui::Hsla, &'static str, Option<String>)> =
-            std::iter::once((content(1.), "Default", None))
+            std::iter::once((content(1.), "默认", None))
                 .chain(
                     ACCENTS
                         .iter()
@@ -422,7 +422,7 @@ impl SettingsView {
                         div()
                             .id("accent-custom")
                             .role(Role::Button)
-                            .aria_label("Custom color")
+                            .aria_label("自定义颜色")
                             .aria_expanded(self.accent_custom_open)
                             .size(px(20.))
                             .flex()
@@ -540,14 +540,14 @@ impl SettingsView {
                                         .left_2()
                                         .text_size(px(11.))
                                         .text_color(content(0.4))
-                                        .child(format!("Empty chat preview at {empty}%")),
+                                        .child(format!("空聊天预览，可见度 {empty}%")),
                                 ),
                         ),
                         None => d.child(
                             div()
                                 .id("choose-chat-background")
                                 .role(Role::Button)
-                                .aria_label("Choose an image")
+                                .aria_label("选择图片")
                                 .h(px(144.))
                                 .w_full()
                                 .flex()
@@ -559,7 +559,7 @@ impl SettingsView {
                                 .cursor_pointer()
                                 .hover(|s| s.bg(content(0.05)).text_color(content(0.7)))
                                 .child(icon("image-add", 20.).text_color(content(0.4)))
-                                .child(div().text_size(px(12.)).child("Choose an image"))
+                                .child(div().text_size(px(12.)).child("选择图片"))
                                 .on_click(cx.listener(|_, _, _, cx| {
                                     cx.emit(SettingsEvent::ChooseBackground)
                                 })),
@@ -575,15 +575,15 @@ impl SettingsView {
                         .justify_end()
                         .gap_2()
                         .child(
-                            secondary_button("change-chat-background", "Change", false, false)
-                                .child("Change")
+                            secondary_button("change-chat-background", "更换", false, false)
+                                .child("更换")
                                 .on_click(cx.listener(|_, _, _, cx| {
                                     cx.emit(SettingsEvent::ChooseBackground)
                                 })),
                         )
                         .child(
-                            secondary_button("remove-chat-background", "Remove", true, false)
-                                .child("Remove")
+                            secondary_button("remove-chat-background", "移除", true, false)
+                                .child("移除")
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.update(cx, |p| p.chat_background = None)
                                 })),
@@ -596,11 +596,11 @@ impl SettingsView {
             rows.push(self.row(
                 None,
                 false,
-                "Background effect",
+                "背景效果",
                 Some(effect_description(&p.chat_background_effect).into()),
                 vec![self.segmented(
                     "background-effect",
-                    "Background effect",
+                    "背景效果",
                     &p.chat_background_effect,
                     &EFFECTS,
                     cx,
@@ -610,13 +610,13 @@ impl SettingsView {
             rows.push(self.row(
                 None,
                 false,
-                "Show on",
-                Some("Empty sessions only, or every conversation.".into()),
+                "显示范围",
+                Some("仅空会话，或每个对话。".into()),
                 vec![self.segmented(
                     "background-scope",
-                    "Show background on",
+                    "背景显示范围",
                     &p.chat_background_scope,
-                    &[("empty", "Empty only"), ("all", "All sessions")],
+                    &[("empty", "仅空会话"), ("all", "所有会话")],
                     cx,
                     |this, v, cx| this.update(cx, |p| p.chat_background_scope = v.into()),
                 )],
@@ -624,15 +624,15 @@ impl SettingsView {
             rows.push(self.row(
                 None,
                 false,
-                "Empty chat visibility",
-                Some("Background strength before a chat has messages.".into()),
+                "空聊天可见度",
+                Some("聊天还没有消息时的背景强度。".into()),
                 vec![self.slider(SliderKind::BackgroundEmpty, format!("{empty}%"), false, cx)],
             ));
             rows.push(self.row(
                 None,
                 false,
-                "Session visibility",
-                Some("Background strength once the conversation has messages.".into()),
+                "会话可见度",
+                Some("对话有消息后的背景强度。".into()),
                 vec![self.slider(
                     SliderKind::BackgroundSession,
                     format!("{session}%"),
@@ -644,8 +644,8 @@ impl SettingsView {
         self.group(
             Some("chat-background"),
             false,
-            "Chat background",
-            Some("An image behind your chat panes. It stays on this device.".into()),
+            "聊天背景",
+            Some("显示在聊天窗格背后的图片。它只保存在这台设备上。".into()),
             None,
             rows,
         )

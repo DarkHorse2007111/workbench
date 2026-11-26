@@ -26,7 +26,7 @@ impl Monos {
             .roster
             .get(id)
             .cloned()
-            .ok_or("Mono is no longer available")?;
+            .ok_or("Mono 已不可用")?;
         let now = now_ms();
         let today = Local::now().date_naive();
         let mine: Vec<&MonoSession> = views
@@ -46,15 +46,15 @@ impl Monos {
         .to_string();
         // The dashboard's live line, word for word.
         let status = match (state.as_str(), busy.first()) {
-            ("needs-you", _) => "Waiting for your input".to_string(),
+            ("needs-you", _) => "等待你的输入".to_string(),
             (_, Some(v)) if busy.len() > 1 => {
-                format!("Working on {} +{} more", v.title, busy.len() - 1)
+                format!("正在处理 {} 及另外 {} 项", v.title, busy.len() - 1)
             }
-            (_, Some(v)) => format!("Working on {}", v.title),
-            ("working", None) => "Thinking…".to_string(),
+            (_, Some(v)) => format!("正在处理 {}", v.title),
+            ("working", None) => "正在思考…".to_string(),
             _ => match mine.iter().map(|v| v.updated_at).max().filter(|t| *t > 0) {
-                Some(at) => format!("Idle · last active {} ago", relative(at, now)),
-                None => "Idle".to_string(),
+                Some(at) => format!("空闲 · 上次活动在 {} 前", relative(at, now)),
+                None => "空闲".to_string(),
             },
         };
 
@@ -85,21 +85,21 @@ impl Monos {
             .collect();
         upcoming.sort_by_key(|(running, h)| (running.is_none(), h.next_run_at));
         let when = |running: Option<u64>, habit: &Habit| match running {
-            Some(since) => format!("Running · {}", relative(since, now)),
+            Some(since) => format!("运行中 · {}", relative(since, now)),
             None => {
                 let day = DateTime::from_timestamp_millis(habit.next_run_at as i64)
                     .map(|t| {
-                        let format = if local_day(habit.next_run_at) == Some(today) {
-                            "%H:%M"
+                        let t = t.with_timezone(&Local);
+                        if local_day(habit.next_run_at) == Some(today) {
+                            t.format("%H:%M").to_string()
                         } else {
-                            "%a"
-                        };
-                        t.with_timezone(&Local).format(format).to_string()
+                            monocode_core::time::weekday_label(chrono::Datelike::weekday(&t)).into()
+                        }
                     })
                     .unwrap_or_default();
                 match relative(now, habit.next_run_at.max(now)) {
-                    soon if soon == "now" => format!("{day} · soon"),
-                    later => format!("{day} · in {later}"),
+                    soon if soon == "刚刚" => format!("{day} · 即将运行"),
+                    later => format!("{day} · {later}后"),
                 }
             }
         };
@@ -172,7 +172,7 @@ impl Monos {
         id: &str,
         cx: &mut Context<Self>,
     ) -> Result<Value, String> {
-        self.roster.get(id).ok_or("Mono is no longer available")?;
+        self.roster.get(id).ok_or("Mono 已不可用")?;
         self.clear_conversation(id, cx);
         cx.notify();
         Ok(Value::Null)
@@ -182,7 +182,7 @@ impl Monos {
         id: &str,
         cx: &mut Context<Self>,
     ) -> Result<Value, String> {
-        self.roster.get(id).ok_or("Mono is no longer available")?;
+        self.roster.get(id).ok_or("Mono 已不可用")?;
         self.remove_mono(id, cx);
         cx.notify();
         Ok(Value::Null)
@@ -200,13 +200,13 @@ impl Monos {
         let mono = self
             .roster
             .get_mut(id)
-            .ok_or("Mono is no longer available")?;
+            .ok_or("Mono 已不可用")?;
         if let Some(name) = params["name"].as_str() {
             mono.name = name.trim().chars().take(40).collect();
         }
         if let Some(mascot) = params["mascot"].as_str() {
             if !MASCOTS.contains(&mascot) {
-                return Err("Unknown mascot".into());
+                return Err("未知形象".into());
             }
             mono.mascot = mascot.into();
         }
@@ -214,7 +214,7 @@ impl Monos {
             mono.color = u32::from_str_radix(color.trim_start_matches('#'), 16)
                 .ok()
                 .filter(|c| *c <= 0xffffff)
-                .ok_or("Unknown colour")?;
+                .ok_or("未知颜色")?;
         }
         // The model and effort for sessions it starts; null inherits its own.
         if let Some(value) = params.get("subsessions") {
@@ -222,9 +222,9 @@ impl Monos {
                 None
             } else {
                 let mut next: monocode_core::mono::Subsessions =
-                    serde_json::from_value(value.clone()).map_err(|_| "Unknown model")?;
+                    serde_json::from_value(value.clone()).map_err(|_| "未知模型")?;
                 let kind = match next.harness.as_deref() {
-                    Some(harness) => Some(Kind::parse(harness).ok_or("Unknown provider")?),
+                    Some(harness) => Some(Kind::parse(harness).ok_or("未知服务商")?),
                     None => None,
                 };
                 // Kept as the desktop's own picker keeps it, without the
@@ -236,7 +236,7 @@ impl Monos {
                     .iter()
                     .any(|v| v.as_ref().is_some_and(|v| v.len() > 256))
                 {
-                    return Err("Unknown model".into());
+                    return Err("未知模型".into());
                 }
                 next.normalized()
             };
@@ -268,10 +268,10 @@ impl Monos {
         let path = match params["file"].as_str() {
             Some("soul") => "SOUL.md",
             Some("memory") => "MEMORY.md",
-            _ => return gpui::Task::ready(Err("Unknown file".into())),
+            _ => return gpui::Task::ready(Err("未知文件".into())),
         };
         if self.roster.get(id).is_none() {
-            return gpui::Task::ready(Err("Mono is no longer available".into()));
+            return gpui::Task::ready(Err("Mono 已不可用".into()));
         }
         let root = self.root.clone();
         let target = id.to_owned();
@@ -288,7 +288,7 @@ impl Monos {
                     match files::save(&root, &target, None, path, &text, expected.as_deref()) {
                         Ok(hash) => Ok(json!({ "hash": hash })),
                         Err(e) if e == files::CONFLICT => Err(
-                            "It changed on the desktop while you were editing. Reopen it to see the latest."
+                            "编辑期间桌面端内容已更改，请重新打开查看最新内容。"
                                 .into(),
                         ),
                         Err(e) => Err(e),

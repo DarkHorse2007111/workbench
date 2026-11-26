@@ -11,11 +11,11 @@ impl SettingsView {
         let mut rows = vec![self.row(
             Some("show-archived"),
             true,
-            "Show archived in the sidebar",
-            Some("Keep archived conversations listed alongside the active ones.".into()),
+            "在侧边栏显示已归档项",
+            Some("让已归档的对话与活跃对话一起显示在列表中。".into()),
             vec![self.toggle(
                 "show-archived",
-                "Show archived in the sidebar",
+                "在侧边栏显示已归档项",
                 self.prefs.show_archived,
                 false,
                 cx,
@@ -23,9 +23,9 @@ impl SettingsView {
             )],
         )];
         if self.ctx.cwd.is_empty() {
-            rows.push(note("Open a project to see its archived conversations."));
+            rows.push(note("打开一个项目以查看其中已归档的对话。"));
         } else if self.ctx.archived.is_empty() {
-            rows.push(note("No archived conversations in this project."));
+            rows.push(note("此项目中没有已归档的对话。"));
         }
         for session in &self.ctx.archived {
             let id = session.id;
@@ -33,7 +33,7 @@ impl SettingsView {
                 session.updated_at.min(i64::MAX as u64) as i64,
             )
             .filter(|_| session.updated_at > 0)
-            .map(|d| d.format("%b %-d").to_string())
+            .map(|d| d.format("%-m月%-d日").to_string())
             .unwrap_or_default();
             rows.push(
                 div()
@@ -69,11 +69,11 @@ impl SettingsView {
                     .child(
                         secondary_button(
                             SharedString::from(format!("unarchive-{id}")),
-                            "Unarchive",
+                            "取消归档",
                             false,
                             false,
                         )
-                        .child("Unarchive")
+                        .child("取消归档")
                         .on_click(cx.listener(move |_, _, _, cx| {
                             cx.emit(SettingsEvent::Archive(id, false))
                         })),
@@ -81,11 +81,11 @@ impl SettingsView {
                     .child(
                         secondary_button(
                             SharedString::from(format!("delete-{id}")),
-                            "Delete",
+                            "删除",
                             true,
                             false,
                         )
-                        .child("Delete")
+                        .child("删除")
                         .on_click(
                             cx.listener(move |_, _, _, cx| cx.emit(SettingsEvent::Delete(id))),
                         ),
@@ -94,9 +94,9 @@ impl SettingsView {
             );
         }
         let title = if self.ctx.cwd.is_empty() {
-            "Archived conversations".into()
+            "已归档的对话".into()
         } else {
-            format!("Archived in {}", self.ctx.project_label)
+            format!("{} 中的已归档对话", self.ctx.project_label)
         };
         let mut projects: Vec<AnyElement> = self
             .ctx
@@ -130,11 +130,11 @@ impl SettingsView {
                     .child(
                         secondary_button(
                             SharedString::from(format!("unarchive-project-{ix}")),
-                            "Unarchive",
+                            "取消归档",
                             false,
                             false,
                         )
-                        .child("Unarchive")
+                        .child("取消归档")
                         .on_click(cx.listener(move |_, _, _, cx| {
                             cx.emit(SettingsEvent::UnarchiveProject(unarchive.clone()))
                         })),
@@ -142,11 +142,11 @@ impl SettingsView {
                     .child(
                         secondary_button(
                             SharedString::from(format!("delete-project-{ix}")),
-                            "Delete",
+                            "删除",
                             true,
                             false,
                         )
-                        .child("Delete")
+                        .child("删除")
                         .on_click(cx.listener(move |_, _, _, cx| {
                             cx.emit(SettingsEvent::DeleteProject(delete.clone()))
                         })),
@@ -155,14 +155,14 @@ impl SettingsView {
             })
             .collect();
         if projects.is_empty() {
-            projects.push(note("No archived projects."));
+            projects.push(note("没有已归档的项目。"));
         }
         vec![
             self.group(
                 None,
                 true,
-                "Archived projects",
-                Some("Archive a project from the rail to keep its chats without listing it in the sidebar.".into()),
+                "已归档的项目",
+                Some("从项目栏归档项目，可保留其聊天记录，同时不在侧边栏中列出它。".into()),
                 None,
                 projects,
             ),

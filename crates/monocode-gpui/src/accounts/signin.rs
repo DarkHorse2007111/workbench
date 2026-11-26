@@ -37,11 +37,11 @@ impl Accounts {
             .is_some_and(|s| !s.complete && s.error.is_none());
         let disabled = auth_running || complete || self.working;
         let label: SharedString = if running {
-            "Waiting for browser…".into()
+            "等待浏览器…".into()
         } else if complete {
-            "Signed in".into()
+            "已登录".into()
         } else {
-            format!("Sign in to {}", kind.label()).into()
+            format!("登录 {}", kind.label()).into()
         };
         let click_id = id.to_owned();
         let keyboard_id = id.to_owned();
@@ -51,9 +51,9 @@ impl Accounts {
             .id("footer-provider-signin-panel")
             .role(Role::Status)
             .aria_label(if complete {
-                "Signed in"
+                "已登录"
             } else {
-                "Authentication required"
+                "需要登录验证"
             })
             .min_h(px(272.))
             .px(px(20.))
@@ -84,9 +84,9 @@ impl Accounts {
                     .font_weight(FontWeight::MEDIUM)
                     .text_center()
                     .child(if complete {
-                        format!("Signed in to {}", kind.label())
+                        format!("已登录 {}", kind.label())
                     } else {
-                        "Authentication required".into()
+                        "需要登录验证".into()
                     }),
             )
             .child(
@@ -98,9 +98,9 @@ impl Accounts {
                     .text_color(content(0.45))
                     .text_center()
                     .child(if complete {
-                        "You can retry your last message now.".into()
+                        "现在可以重试上一条消息了。".into()
                     } else {
-                        format!("Sign in to continue using {}.", kind.label())
+                        format!("登录后才能继续使用 {}。", kind.label())
                     }),
             )
             .child(
@@ -166,7 +166,7 @@ impl Accounts {
                     div()
                         .id("footer-provider-auth-cancel")
                         .role(Role::Button)
-                        .aria_label("Cancel sign-in")
+                        .aria_label("取消登录")
                         .mt(px(8.))
                         .px(px(8.))
                         .py(px(2.))
@@ -176,7 +176,7 @@ impl Accounts {
                         .text_color(content(0.5))
                         .cursor_pointer()
                         .hover(|s| s.text_color(content(0.8)))
-                        .child("Cancel")
+                        .child("取消")
                         .on_click(cx.listener(|this, _, _, cx| this.cancel_auth(cx))),
                 )
             })

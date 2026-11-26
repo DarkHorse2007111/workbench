@@ -89,7 +89,7 @@ pub fn initialize() -> bool {
         *slot.borrow_mut() = Some(delegate);
         let show = UNNotificationAction::actionWithIdentifier_title_options(
             &NSString::from_str(SHOW),
-            &NSString::from_str("Show"),
+            &NSString::from_str("显示"),
             UNNotificationActionOptions::Foreground,
         );
         let category =
@@ -159,12 +159,12 @@ pub fn request_permission() -> Receiver<Permission> {
 /// wait at most five seconds in a background task and then play its fallback.
 pub fn show(notification: Notification) -> Receiver<Result<(), String>> {
     let Some(center) = center() else {
-        return resolved(Err("Notifications require an app bundle".into()));
+        return resolved(Err("通知功能需要以应用包形式运行".into()));
     };
     let (sender, receiver) = mpsc::channel();
     let block = RcBlock::new(move |settings: NonNull<UNNotificationSettings>| {
         if map_settings(unsafe { settings.as_ref() }) != Permission::Granted {
-            let _ = sender.send(Err("Notifications are not authorized".into()));
+            let _ = sender.send(Err("尚未获得发送通知的权限".into()));
             return;
         }
         let content = UNMutableNotificationContent::new();
@@ -223,7 +223,7 @@ pub fn dismiss(tag: &str) {
 pub fn open_settings() -> Result<(), String> {
     let identifier = NSBundle::mainBundle()
         .bundleIdentifier()
-        .ok_or("Notifications require an app bundle")?;
+        .ok_or("通知功能需要以应用包形式运行")?;
     std::process::Command::new("open")
         .arg(format!(
             "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id={identifier}"

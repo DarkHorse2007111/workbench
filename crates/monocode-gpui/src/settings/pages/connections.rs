@@ -21,11 +21,11 @@ use std::{
 };
 
 const TARGET: &str = "SSH target";
-const NAME: &str = "Machine name";
+const NAME: &str = "机器名称";
 const PORT: &str = "SSH port";
-const URL: &str = "Host URL";
-const TOKEN: &str = "Host token";
-const ANSWER: &str = "SSH password or passphrase";
+const URL: &str = "主机 URL";
+const TOKEN: &str = "主机令牌";
+const ANSWER: &str = "SSH 密码或密钥口令";
 
 #[derive(Default)]
 pub(in crate::settings) struct ConnectionsState {
@@ -78,12 +78,12 @@ struct Health {
 
 fn describe_health(environment: &str, host: &Value) -> Result<Health, String> {
     if host.get("environmentId").and_then(Value::as_str) != Some(environment) {
-        return Err("Host identity changed".into());
+        return Err("主机身份已更改".into());
     }
     let providers = host
         .get("providers")
         .and_then(Value::as_array)
-        .ok_or_else(|| "Host returned an invalid provider list".to_owned())?;
+        .ok_or_else(|| "主机返回的服务商列表无效".to_owned())?;
     let supports = |capability| {
         host.get("capabilities")
             .and_then(Value::as_array)
@@ -92,11 +92,11 @@ fn describe_health(environment: &str, host: &Value) -> Result<Health, String> {
     let needs_update = !supports("workspace.run") || !supports("git.worktreeCreate");
     Ok(Health {
         label: if needs_update {
-            "Connected · host update needed for Explorer and Changes"
+            "已连接 · 文件浏览器和更改功能需要更新主机"
         } else if providers.is_empty() {
-            "Connected · install a supported provider on the host"
+            "已连接 · 请在主机上安装支持的服务商"
         } else {
-            "Connected"
+            "已连接"
         }
         .into(),
         needs_update,
@@ -113,7 +113,7 @@ fn parse_port(value: &str) -> Result<Option<u16>, String> {
         .ok()
         .filter(|port| *port != 0)
         .map(Some)
-        .ok_or_else(|| "SSH port must be between 1 and 65535.".into())
+        .ok_or_else(|| "SSH 端口必须在 1 到 65535 之间。".into())
 }
 
 fn paragraph(text: impl Into<SharedString>) -> Div {
@@ -127,7 +127,7 @@ fn paragraph(text: impl Into<SharedString>) -> Div {
 fn remove_machine(remote: &Connections, machine: Machine, revoke: bool) -> Result<Machine, String> {
     if revoke {
         remote.request(&machine.id, "devices.revokeSelf", json!({})).map_err(|reason| format!(
-            "Could not revoke access, so {} was not removed: {reason}. Reconnect and try again, or remove it from this desktop only and revoke it on the host with monocode-host devices and monocode-host revoke <device-id>.", machine.name
+            "无法撤销访问权限，因此未移除 {}：{reason}。请重连后重试，或仅从此桌面移除，再在主机上用 monocode-host devices 和 monocode-host revoke <device-id> 撤销权限。", machine.name
         ))?;
     }
     remote.disconnect(&machine.id)?;
@@ -141,12 +141,12 @@ impl SettingsView {
         }
         self.connections.initialized = true;
         for (key, placeholder, secret) in [
-            (TARGET, "user@my-mac-mini or an SSH alias", false),
-            (NAME, "Optional, e.g. Home Mac mini", false),
-            (PORT, "From SSH config", false),
+            (TARGET, "user@my-mac-mini 或 SSH 别名", false),
+            (NAME, "可选，例如家里的 Mac mini", false),
+            (PORT, "来自 SSH 配置", false),
             (URL, "http://127.0.0.1:3774", false),
-            (TOKEN, "Device token", true),
-            (ANSWER, "Password or passphrase", true),
+            (TOKEN, "设备令牌", true),
+            (ANSWER, "密码或密钥口令", true),
         ] {
             let input = cx.new(|cx| {
                 let mut input = Input::field(key, placeholder, content(0.35), cx);
@@ -367,7 +367,7 @@ impl SettingsView {
                                 Err(_) => {
                                     this.connections
                                         .status
-                                        .insert(id, "Offline · reconnect to check access".into());
+                                        .insert(id, "离线 · 重新连接以检查访问权限".into());
                                 }
                             }
                         }
@@ -487,11 +487,11 @@ impl SettingsView {
                                 else if let Some(machine) = &job.machine {
                                     this.connections.adding = false;
                                     this.connections.notice = if this.connections.updating.take().is_some() {
-                                        format!("{} was updated and reconnected.", machine.name)
+                                        format!("{} 已更新并重新连接。", machine.name)
                                     } else {
-                                        format!("{} is connected. To work on it, click + next to Projects in the project rail and choose Open folder on a machine.", machine.name)
+                                        format!("{} 已连接。点击项目栏中“项目”旁的 +，选择“在机器上打开文件夹”即可开始工作。", machine.name)
                                     };
-                                    this.connections.status.insert(machine.id.clone(), "Connected".into());
+                                    this.connections.status.insert(machine.id.clone(), "已连接".into());
                                     for key in [TARGET, NAME, PORT] { this.clear_connection_field(key, cx); }
                                 }
                             }
@@ -606,7 +606,7 @@ impl SettingsView {
         let url = self.connection_value(URL, cx);
         let token = self.connection_value(TOKEN, cx);
         if url.trim().is_empty() || token.trim().is_empty() {
-            self.connections.error = "Enter a host URL and device token.".into();
+            self.connections.error = "请输入主机 URL 和设备令牌。".into();
             cx.notify();
             return;
         }
@@ -629,7 +629,7 @@ impl SettingsView {
                 match result {
                     Ok(machine) => {
                         this.clear_connection_field(TOKEN, cx);
-                        this.connections.notice = format!("{} is connected.", machine.name);
+                        this.connections.notice = format!("{} 已连接。", machine.name);
                         this.refresh_connections(cx);
                     }
                     Err(error) => this.connections.error = error,
@@ -667,9 +667,9 @@ impl SettingsView {
                         this.connections.removing = None;
                         this.connections.machines.retain(|m| m.id != machine.id);
                         this.connections.notice = if revoke {
-                            format!("{} was removed and this desktop's access was revoked. The host and its sessions keep running.", machine.name)
+                            format!("已移除 {} 并撤销此桌面的访问权限。主机及其会话会继续运行。", machine.name)
                         } else {
-                            format!("{} was removed from this desktop. The host and its sessions keep running, and it still accepts this desktop's credential.", machine.name)
+                            format!("已从此桌面移除 {}。主机及其会话会继续运行，仍然接受此桌面的凭据。", machine.name)
                         };
                         this.refresh_connections(cx);
                     }
@@ -689,10 +689,10 @@ impl SettingsView {
         let mut page = vec![div().relative().child(self.reveal_probe("remote-machines"))
             .flex().items_end().justify_between().gap_4()
             .child(div().min_w_0().flex_1()
-                .child(div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).child("Your machines"))
-                .child(paragraph("Run agents on another computer and return to them from your laptop. The host keeps working when you close MonoCode here.").mt_1()))
+                .child(div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).child("你的机器"))
+                .child(paragraph("在另一台电脑上运行智能体，并从笔记本继续操作。在这里关闭 MonoCode 后，主机仍会继续工作。").mt_1()))
             .when(!self.connections.adding, |d| d.child(
-                secondary_button("add-machine", "Add machine", false, disabled).child(icon("plus", 16.)).child("Add machine")
+                secondary_button("add-machine", "添加机器", false, disabled).child(icon("plus", 16.)).child("添加机器")
                     .on_click(cx.listener(|this, _, window, cx| {
                         if this.connections.busy || this.connections.revoking || this.ctx.remote.is_none() { return; }
                         this.connections.adding = true;
@@ -731,14 +731,14 @@ impl SettingsView {
                         .child(div().min_w_0().flex_1()
                             .child(div().truncate().text_size(px(13.)).font_weight(FontWeight::MEDIUM).child(machine.name.clone()))
                             .child(paragraph(endpoint).mt_1())
-                            .child(paragraph(self.connections.status.get(&id).cloned().unwrap_or_else(|| "Checking connection…".into())).mt_1().text_color(content(0.5)))
-                            .when(machine.ssh.is_some() && update, |d| d.child(paragraph("Updating restarts the host and interrupts active agent turns.").mt_1().text_size(px(11.)))))
+                            .child(paragraph(self.connections.status.get(&id).cloned().unwrap_or_else(|| "正在检查连接…".into())).mt_1().text_color(content(0.5)))
+                            .when(machine.ssh.is_some() && update, |d| d.child(paragraph("更新会重启主机，并中断正在执行的智能体轮次。").mt_1().text_size(px(11.)))))
                         .when(machine.ssh.is_some(), |d| d.child(div().flex().items_center().gap_2()
-                            .when(update, |d| d.child(secondary_button(SharedString::from(format!("update-host-{id}")), "Update Host", false, disabled)
-                                .child("Update Host").on_click(cx.listener(move |this, _, _, cx| this.begin_connection(Some(update_id.clone()), true, cx)))))
-                            .child(secondary_button(SharedString::from(format!("reconnect-{id}")), "Reconnect", false, disabled)
-                                .child("Reconnect").on_click(cx.listener(move |this, _, _, cx| this.begin_connection(Some(reconnect_id.clone()), false, cx))))))
-                        .child(secondary_button(SharedString::from(format!("remove-machine-{id}")), format!("Remove {}", machine.name), true, disabled)
+                            .when(update, |d| d.child(secondary_button(SharedString::from(format!("update-host-{id}")), "更新主机", false, disabled)
+                                .child("更新主机").on_click(cx.listener(move |this, _, _, cx| this.begin_connection(Some(update_id.clone()), true, cx)))))
+                            .child(secondary_button(SharedString::from(format!("reconnect-{id}")), "重新连接", false, disabled)
+                                .child("重新连接").on_click(cx.listener(move |this, _, _, cx| this.begin_connection(Some(reconnect_id.clone()), false, cx))))))
+                        .child(secondary_button(SharedString::from(format!("remove-machine-{id}")), format!("移除 {}", machine.name), true, disabled)
                             .child(icon("trash", 16.)).on_click(cx.listener(move |this, _, _, cx| {
                                 if this.connections.busy || this.connections.revoking { return; }
                                 this.connections.error.clear(); this.connections.removing = Some(remove_id.clone()); cx.notify();
@@ -758,30 +758,30 @@ impl SettingsView {
                     .text_center()
                     .text_size(px(13.))
                     .text_color(content(0.45))
-                    .child("Add your always-on Windows, Mac, or Linux machine to get started.")
+                    .child("添加持续开机的 Windows、Mac 或 Linux 机器以开始使用。")
                     .into_any_element(),
             );
         }
         if self.connections.adding {
             let target = self.connection_field(TARGET, "SSH address", disabled, cx);
-            let name = self.connection_field(NAME, "Name (optional)", disabled, cx);
+            let name = self.connection_field(NAME, "名称（可选）", disabled, cx);
             let port = self.connection_field(PORT, "SSH port", disabled, cx);
             let connect_disabled = disabled || self.connection_value(TARGET, cx).trim().is_empty();
             page.push(div().mt_5().p_5().rounded_xl().border_1().border_color(content(0.1)).flex().flex_col().gap_4()
-                .child(div().flex().justify_between().child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).child("Connect through SSH"))
+                .child(div().flex().justify_between().child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).child("通过 SSH 连接"))
                     .child(div().rounded_sm().bg(content(0.1)).px_2().py_1().text_size(px(11.)).text_color(content(0.6)).child("SSH")))
                 .child(target).child(name)
-                .child(div().id("ssh-advanced").role(Role::Button).aria_label("Advanced SSH settings").text_size(px(12.)).text_color(content(0.5)).cursor_pointer()
-                    .child(if self.connections.advanced { "▾ Advanced" } else { "▸ Advanced" })
+                .child(div().id("ssh-advanced").role(Role::Button).aria_label("高级 SSH 设置").text_size(px(12.)).text_color(content(0.5)).cursor_pointer()
+                    .child(if self.connections.advanced { "▾ 高级" } else { "▸ 高级" })
                     .on_click(cx.listener(|this, _, _, cx| { this.connections.advanced = !this.connections.advanced; cx.notify(); })))
                 .when(self.connections.advanced, |d| d.child(div().max_w(px(160.)).child(port)))
-                .child(paragraph("MonoCode installs and starts its background host, then connects securely. Your SSH keys and config are used automatically. Enable SSH on the host and sign in to Codex or Claude Code there. On Windows and Mac, keep the host’s desktop account signed in and the machine awake. Locking the desktop is fine."))
-                .child(paragraph("On Linux, setup installs a systemd user service and turns on lingering for your account (loginctl enable-linger), so the host and your other user services keep running after you log out. Without systemd, as in many containers and microVMs, the host runs as a background process instead and is started again when you reconnect. The host keeps running until you stop it on that machine; removing it here only disconnects this desktop."))
+                .child(paragraph("MonoCode 会安装并启动后台主机服务，然后建立安全连接，自动使用你的 SSH 密钥和配置。请在主机上启用 SSH 并登录 Codex 或 Claude Code。Windows 和 Mac 需保持桌面账号登录、机器唤醒，可以锁定屏幕。"))
+                .child(paragraph("Linux 上会安装 systemd 用户服务并为账号启用驻留（loginctl enable-linger），注销后主机和其他用户服务仍会运行。没有 systemd 的容器或微型虚拟机中，主机会作为后台进程运行，重连时再次启动。主机会一直运行，直到你在那台机器上将其停止；在这里移除只会断开此桌面的连接。"))
                 .child(div().flex().justify_end().gap_2()
-                    .child(secondary_button("cancel-machine", "Cancel", false, busy).child("Cancel").on_click(cx.listener(|this, _, _, cx| {
+                    .child(secondary_button("cancel-machine", "取消", false, busy).child("取消").on_click(cx.listener(|this, _, _, cx| {
                         if !this.connections.busy { this.connections.adding = false; cx.notify(); }
                     })))
-                    .child(secondary_button("connect-machine", "Connect", false, connect_disabled).child(if busy { "Connecting…" } else { "Connect" })
+                    .child(secondary_button("connect-machine", "连接", false, connect_disabled).child(if busy { "正在连接…" } else { "连接" })
                         .on_click(cx.listener(|this, _, _, cx| this.begin_connection(None, false, cx)))))
                 .into_any_element());
         }
@@ -810,7 +810,7 @@ impl SettingsView {
                         .child(
                             job.as_ref()
                                 .map(|job| job.message.clone())
-                                .unwrap_or_else(|| "Starting connection…".into()),
+                                .unwrap_or_else(|| "正在开始连接…".into()),
                         ),
                 );
             if let Some(prompt) = job.and_then(|job| job.prompt) {
@@ -819,7 +819,7 @@ impl SettingsView {
                 if !prompt.confirm {
                     progress = progress.child(self.connection_field(
                         ANSWER,
-                        "SSH password or passphrase",
+                        "SSH 密码或密钥口令",
                         answering,
                         cx,
                     ));
@@ -829,11 +829,11 @@ impl SettingsView {
                         .flex()
                         .gap_2()
                         .child(
-                            secondary_button("answer-ssh-prompt", "Continue", false, answering)
+                            secondary_button("answer-ssh-prompt", "继续", false, answering)
                                 .child(if prompt.confirm {
-                                    "Trust host and continue"
+                                    "信任主机并继续"
                                 } else {
-                                    "Continue"
+                                    "继续"
                                 })
                                 .on_click(
                                     cx.listener(|this, _, _, cx| this.answer_connection(None, cx)),
@@ -841,8 +841,8 @@ impl SettingsView {
                         )
                         .when(prompt.confirm, |d| {
                             d.child(
-                                secondary_button("reject-ssh-host", "Reject", false, answering)
-                                    .child("Reject")
+                                secondary_button("reject-ssh-host", "拒绝", false, answering)
+                                    .child("拒绝")
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         this.answer_connection(Some("no"), cx)
                                     })),
@@ -855,11 +855,11 @@ impl SettingsView {
                     .child(
                         secondary_button(
                             "cancel-ssh-connection",
-                            "Cancel connection",
+                            "取消连接",
                             false,
                             false,
                         )
-                        .child("Cancel connection")
+                        .child("取消连接")
                         .on_click(cx.listener(|this, _, _, cx| this.cancel_connection(cx))),
                     )
                     .into_any_element(),
@@ -897,15 +897,15 @@ impl SettingsView {
             div()
                 .id("existing-host-url")
                 .role(Role::Button)
-                .aria_label("Connect to an existing host by URL")
+                .aria_label("通过 URL 连接现有主机")
                 .mt_5()
                 .text_size(px(12.))
                 .text_color(content(0.45))
                 .cursor_pointer()
                 .child(if self.connections.url {
-                    "▾ Connect to an existing host by URL"
+                    "▾ 通过 URL 连接现有主机"
                 } else {
-                    "▸ Connect to an existing host by URL"
+                    "▸ 通过 URL 连接现有主机"
                 })
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.connections.url = !this.connections.url;
@@ -914,8 +914,8 @@ impl SettingsView {
                 .into_any_element(),
         );
         if self.connections.url {
-            let url = self.connection_field(URL, "Host URL", disabled, cx);
-            let token = self.connection_field(TOKEN, "Device token", disabled, cx);
+            let url = self.connection_field(URL, "主机 URL", disabled, cx);
+            let token = self.connection_field(TOKEN, "设备令牌", disabled, cx);
             page.push(
                 div()
                     .mt_4()
@@ -925,8 +925,8 @@ impl SettingsView {
                     .child(url)
                     .child(token)
                     .child(
-                        secondary_button("connect-host-url", "Connect by URL", false, disabled)
-                            .child("Connect by URL")
+                        secondary_button("connect-host-url", "通过 URL 连接", false, disabled)
+                            .child("通过 URL 连接")
                             .on_click(cx.listener(|this, _, _, cx| this.connect_url(cx))),
                     )
                     .into_any_element(),
@@ -942,17 +942,17 @@ impl SettingsView {
     ) -> AnyElement {
         let revoke_machine = machine.clone();
         let disabled = self.connections.revoking;
-        div().id("remote-remove-confirmation").role(Role::Group).aria_label(format!("Confirm removing {}", machine.name)).border_t_1().border_color(content(0.1)).bg(content(0.03)).p_4().flex().flex_col().gap_3()
-            .child(div().text_size(px(13.)).font_weight(FontWeight::MEDIUM).child(format!("Remove {} from this desktop?", machine.name)))
-            .child(paragraph("This closes this desktop’s connection to the machine. It does not stop the host, and its sessions keep running and stay on that machine. You can add it again later."))
-            .child(paragraph("Removing alone leaves this desktop’s credential valid on the host. Revoke access to invalidate it first; the machine must be reachable."))
-            .child(paragraph("To stop the host and turn off its background service, run ~/.monocode-host/bin/monocode-host service uninstall on that machine (%USERPROFILE%\\.monocode-host\\bin\\monocode-host.cmd service uninstall on Windows). Its sessions and history are kept."))
+        div().id("remote-remove-confirmation").role(Role::Group).aria_label(format!("确认移除 {}", machine.name)).border_t_1().border_color(content(0.1)).bg(content(0.03)).p_4().flex().flex_col().gap_3()
+            .child(div().text_size(px(13.)).font_weight(FontWeight::MEDIUM).child(format!("从此桌面移除 {}？", machine.name)))
+            .child(paragraph("这会关闭此桌面与该机器的连接。主机不会停止，会话仍在该机器上继续运行和保存。以后可以重新添加。"))
+            .child(paragraph("仅移除不会使主机上的桌面凭据失效。要使其失效，请先撤销访问权限；该机器必须可以连接。"))
+            .child(paragraph("要停止主机并关闭后台服务，请在该机器上运行 ~/.monocode-host/bin/monocode-host service uninstall（Windows 使用 %USERPROFILE%\\.monocode-host\\bin\\monocode-host.cmd service uninstall）。会话与历史记录会保留。"))
             .child(div().flex().flex_wrap().gap_2()
-                .child(secondary_button("revoke-remove-machine", "Revoke access and remove", true, disabled).child("Revoke access and remove")
+                .child(secondary_button("revoke-remove-machine", "撤销访问权限并移除", true, disabled).child("撤销访问权限并移除")
                     .on_click(cx.listener(move |this, _, _, cx| this.remove_connection(revoke_machine.clone(), true, cx))))
-                .child(secondary_button("remove-machine-only", "Remove from this desktop only", false, disabled).child("Remove from this desktop only")
+                .child(secondary_button("remove-machine-only", "仅从此桌面移除", false, disabled).child("仅从此桌面移除")
                     .on_click(cx.listener(move |this, _, _, cx| this.remove_connection(machine.clone(), false, cx))))
-                .child(secondary_button("cancel-remove-machine", "Cancel", false, disabled).child("Cancel")
+                .child(secondary_button("cancel-remove-machine", "取消", false, disabled).child("取消")
                     .on_click(cx.listener(|this, _, _, cx| { if !this.connections.revoking { this.connections.removing = None; cx.notify(); } })))).into_any_element()
     }
 }

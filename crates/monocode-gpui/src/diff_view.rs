@@ -62,13 +62,13 @@ pub(crate) struct DiffFile {
 impl DiffFile {
     fn message(&self) -> Option<String> {
         if self.binary {
-            Some("Binary file changed".into())
+            Some("二进制文件已更改".into())
         } else if self.too_large {
-            Some("Diff is too large to display".into())
+            Some("差异过大，无法显示".into())
         } else if let Some(message) = &self.empty_message {
             Some(message.clone())
         } else if self.blocks.is_empty() {
-            Some("No textual diff".into())
+            Some("没有文本差异".into())
         } else {
             None
         }
@@ -516,7 +516,7 @@ impl DiffView {
             item_ix: row,
             offset_in_item: px(0.),
         });
-        if self.files[file].empty_message.as_deref() != Some("Loading…") {
+        if self.files[file].empty_message.as_deref() != Some("正在加载…") {
             self.pending = None;
         }
         cx.notify();
@@ -804,7 +804,7 @@ impl DiffView {
         let anchor = self.action_slots.get(&row).cloned().unwrap_or_default();
         let input = cx.new(|cx| {
             let mut input = Input::commit_message(cx);
-            input.set_placeholder("Leave a comment…", cx);
+            input.set_placeholder("写下评论…", cx);
             input
         });
         let focus = input.read(cx).focus_handle(cx);
@@ -869,7 +869,7 @@ impl DiffView {
         div()
             .id("diff-tools")
             .role(Role::Toolbar)
-            .aria_label("Diff tools")
+            .aria_label("差异工具")
             .h(px(32.))
             .flex_shrink_0()
             .min_w_0()
@@ -887,9 +887,9 @@ impl DiffView {
                     .flex_shrink_0()
                     .text_color(content(0.65))
                     .child(if count == 1 {
-                        "1 file".to_owned()
+                        "1 个文件".to_owned()
                     } else {
-                        format!("{count} files")
+                        format!("{count} 个文件")
                     }),
             )
             .child(diff_counts(additions, deletions))
@@ -901,7 +901,7 @@ impl DiffView {
                     .items_center()
                     .gap(px(2.))
                     .child(
-                        tool_button("previous-hunk", "Previous hunk", "chevron-up", can_prev)
+                        tool_button("previous-hunk", "上一个更改块", "chevron-up", can_prev)
                             .when(can_prev, |d| {
                                 d.on_click(cx.listener(|this, _, _, cx| this.navigate(-1, cx)))
                             }),
@@ -917,14 +917,14 @@ impl DiffView {
                             .child(position),
                     )
                     .child(
-                        tool_button("next-hunk", "Next hunk", "chevron-down", can_next)
+                        tool_button("next-hunk", "下一个更改块", "chevron-down", can_next)
                             .when(can_next, |d| {
                                 d.on_click(cx.listener(|this, _, _, cx| this.navigate(1, cx)))
                             }),
                     )
                     .child(div().mx_1().h(px(12.)).w(px(1.)).bg(stroke()))
                     .child(
-                        tool_button("expand-all", "Expand all files", "unfold-vertical", true)
+                        tool_button("expand-all", "展开所有文件", "unfold-vertical", true)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.open = this.files.iter().map(|f| f.id.clone()).collect();
                                 this.rebuild(cx);
@@ -933,7 +933,7 @@ impl DiffView {
                     .child(
                         tool_button(
                             "collapse-all",
-                            "Collapse all files",
+                            "折叠所有文件",
                             "fold-vertical",
                             !self.open.is_empty(),
                         )
@@ -976,7 +976,7 @@ impl DiffView {
                     .role(Role::Button)
                     .aria_label(SharedString::from(format!(
                         "{} {}",
-                        if expanded { "Collapse" } else { "Expand" },
+                        if expanded { "折叠" } else { "展开" },
                         f.label
                     )))
                     .aria_expanded(expanded)
@@ -1026,7 +1026,7 @@ impl DiffView {
             .child(diff_counts(f.additions, f.deletions))
             .when(f.can_discard, |d| {
                 d.child(
-                    tool_button(("discard-file", file), "Discard file", "undo", !busy).when(
+                    tool_button(("discard-file", file), "丢弃此文件的更改", "undo", !busy).when(
                         !busy,
                         |d| {
                             d.on_click(cx.listener(move |_, _, _, cx| {
@@ -1038,7 +1038,7 @@ impl DiffView {
             })
             .when(f.can_stage, |d| {
                 d.child(
-                    tool_button(("stage-file", file), "Stage file", "check", !busy).when(
+                    tool_button(("stage-file", file), "暂存此文件", "check", !busy).when(
                         !busy,
                         |d| {
                             d.on_click(cx.listener(move |_, _, _, cx| {
@@ -1091,7 +1091,7 @@ impl DiffView {
                         .pl(px(3.))
                         .text_size(px(9.))
                         .text_color(content(0.35))
-                        .children(["Old", "New"].map(|label| {
+                        .children(["旧", "新"].map(|label| {
                             div().w(px(number_width)).pr_2().text_right().child(label)
                         })),
                 )
@@ -1212,7 +1212,7 @@ impl DiffView {
                                         .id(("diff-comment", ix))
                                         .role(Role::Button)
                                         .aria_label(SharedString::from(format!(
-                                            "Comment on line {}",
+                                            "评论第 {} 行",
                                             number.map(|n| n.to_string()).unwrap_or_default()
                                         )))
                                         .absolute()
@@ -1242,7 +1242,7 @@ impl DiffView {
                                         div()
                                             .id(("diff-stage-hunk", ix))
                                             .role(Role::Button)
-                                            .aria_label("Stage hunk")
+                                            .aria_label("暂存此更改块")
                                             .absolute()
                                             .top_0()
                                             .bottom_0()
@@ -1345,7 +1345,7 @@ impl DiffView {
         div()
             .id("diff-horizontal-scroll")
             .role(Role::ScrollBar)
-            .aria_label("Scroll diff horizontally")
+            .aria_label("横向滚动差异")
             .h(px(14.))
             .flex_shrink_0()
             .relative()
@@ -1464,7 +1464,7 @@ impl Render for DiffView {
                 .py_6()
                 .text_size(px(13.))
                 .text_color(content(0.45))
-                .child("No file changes")
+                .child("没有文件更改")
                 .into_any_element();
         }
         self.char_width(window);
@@ -1526,7 +1526,7 @@ impl Render for DiffView {
                                     .child(location),
                             )
                             .child(
-                                tool_button("cancel-comment", "Cancel comment", "x", true)
+                                tool_button("cancel-comment", "取消评论", "x", true)
                                     .size(px(20.))
                                     .on_click(cx.listener(|this, _, window, cx| {
                                         this.dismiss_comment(window, cx)
@@ -1555,16 +1555,16 @@ impl Render for DiffView {
                             .gap_3()
                             .child(div().text_size(px(10.)).text_color(content(0.35)).child(
                                 if cfg!(target_os = "macos") {
-                                    "⌘↩ to add"
+                                    "⌘↩ 添加"
                                 } else {
-                                    "Ctrl+↩ to add"
+                                    "Ctrl+↩ 添加"
                                 },
                             ))
                             .child(
                                 div()
                                     .id("add-comment")
                                     .role(Role::Button)
-                                    .aria_label("Add to chat")
+                                    .aria_label("添加到聊天")
                                     .h(px(28.))
                                     .flex()
                                     .items_center()
@@ -1581,7 +1581,7 @@ impl Render for DiffView {
                                         icon("comment-add", 14.)
                                             .text_color(crate::theme::background_base()),
                                     )
-                                    .child("Add to chat")
+                                    .child("添加到聊天")
                                     .when(can_add, |d| {
                                         d.on_click(cx.listener(|this, _, window, cx| {
                                             this.add_comment(window, cx)
@@ -1660,7 +1660,7 @@ impl Render for DiffView {
                 div()
                     .id("unified-diff")
                     .role(Role::Region)
-                    .aria_label("Unified diff")
+                    .aria_label("统一差异视图")
                     .relative()
                     .flex_1()
                     .min_h_0()

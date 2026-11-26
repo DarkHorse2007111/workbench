@@ -1631,6 +1631,84 @@ fn queued_messages_are_saved_before_dispatch_and_do_not_run_while_blocked(cx: &m
 }
 
 #[gpui::test]
+fn failed_head_message_does_not_block_subsequent_outbox_messages(cx: &mut TestAppContext) {
+    let s = setup(cx);
+    let failed_id = mono::new_id();
+    let next_id = mono::new_id();
+    let (send, receive) = std::sync::mpsc::channel();
+    cx.update(|cx| {
+        s.manager.update(cx, |m, cx| {
+            m.chats[&s.id].update(cx, |chat, _| {
+                chat.busy = true;
+                chat.follow_ups.ready = true;
+                chat.controls = Some(send);
+            });
+            let mono = m.roster.get_mut(&s.id).unwrap();
+            mono.outbox.push(Message {
+                sent_at: None,
+                id: failed_id.clone(),
+                text: "Failed head message".into(),
+                internal: false,
+                error: Some("Previous turn failed".into()),
+                attachments: Vec::new(),
+            });
+            mono.outbox.push(Message {
+                sent_at: Some(1234),
+                id: next_id.clone(),
+                text: "Second message".into(),
+                internal: false,
+                error: None,
+                attachments: Vec::new(),
+            });
+            m.save(cx);
+            m.configure_chat(&s.id, cx);
+        });
+    });
+    cx.run_until_parked();
+    let control = receive
+        .try_recv()
+        .expect("subsequent outbox message must steer past the failed head");
+    let crate::conversation::Decision::Steer(steer) = control.decision else {
+        panic!("expected a steer decision");
+    };
+    assert_eq!(steer.id, next_id);
+    assert_eq!(steer.text, "Second message");
+    s.manager.read_with(cx, |m, _| {
+        let outbox = &m.roster.get(&s.id).unwrap().outbox;
+        assert_eq!(outbox[0].id, failed_id);
+        assert_eq!(outbox[0].error.as_deref(), Some("Previous turn failed"));
+    });
+
+    // Also verify idle dispatch skips a failed head message when starting a new turn.
+    s.manager.update(cx, |m, cx| {
+        m.chats[&s.id].update(cx, |chat, cx| {
+            chat.busy = false;
+            chat.follow_ups.ready = false;
+            chat.controls = None;
+            chat.summary.provider = "fixture".into();
+            chat.mono_message_delivered(next_id.clone(), cx);
+        });
+        let third_id = mono::new_id();
+        m.roster.get_mut(&s.id).unwrap().outbox.push(Message {
+            sent_at: Some(5678),
+            id: third_id,
+            text: "Third message".into(),
+            internal: false,
+            error: None,
+            attachments: Vec::new(),
+        });
+        m.save(cx);
+        m.configure_chat(&s.id, cx);
+    });
+    cx.run_until_parked();
+    let rows = locked(&s.store).unwrap().load(s.session).unwrap().rows;
+    assert!(
+        rows.iter().any(|row| row.text == "Third message"),
+        "idle dispatch must run subsequent message past failed head: {rows:?}"
+    );
+}
+
+#[gpui::test]
 fn chat_composer_matches_the_session_box_and_opens_the_model_list(cx: &mut TestAppContext) {
     let s = setup(cx);
     cx.update(|cx| cx.set_reduce_motion(true));

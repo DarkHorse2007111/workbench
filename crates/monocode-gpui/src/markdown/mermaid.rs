@@ -174,13 +174,13 @@ impl Preview {
 
 fn diagram_svg(source: &str, dark: bool) -> Result<(String, f32, f32), String> {
     if source.len() > MAX_SOURCE_BYTES || source.lines().count() > MAX_SOURCE_LINES {
-        return Err("Diagram is too large to preview. You can still copy its source.".into());
+        return Err("图表过大，无法预览。你仍然可以拷贝它的源码。".into());
     }
     input::expansion_budget(source)?;
     let mut parsed = parse_mermaid_strict(source).map_err(|error| error.to_string())?;
     input::validate_styles(&parsed.graph)?;
     if parsed.graph.nodes.len() + parsed.graph.edges.len() > MAX_GRAPH_ITEMS {
-        return Err("Diagram has too many nodes or connections to preview.".into());
+        return Err("图表的节点或连线过多，无法预览。".into());
     }
     if parsed.graph.kind == mermaid_rs_renderer::ir::DiagramKind::Sequence {
         for node in parsed.graph.nodes.values_mut() {
@@ -199,7 +199,7 @@ fn diagram_svg(source: &str, dark: bool) -> Result<(String, f32, f32), String> {
     let width = dimensions.width;
     let height = dimensions.height;
     if !width.is_finite() || !height.is_finite() || width <= 0. || height <= 0. {
-        return Err("Diagram has invalid dimensions.".into());
+        return Err("图表尺寸无效。".into());
     }
     let mut svg = render_svg(&layout, &theme, &config);
     if layout.kind == mermaid_rs_renderer::ir::DiagramKind::Flowchart {
@@ -267,15 +267,15 @@ impl RenderOnce for Diagram {
                 size.width.0 as f32 / size.height.0 as f32
             });
         let mut status = match &preview.result {
-            None => Some("Rendering diagram…".to_owned()),
-            Some(Err(error)) => Some(format!("Unable to preview Mermaid: {error}")),
+            None => Some("正在渲染图表…".to_owned()),
+            Some(Err(error)) => Some(format!("无法预览 Mermaid：{error}")),
             Some(Ok(_)) => None,
         };
         let media = if show_source {
             let fence = source_preview(&self.fence);
             if !Arc::ptr_eq(&fence, &self.fence) {
                 status =
-                    Some("Source preview is truncated. Copy includes the complete source.".into());
+                    Some("源码预览已截断，拷贝时会包含完整源码。".into());
             }
             div()
                 .id("mermaid-source")
@@ -298,7 +298,7 @@ impl RenderOnce for Diagram {
                 .inset_0()
                 .debug_selector(|| "mermaid-image".into())
                 .role(Role::Image)
-                .aria_label(format!("Mermaid diagram\n{}", self.fence.code))
+                .aria_label(format!("Mermaid 图表\n{}", self.fence.code))
                 .size_full()
                 .object_fit(gpui::ObjectFit::Contain)
                 .into_any_element()
@@ -342,13 +342,13 @@ impl RenderOnce for Diagram {
                                 .debug_selector(|| "mermaid-toggle".into())
                                 .role(Role::Button)
                                 .aria_label(if show_source {
-                                    "Show diagram"
+                                    "显示图表"
                                 } else {
-                                    "Show source"
+                                    "显示源码"
                                 })
                                 .cursor_pointer()
                                 .hover(|s| s.text_color(content(1.)))
-                                .child(if show_source { "Diagram" } else { "Source" })
+                                .child(if show_source { "图表" } else { "源码" })
                                 .on_click(move |_, _, cx| {
                                     state.update(cx, |state, cx| {
                                         state.source = !state.source;
@@ -361,7 +361,7 @@ impl RenderOnce for Diagram {
                     .child(
                         icon_button(
                             "mermaid-copy",
-                            if is_copied { "Copied" } else { "Copy code" },
+                            if is_copied { "已拷贝" } else { "拷贝代码" },
                             if is_copied { "check" } else { "copy" },
                         )
                         .debug_selector(|| "mermaid-copy".into())

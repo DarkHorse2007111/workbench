@@ -22,9 +22,9 @@ impl Plan {
     }
     pub(crate) fn build_label(&self) -> &'static str {
         match self.status.as_str() {
-            "building" => "Building…",
-            "built" => "Built",
-            _ => "Build",
+            "building" => "正在实施…",
+            "built" => "已实施",
+            _ => "实施",
         }
     }
     pub(crate) fn title(&self) -> String {
@@ -45,7 +45,7 @@ impl Plan {
                     .find(|line| !line.is_empty() && !line.starts_with("```") && *line != "---")
                     .map(str::to_owned)
             })
-            .unwrap_or_else(|| "Plan".into())
+            .unwrap_or_else(|| "计划".into())
             .chars()
             .take(80)
             .collect()
@@ -151,13 +151,13 @@ impl Conversation {
             || self.stopping
         {
             self.status =
-                "Reconnect and wait for the remote turn to finish before building this plan."
+                "请重新连接，并等待远程轮次结束后再实施此计划。"
                     .into();
             cx.notify();
             return;
         }
         if !self.remote_state.capabilities.contains("sessions.plan") {
-            self.status = "Update MonoCode Host in Connections settings to build plans.".into();
+            self.status = "请在连接设置中更新 MonoCode Host，以实施计划。".into();
             cx.notify();
             return;
         }
@@ -192,7 +192,7 @@ impl Conversation {
             .plans
             .get(&id)
             .map(Plan::title)
-            .unwrap_or_else(|| "Plan".into());
+            .unwrap_or_else(|| "计划".into());
         let mut fill = pane_fill();
         fill.a = 1.;
         Some(
@@ -218,11 +218,11 @@ impl Conversation {
                         .child(
                             crate::settings::widgets::secondary_button(
                                 "remote-reader-build",
-                                "Build approved plan",
+                                "实施已批准的计划",
                                 false,
                                 !build,
                             )
-                            .child("Build")
+                            .child("实施")
                             .on_click(cx.listener(
                                 move |this, _, _, cx| {
                                     if build {
@@ -232,7 +232,7 @@ impl Conversation {
                             )),
                         )
                         .child(
-                            icon_button("close-remote-plan", "Close plan", "x").on_click(
+                            icon_button("close-remote-plan", "关闭计划", "x").on_click(
                                 cx.listener(|this, _, _, cx| {
                                     this.remote_plans.reader = None;
                                     cx.notify();

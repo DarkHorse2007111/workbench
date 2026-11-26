@@ -489,7 +489,7 @@ fn failures_and_incomplete_turns_never_fall_back_to_the_previous_result() {
         .store
         .status("session", f.cwd())
         .unwrap_err()
-        .contains("without a final"));
+        .contains("没有生成最终的工作区检查点"));
     // Stale completion from a cancelled turn must not settle a newer turn.
     f.store.finish_turn("session", f.cwd(), "first").unwrap();
     assert!(f.store.status("session", f.cwd()).is_err());
@@ -499,7 +499,7 @@ fn failures_and_incomplete_turns_never_fall_back_to_the_previous_result() {
         .store
         .status("session", f.cwd())
         .unwrap_err()
-        .contains("sparse"));
+        .contains("稀疏检出"));
     run_git(&f.repo, &["config", "core.sparseCheckout", "false"]).unwrap();
     f.store.begin_turn("session", f.cwd(), "third").unwrap();
     f.store.finish_turn("session", f.cwd(), "third").unwrap();

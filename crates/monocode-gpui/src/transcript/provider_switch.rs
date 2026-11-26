@@ -36,7 +36,7 @@ impl TranscriptView {
                 .id(SharedString::from(format!("provider-separator-{start}")))
                 .debug_selector(|| "provider-separator".into())
                 .role(Role::Label)
-                .aria_label(format!("Continued with {label}"))
+                .aria_label(format!("已改用 {label} 继续"))
                 .w_full()
                 .flex()
                 .justify_center()

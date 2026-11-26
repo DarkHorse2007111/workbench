@@ -276,7 +276,7 @@ impl ResourceMonitor {
             .id("resource-dialog")
             .debug_selector(|| "resource-dialog".into())
             .role(Role::Dialog)
-            .aria_label("Running work")
+            .aria_label("运行中的任务")
             .track_focus(&self.dialog)
             .relative()
             .flex()
@@ -307,10 +307,10 @@ impl ResourceMonitor {
                             .text_size(px(16.))
                             .line_height(px(20.))
                             .font_weight(FontWeight::SEMIBOLD)
-                            .child("Running work"),
+                            .child("运行中的任务"),
                     )
                     .child(
-                        icon_button("close-running-work", "Close", "close")
+                        icon_button("close-running-work", "关闭", "close")
                             .size(px(28.))
                             .on_click(cx.listener(|this, _, window, cx| this.close(window, cx))),
                     ),
@@ -344,7 +344,7 @@ impl ResourceMonitor {
                                     .child(div().font_weight(FontWeight::MEDIUM).child(if active {
                                         reasons
                                     } else {
-                                        "Usage is back to normal".into()
+                                        "资源占用已恢复正常".into()
                                     }))
                                     .child(
                                         div()
@@ -352,9 +352,9 @@ impl ResourceMonitor {
                                             .line_height(px(19.5))
                                             .text_color(content(0.55))
                                             .child(if active {
-                                                "Things may feel slower. Stop work you no longer need."
+                                                "运行可能会变慢。请停止不再需要的任务。"
                                             } else {
-                                                "The slowdown has cleared. You can close this window."
+                                                "卡顿已缓解，可以关闭此窗口了。"
                                             }),
                                     ),
                             ),
@@ -362,13 +362,13 @@ impl ResourceMonitor {
                     .when(self.error.is_some(), |d| {
                         d.child(error_line(
                             "resource-load-error",
-                            "Couldn't load running work. Trying again…",
+                            "无法加载运行中的任务，正在重试…",
                         ))
                     })
                     .when(self.stop_error.is_some(), |d| {
                         d.child(error_line(
                             "resource-stop-error",
-                            "Couldn't stop this work. Please try again.",
+                            "无法停止此任务，请重试。",
                         ))
                     })
                     .when(self.loading && self.processes.is_empty(), |d| {
@@ -384,7 +384,7 @@ impl ResourceMonitor {
                                 .text_size(px(12.))
                                 .text_color(content(0.5))
                                 .child(spinner("resource-loading", "loader", 14.))
-                                .child("Checking running work…"),
+                                .child("正在检查运行中的任务…"),
                         )
                     })
                     .when(
@@ -398,9 +398,9 @@ impl ResourceMonitor {
                                     .line_height(px(19.5))
                                     .text_color(content(0.5))
                                     .child(if active {
-                                        "No running work found in MonoCode. Other apps may be using these resources."
+                                        "MonoCode 中没有运行中的任务。可能是其他应用占用了这些资源。"
                                     } else {
-                                        "No running work found in MonoCode."
+                                        "MonoCode 中没有运行中的任务。"
                                     }),
                             )
                         },
@@ -422,15 +422,15 @@ impl ResourceMonitor {
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(content(0.45))
                                 .child(format!(
-                                    "{count} {} running",
-                                    if count == 1 { "session" } else { "sessions" }
+                                    "{count} {}运行中",
+                                    if count == 1 { "个会话" } else { "个会话" }
                                 )),
                         )
                         .child(
                             div()
                                 .id("running-sessions")
                                 .role(Role::List)
-                                .aria_label("Running sessions")
+                                .aria_label("运行中的会话")
                                 .max_h(px(list_height))
                                 .overflow_y_scroll()
                                 .track_scroll(&self.scroll)
@@ -444,7 +444,7 @@ impl ResourceMonitor {
                                 .border_color(content(0.07))
                                 .text_size(px(11.))
                                 .text_color(content(0.4))
-                                .child("Stopping work keeps your conversations saved."),
+                                .child("停止任务后，对话仍会保留。"),
                         )
                     }),
             )
@@ -462,7 +462,7 @@ impl ResourceMonitor {
     ) -> AnyElement {
         let title: SharedString = session
             .map(|s| s.title.clone())
-            .unwrap_or_else(|| "Background work".into());
+            .unwrap_or_else(|| "后台任务".into());
         let memory: u64 = rows.iter().map(|r| r.memory_bytes).sum();
         let expanded = self.expanded.contains(&id);
         let stopping_session = self.stopping.as_deref() == Some(&format!("session:{id}"));
@@ -503,7 +503,7 @@ impl ResourceMonitor {
                             div()
                                 .id(("stop-session", id as u64))
                                 .role(Role::Button)
-                                .aria_label(format!("Stop session {title}"))
+                                .aria_label(format!("停止会话 {title}"))
                                 .h(px(28.))
                                 .flex_shrink_0()
                                 .flex()
@@ -533,9 +533,9 @@ impl ResourceMonitor {
                                     ))
                                 })
                                 .child(if stopping_session {
-                                    "Stopping…"
+                                    "正在停止…"
                                 } else {
-                                    "Stop"
+                                    "停止"
                                 }),
                         )
                     }),
@@ -563,12 +563,12 @@ impl ResourceMonitor {
                         12.,
                     ))
                     .child(format!(
-                        "{} {} · {} memory",
+                        "{} {} · 内存 {}",
                         rows.len(),
                         if rows.len() == 1 {
-                            "process"
+                            "个进程"
                         } else {
-                            "processes"
+                            "个进程"
                         },
                         format_memory(memory)
                     ))
@@ -644,11 +644,11 @@ impl ResourceMonitor {
                     .id(("stop-process", pid as u64))
                     .role(Role::Button)
                     .aria_label(format!(
-                        "{} for {title} (PID {pid})",
+                        "{}：{title}（PID {pid}）",
                         if agent {
-                            "Stop agent"
+                            "停止智能体"
                         } else {
-                            "Stop build/tool"
+                            "停止构建/工具"
                         }
                     ))
                     .flex_shrink_0()
@@ -672,7 +672,7 @@ impl ResourceMonitor {
                                 }))
                         }
                     })
-                    .child(if stopping { "Stopping…" } else { "Stop" }),
+                    .child(if stopping { "正在停止…" } else { "停止" }),
             )
             .into_any_element()
     }
@@ -689,8 +689,8 @@ impl Render for ResourceMonitor {
                     .id("resource-pressure-chip")
                     .debug_selector(|| "resource-pressure-chip".into())
                     .role(Role::Button)
-                    .aria_label("High resource usage")
-                    .aria_description(format!("{} · Review running work", self.reasons()))
+                    .aria_label("资源占用过高")
+                    .aria_description(format!("{} · 查看运行中的任务", self.reasons()))
                     .aria_expanded(open)
                     .track_focus(&self.trigger)
                     .tab_index(0)
@@ -718,7 +718,7 @@ impl Render for ResourceMonitor {
                     })
                     .hover(|s| s.bg(content(0.08)).text_color(content(1.)))
                     .child(icon("circle-alert", 14.).text_color(rgb(AMBER)))
-                    .child("High usage")
+                    .child("占用过高")
                     .on_click(cx.listener(|this, _, window, cx| this.open(window, cx)))
                     .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
                         if matches!(event.keystroke.key.as_str(), "enter" | "space") {

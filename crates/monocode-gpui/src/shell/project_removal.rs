@@ -17,17 +17,17 @@ impl Shell {
         .detach();
     }
     pub(super) fn external_editor_menu(&self, path: &str) -> MenuAction {
-        let item = MenuAction::new("external-editor", "Open in editor").icon("app-window");
+        let item = MenuAction::new("external-editor", "在编辑器中打开").icon("app-window");
         let none =
             |label: &str| vec![MenuAction::new("external-editor:none", label).disabled(true)];
         if path.starts_with("remote://") {
             return item
                 .disabled(true)
-                .submenu(none("Remote folders stay on their host"));
+                .submenu(none("远程文件夹保存在远程主机上"));
         }
         match &self.external_editors {
-            None => item.disabled(true).submenu(none("Looking for editors…")),
-            Some(editors) if editors.is_empty() => item.submenu(none("No supported editors found")),
+            None => item.disabled(true).submenu(none("正在查找编辑器…")),
+            Some(editors) if editors.is_empty() => item.submenu(none("未找到支持的编辑器")),
             Some(editors) => item.submenu(
                 editors
                     .iter()
@@ -91,14 +91,14 @@ impl Shell {
         let count = self.project_sessions(&path).len();
         let detail = match count {
             0 => String::new(),
-            1 => "Its 1 saved conversation will be deleted. ".into(),
-            n => format!("Its {n} saved conversations will be deleted. "),
-        } + "The folder on disk stays put, and opening it again brings the project back empty.";
+            1 => "其中保存的 1 个对话将被删除。".into(),
+            n => format!("其中保存的 {n} 个对话将被删除。"),
+        } + "磁盘上的文件夹不受影响，再次打开它会得到一个空白的项目。";
         let prompt = window.prompt(
             gpui::PromptLevel::Warning,
-            &format!("Delete “{}”?", self.project_label(&path)),
+            &format!("删除“{}”？", self.project_label(&path)),
             Some(&detail),
-            &["Delete", "Cancel"],
+            &["删除", "取消"],
             cx,
         );
         cx.spawn(async move |this, cx| {
@@ -136,9 +136,9 @@ impl Shell {
         let title = self.session_metadata(id, cx).display_title();
         let prompt = window.prompt(
             gpui::PromptLevel::Warning,
-            &format!("Delete “{title}”?"),
-            Some("This conversation and its saved settings will be removed permanently."),
-            &["Delete", "Cancel"],
+            &format!("删除“{title}”？"),
+            Some("这个对话及其已保存的设置将被永久移除。"),
+            &["删除", "取消"],
             cx,
         );
         cx.spawn(async move |this, cx| {

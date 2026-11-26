@@ -106,7 +106,7 @@ impl Shell {
             .id("github-star")
             .debug_selector(|| "github-star".into())
             .role(Role::Button)
-            .aria_label("Star MonoCode on GitHub")
+            .aria_label("在 GitHub 上为 MonoCode 加星标")
             .size_full()
             .pl_2()
             .pr(px(32.))
@@ -147,9 +147,9 @@ impl Shell {
                     }),
             )
             .child(if busy {
-                "Starring…"
+                "正在加星标…"
             } else {
-                "Star on GitHub"
+                "在 GitHub 上加星标"
             })
             .when(busy, |d| d.opacity(0.65))
             .when(!busy, |d| {
@@ -161,7 +161,7 @@ impl Shell {
             .id("github-star-dismiss")
             .debug_selector(|| "github-star-dismiss".into())
             .role(Role::Button)
-            .aria_label("Don't show again")
+            .aria_label("不再显示")
             .absolute()
             .right(px(4.))
             .top(px(4.))

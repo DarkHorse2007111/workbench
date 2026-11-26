@@ -65,10 +65,10 @@ impl Monos {
                     }
                     Ok(None) => {
                         this.forget_document(&id, cx);
-                        this.error = Some("Document unavailable. It may have been deleted.".into());
+                        this.error = Some("文档不可用，可能已被删除。".into());
                     }
                     Err(error) => {
-                        this.error = Some(format!("Could not open this document: {error}"))
+                        this.error = Some(format!("无法打开此文档：{error}"))
                     }
                 }
                 cx.notify();
@@ -113,7 +113,7 @@ impl Monos {
                 let (revision, data) = match result {
                     Ok(value) => value,
                     Err(error) => {
-                        this.error = Some(format!("Could not refresh this Mono’s work: {error}"));
+                        this.error = Some(format!("无法刷新此 Mono 的工作：{error}"));
                         cx.notify();
                         return;
                     }

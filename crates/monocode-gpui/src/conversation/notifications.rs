@@ -59,7 +59,7 @@ impl Conversation {
             return false;
         }
         let Some(controls) = &self.controls else {
-            self.status = "The provider is no longer waiting for this approval".into();
+            self.status = "服务商已不再等待此项批准".into();
             cx.notify();
             return false;
         };
@@ -70,15 +70,15 @@ impl Conversation {
             })
             .is_err()
         {
-            self.status = "The provider is no longer waiting for this approval".into();
+            self.status = "服务商已不再等待此项批准".into();
             cx.notify();
             return false;
         }
         self.approvals.remove(index);
         self.status = if !self.approvals.is_empty() {
-            "Waiting for approval"
+            "等待批准"
         } else if !self.questions.is_empty() {
-            "Waiting for your answer"
+            "等待你的回答"
         } else {
             "Working…"
         }

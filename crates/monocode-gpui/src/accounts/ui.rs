@@ -43,8 +43,8 @@ impl Accounts {
             return div()
                 .child(back_header(
                     "cancel-account-edit",
-                    "Back to accounts",
-                    format!("Add {} account", editor.kind.label()),
+                    "返回账号列表",
+                    format!("添加 {} 账号", editor.kind.label()),
                     move |window, cx| back(&(), window, cx),
                 ))
                 .child(
@@ -55,7 +55,7 @@ impl Accounts {
                         .line_height(px(16.))
                         .text_color(content(0.4))
                         .child(
-                            "Give this account a local name, then finish sign-in in your browser.",
+                            "先给这个账号起个本地名称，然后在浏览器里完成登录。",
                         ),
                 )
                 .child(
@@ -64,7 +64,7 @@ impl Accounts {
                         .text_size(px(10.))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(content(0.55))
-                        .child("Account name"),
+                        .child("账号名称"),
                 )
                 .child(
                     div()
@@ -85,7 +85,7 @@ impl Accounts {
                 .child(
                     primary_button(
                         "save-account-edit",
-                        "Sign in and add account",
+                        "登录并添加账号",
                         self.working || editor.input.read(cx).content.trim().is_empty(),
                     )
                     .mt_3()
@@ -108,9 +108,9 @@ impl Accounts {
                         ))
                     })
                     .child(if self.working {
-                        "Waiting for browser…"
+                        "等待浏览器…"
                     } else {
-                        "Sign in and add account"
+                        "登录并添加账号"
                     })
                     .on_click(cx.listener(|this, _, _, cx| this.submit_editor(cx))),
                 )
@@ -155,7 +155,7 @@ impl Accounts {
                             .child(editor.input.clone()),
                     )
                     .child(
-                        secondary_button("cancel-account-edit", "Cancel", false, false)
+                        secondary_button("cancel-account-edit", "取消", false, false)
                             .h_6()
                             .border_0()
                             .px(px(10.))
@@ -163,7 +163,7 @@ impl Accounts {
                             .bg(content(0.05))
                             .text_size(px(11.))
                             .text_color(content(0.45))
-                            .child("Cancel")
+                            .child("取消")
                             .on_click(cx.listener(|this, _, window, cx| {
                                 if this.working {
                                     this.cancel_auth(cx);
@@ -182,9 +182,9 @@ impl Accounts {
                         primary_button(
                             "save-account-edit",
                             if adding {
-                                "Sign in and add"
+                                "登录并添加"
                             } else {
-                                "Save account"
+                                "保存账号"
                             },
                             self.working || editor.input.read(cx).content.trim().is_empty(),
                         )
@@ -208,12 +208,12 @@ impl Accounts {
                         })
                         .child(if adding {
                             if self.working {
-                                "Waiting for browser…"
+                                "等待浏览器…"
                             } else {
-                                "Sign in and add"
+                                "登录并添加"
                             }
                         } else {
-                            "Save"
+                            "保存"
                         })
                         .on_click(cx.listener(|this, _, _, cx| this.submit_editor(cx))),
                     ),
@@ -269,7 +269,7 @@ impl Accounts {
                                         .text_color(content(0.4))
                                         .child(format!(
                                             "{count} {}",
-                                            if count == 1 { "account" } else { "accounts" }
+                                            if count == 1 { "个账号" } else { "个账号" }
                                         )),
                                 ),
                         ),
@@ -278,12 +278,12 @@ impl Accounts {
                     d.child(
                         secondary_button(
                             SharedString::from(format!("add-account-{}", kind.id())),
-                            "Add account",
+                            "添加账号",
                             false,
                             self.working,
                         )
                         .child(icon("plus", 14.))
-                        .child("Add account")
+                        .child("添加账号")
                         .on_click(cx.listener(
                             move |this, _, window, cx| {
                                 this.start_edit(kind, None, Surface::Settings, window, cx)
@@ -314,9 +314,9 @@ impl Accounts {
                     .and_then(|i| i.email.clone().or(i.name.clone()))
                     .unwrap_or_else(|| {
                         if account.is_default() {
-                            "Provider CLI profile".into()
+                            "服务商 CLI 配置".into()
                         } else {
-                            "Isolated profile".into()
+                            "独立配置".into()
                         }
                     });
                 let masked = self.mask_emails
@@ -338,13 +338,13 @@ impl Accounts {
                             .mr_1()
                             .text_size(px(10.))
                             .text_color(content(0.3))
-                            .child("DEFAULT"),
+                            .child("默认"),
                     );
                 }
                 controls = controls.child(
                     account_button(
                         SharedString::from(format!("rename-{id}-{}", kind.id())),
-                        SharedString::from(format!("Rename {}", account.label)),
+                        SharedString::from(format!("重命名 {}", account.label)),
                         "pencil-edit-02",
                     )
                     .size_7()
@@ -363,7 +363,7 @@ impl Accounts {
                     controls = controls.child(
                         account_button(
                             SharedString::from(format!("remove-{id}-{}", kind.id())),
-                            SharedString::from(format!("Remove {}", account.label)),
+                            SharedString::from(format!("移除 {}", account.label)),
                             "delete-02",
                         )
                         .size_7()
@@ -427,9 +427,9 @@ impl Accounts {
                                                         .is_some(),
                                                 |d| {
                                                     d.role(Role::Button).aria_label(if masked {
-                                                        "Reveal email"
+                                                        "显示邮箱"
                                                     } else {
-                                                        "Hide email"
+                                                        "隐藏邮箱"
                                                     })
                                                 },
                                             )
@@ -561,7 +561,7 @@ impl Accounts {
                             kind.id()
                         )))
                         .role(Role::Button)
-                        .aria_label(if masked { "Reveal email" } else { "Hide email" })
+                        .aria_label(if masked { "显示邮箱" } else { "隐藏邮箱" })
                         .min_w_0()
                         .relative()
                         .truncate()
@@ -596,7 +596,7 @@ impl Accounts {
         let mut rows = div()
             .id("provider-account-choices")
             .role(Role::Group)
-            .aria_label(format!("{} accounts", kind.label()))
+            .aria_label(format!("{} 账号", kind.label()))
             .mt_2()
             .flex()
             .flex_col()
@@ -728,8 +728,8 @@ impl Accounts {
             .on_key_down(cx.listener(Self::picker_key))
             .child(back_header(
                 "back-to-usage",
-                "Back to usage",
-                format!("{} accounts", kind.label()),
+                "返回用量",
+                format!("{} 账号", kind.label()),
                 on_back,
             ))
             .child(
@@ -739,16 +739,16 @@ impl Accounts {
                     .text_size(px(10.))
                     .line_height(px(16.))
                     .text_color(content(0.4))
-                    .child("Choosing an account moves the current conversation to it."),
+                    .child("选择某个账号后，当前对话会转到该账号下。"),
             )
             .child(rows)
             .when(accounts::supports_profiles(kind), |d| {
                 d.child(
-                    list_row("footer-add-account", "Add account", 0.55)
+                    list_row("footer-add-account", "添加账号", 0.55)
                         .mt_2()
                         .when(self.working, |d| d.opacity(0.4))
                         .child(icon("plus", 14.))
-                        .child("Add account")
+                        .child("添加账号")
                         .on_click(cx.listener(move |this, _, window, cx| {
                             if !this.working {
                                 this.start_edit(kind, None, Surface::Footer, window, cx)
@@ -757,9 +757,9 @@ impl Accounts {
                 )
             })
             .child(
-                list_row("manage-provider-accounts", "Manage accounts", 0.45)
+                list_row("manage-provider-accounts", "管理账号", 0.45)
                     .mt(px(2.))
-                    .child("Manage accounts…")
+                    .child("管理账号…")
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(AccountEvent::Manage))),
             )
             .into_any_element()
@@ -807,7 +807,7 @@ fn organization_tag(identity: &accounts::Identity) -> Option<String> {
     if name.is_empty() {
         None
     } else if name.ends_with("'s Organization") || name.ends_with("’s Organization") {
-        Some("Personal".into())
+        Some("个人".into())
     } else {
         Some(name.into())
     }
@@ -878,7 +878,7 @@ fn meter(w: &usage::Window, now: i64, show_remaining: bool) -> Div {
     let full = used >= 100. && w.resets_at.is_none_or(|at| at > now);
     let reset = match w.resets_at {
         None => w.label(),
-        Some(at) if at <= now => "reset due".into(),
+        Some(at) if at <= now => "即将重置".into(),
         Some(at) => usage::duration(at - now),
     };
     div()
@@ -911,9 +911,9 @@ fn meter(w: &usage::Window, now: i64, show_remaining: bool) -> Div {
                             }
                         })
                         .child(if show_remaining {
-                            format!("{remaining:.0}% left")
+                            format!("剩余 {remaining:.0}%")
                         } else if full {
-                            "Full".into()
+                            "已满".into()
                         } else {
                             format!("{used:.0}%")
                         }),
@@ -950,18 +950,18 @@ impl Render for Accounts {
         let action = signin.action;
         let title = if complete {
             format!(
-                "Signed {} {}",
+                "{} {}",
                 if action == AuthAction::SignIn {
-                    "in to"
+                    "已登录"
                 } else {
-                    "out of"
+                    "已退出登录"
                 },
                 kind.label()
             )
         } else if failed {
-            "Authentication required".into()
+            "需要登录验证".into()
         } else {
-            "Waiting for browser…".into()
+            "等待浏览器…".into()
         };
         let error = signin.error.clone();
         let retry_id = signin.profile.id.clone();
@@ -989,7 +989,7 @@ impl Render for Accounts {
                 div()
                     .id("provider-signin-panel")
                     .role(Role::Dialog)
-                    .aria_label("Authentication required")
+                    .aria_label("需要登录验证")
                     .track_focus(&self.dialog_focus)
                     .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
                         if event.keystroke.key == "escape" {
@@ -1008,7 +1008,7 @@ impl Render for Accounts {
                     .flex_col()
                     .items_center()
                     .child(div().w_full().flex().justify_end().child(
-                        icon_button("close-provider-signin", "Close sign-in", "close").on_click(
+                        icon_button("close-provider-signin", "关闭登录", "close").on_click(
                             cx.listener(|this, _, window, cx| {
                                 this.close_auth(window, cx);
                             }),
@@ -1037,31 +1037,31 @@ impl Render for Accounts {
                             .text_size(px(11.))
                             .text_color(content(0.45))
                             .child(if complete {
-                                "You can retry your last message now."
+                                "现在可以重试上一条消息了。"
                             } else {
-                                "The provider CLI opens its browser to complete sign-in."
+                                "服务商 CLI 会打开浏览器来完成登录。"
                             }),
                     )
                     .child(
                         secondary_button(
                             "provider-auth-action",
                             if complete {
-                                "Continue"
+                                "继续"
                             } else if failed {
-                                "Retry sign-in"
+                                "重试登录"
                             } else {
-                                "Waiting for browser"
+                                "等待浏览器"
                             },
                             true,
                             (!complete && !failed) || self.working,
                         )
                         .mt_4()
                         .child(if complete {
-                            "Continue"
+                            "继续"
                         } else if failed {
-                            "Retry sign-in"
+                            "重试登录"
                         } else {
-                            "Waiting for browser…"
+                            "等待浏览器…"
                         })
                         .on_click(cx.listener(
                             move |this, _, window, cx| {

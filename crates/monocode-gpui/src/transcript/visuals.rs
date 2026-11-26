@@ -137,7 +137,7 @@ impl TranscriptView {
                 .text_color(content(0.5))
                 .child(
                     if caption.is_empty() {
-                        "Visual"
+                        "可视化"
                     } else {
                         caption
                     }

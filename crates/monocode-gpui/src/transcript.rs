@@ -98,10 +98,10 @@ impl gpui::EventEmitter<MonoResponseAction> for TranscriptView {}
 fn work_title(model: Option<&str>, elapsed_ms: Option<u64>, live: bool) -> String {
     let model = model.map(str::trim).filter(|model| !model.is_empty());
     let verb = match (live, model.is_some()) {
-        (true, true) => "working",
-        (true, false) => "Working",
-        (false, true) => "worked",
-        (false, false) => "Worked",
+        (true, true) => "工作中",
+        (true, false) => "工作中",
+        (false, true) => "已工作",
+        (false, false) => "已工作",
     };
     let title = model.map_or_else(|| verb.to_owned(), |model| format!("{model} {verb}"));
     let Some(ms) = elapsed_ms else {
@@ -109,13 +109,13 @@ fn work_title(model: Option<&str>, elapsed_ms: Option<u64>, live: bool) -> Strin
     };
     let seconds = ms.saturating_add(500).saturating_div(1000).max(1);
     let duration = if seconds < 60 {
-        format!("{seconds}s")
+        format!("{seconds} 秒")
     } else if seconds % 60 == 0 {
-        format!("{}m", seconds / 60)
+        format!("{} 分钟", seconds / 60)
     } else {
-        format!("{}m {}s", seconds / 60, seconds % 60)
+        format!("{} 分 {} 秒", seconds / 60, seconds % 60)
     };
-    format!("{title} for {duration}")
+    format!("{title} {duration}")
 }
 
 struct Message {
@@ -487,10 +487,10 @@ pub(crate) fn mono_work_label(source: &[Row], group: usize) -> String {
         .rposition(|r| r.is_prompt())
         .map_or(group, |i| group + i + 1);
     const THINKING: [&str; 4] = [
-        "Thinking…",
-        "Pondering…",
-        "Considering…",
-        "Working it through…",
+        "思考中…",
+        "琢磨中…",
+        "斟酌中…",
+        "梳理中…",
     ];
     let end = (turn..source.len())
         .find(|&i| source[i].is_prompt())
@@ -536,11 +536,11 @@ pub(crate) fn mono_work_label(source: &[Row], group: usize) -> String {
     };
     if tool.is_milestone() {
         return if tool.state != ToolState::Running {
-            "Thinking…".into()
+            "思考中…".into()
         } else if tool.is_handoff() {
             format!("{}…", tool.summary().0)
         } else {
-            "Compacting context…".into()
+            "正在压缩上下文…".into()
         };
     }
     tool_status(&tool)
@@ -584,27 +584,27 @@ fn tool_status(tool: &ToolCall) -> String {
             }
             command_status(shown.command.as_deref().unwrap_or("")).into()
         }
-        "Edit" | "Write" => "Editing file…".into(),
-        "Read" => "Reading file…".into(),
-        "Search" => "Searching the web…".into(),
-        "Find" | "List" | "Glob" | "Grep" => "Exploring project…".into(),
-        "Agent" | "Task" => "Running agent…".into(),
-        _ => mcp_status(&tool.name).unwrap_or_else(|| "Using tool…".into()),
+        "Edit" | "Write" => "正在编辑文件…".into(),
+        "Read" => "正在读取文件…".into(),
+        "Search" => "正在搜索网页…".into(),
+        "Find" | "List" | "Glob" | "Grep" => "正在探索项目…".into(),
+        "Agent" | "Task" => "正在运行智能体…".into(),
+        _ => mcp_status(&tool.name).unwrap_or_else(|| "正在使用工具…".into()),
     }
 }
 /// A status for a shell command the model did not describe.
 fn command_status(command: &str) -> &'static str {
     let mut words = command.split_whitespace();
     match (words.next().unwrap_or(""), words.next().unwrap_or("")) {
-        ("gh", "pr") => "Looking at pull requests…",
-        ("gh", "issue") => "Looking at issues…",
-        ("gh", "run" | "workflow") => "Checking CI…",
-        ("gh", "search" | "repo") => "Searching GitHub…",
-        ("gh", _) => "Checking GitHub…",
-        ("git", _) => "Checking git…",
-        ("curl" | "wget", _) => "Fetching from the web…",
-        ("npm" | "bun" | "pnpm" | "yarn" | "cargo" | "make", _) => "Running a build…",
-        _ => "Running command…",
+        ("gh", "pr") => "正在查看拉取请求…",
+        ("gh", "issue") => "正在查看议题…",
+        ("gh", "run" | "workflow") => "正在检查 CI…",
+        ("gh", "search" | "repo") => "正在搜索 GitHub…",
+        ("gh", _) => "正在查看 GitHub…",
+        ("git", _) => "正在检查 Git…",
+        ("curl" | "wget", _) => "正在从网络获取…",
+        ("npm" | "bun" | "pnpm" | "yarn" | "cargo" | "make", _) => "正在构建…",
+        _ => "正在运行命令…",
     }
 }
 /// `mcp__github__search_repositories` → "Search repositories…".
@@ -1073,7 +1073,7 @@ impl TranscriptView {
                     response_actions::button(
                         turn,
                         "mono-copy-response",
-                        if copied { "Copied" } else { "Copy response" },
+                        if copied { "已拷贝" } else { "拷贝回复" },
                         if copied { "check" } else { "response-copy" },
                         false,
                     )
@@ -1101,11 +1101,11 @@ impl TranscriptView {
                         turn,
                         "mono-note-response",
                         if saved {
-                            "Saved to Notes"
+                            "已保存到笔记"
                         } else if pending {
-                            "Saving note…"
+                            "正在保存笔记…"
                         } else {
-                            "Save as note"
+                            "保存为笔记"
                         },
                         if saved { "check" } else { "response-note" },
                         false,
@@ -1127,7 +1127,7 @@ impl TranscriptView {
                     response_actions::button(
                         turn,
                         "mono-quote-response",
-                        "Quote response",
+                        "引用回复",
                         "comment-add",
                         false,
                     )
@@ -1143,7 +1143,7 @@ impl TranscriptView {
             response_actions::button(
                 turn,
                 "mono-response-activity",
-                "Show activity",
+                "显示活动",
                 "list-bullet",
                 false,
             )
@@ -1212,7 +1212,7 @@ impl TranscriptView {
         Some((
             group,
             if typing {
-                "Typing…".into()
+                "正在输入…".into()
             } else {
                 mono_work_label(&self.source, group)
             },
@@ -1276,7 +1276,7 @@ impl TranscriptView {
                                 )
                             })
                             .when(turn < self.source.len(), |d| {
-                                d.role(Role::Button).aria_label("Show activity").on_click(
+                                d.role(Role::Button).aria_label("显示活动").on_click(
                                     cx.listener(move |_, _, _, cx| {
                                         cx.emit(MonoResponseAction::Activity(turn))
                                     }),
@@ -1316,7 +1316,7 @@ impl TranscriptView {
                 .text_size(px(11. * scale))
                 .line_height(px(11. * scale))
                 .opacity(opacity)
-                .aria_label(format!("Reacted {emoji}"))
+                .aria_label(format!("已回应 {emoji}"))
                 .child(emoji.clone())
                 .into_any_element(),
         )
@@ -1360,7 +1360,7 @@ impl TranscriptView {
                 response_actions::button(
                     start,
                     "mono-copy-message",
-                    if copied { "Copied" } else { "Copy message" },
+                    if copied { "已拷贝" } else { "拷贝消息" },
                     if copied { "check" } else { "response-copy" },
                     false,
                 )
@@ -1388,7 +1388,7 @@ impl TranscriptView {
                         response_actions::button(
                             start,
                             "edit-last-message",
-                            "Edit last message",
+                            "编辑上一条消息",
                             "pencil",
                             false,
                         )
@@ -1932,8 +1932,8 @@ impl TranscriptView {
             && !self.mono_pending_joins_live_turn()
             && self
                 .pending
-                .first()
-                .is_some_and(|message| message.error.is_none());
+                .iter()
+                .any(|message| message.error.is_none());
         let (mut opacity, mut rise) = (1., 0.);
         if let Some(born) = self.pending_entrances.get(&message.id)
             && !cx.reduce_motion()
@@ -2032,7 +2032,7 @@ impl TranscriptView {
                                             message.id
                                         )))
                                         .role(Role::Alert)
-                                        .child(format!("Not sent · {error}")),
+                                        .child(format!("未发送 · {error}")),
                                 )
                                 .child(
                                     div()
@@ -2045,7 +2045,7 @@ impl TranscriptView {
                                         .py(px(2.))
                                         .text_color(content(0.7))
                                         .hover(|s| s.bg(content(0.08)))
-                                        .child("Retry")
+                                        .child("重试")
                                         .on_click(cx.listener(move |_, _, _, cx| {
                                             cx.emit(MonoResponseAction::Queue {
                                                 id: retry.clone(),
@@ -2064,7 +2064,7 @@ impl TranscriptView {
                                         .py(px(2.))
                                         .text_color(content(0.7))
                                         .hover(|s| s.bg(content(0.08)))
-                                        .child("Discard")
+                                        .child("丢弃")
                                         .on_click(cx.listener(move |_, _, _, cx| {
                                             cx.emit(MonoResponseAction::Queue {
                                                 id: discard.clone(),
@@ -2082,7 +2082,7 @@ impl TranscriptView {
                         .max_w(px(COLUMN))
                         .min_w_0()
                         .px(px(COLUMN_PAD))
-                        .child(self.mono_header(self.source.len(), Some("Thinking…".into()), cx)),
+                        .child(self.mono_header(self.source.len(), Some("思考中…".into()), cx)),
                 )
             })
             .into_any_element()
@@ -2201,7 +2201,7 @@ impl TranscriptView {
             .flex_shrink_0()
             .w(px(strip_width));
         if !output.is_empty() {
-            let copy_label = if copied { "Copied" } else { "Copy response" };
+            let copy_label = if copied { "已拷贝" } else { "拷贝回复" };
             let anchor = self
                 .action_anchors
                 .entry((turn, "copy"))
@@ -2250,11 +2250,11 @@ impl TranscriptView {
                     turn,
                     "response-note",
                     if saved {
-                        "Saved to Notes"
+                        "已保存到笔记"
                     } else if pending {
-                        "Saving note…"
+                        "正在保存笔记…"
                     } else {
-                        "Save as note"
+                        "保存为笔记"
                     },
                     if saved { "check" } else { "response-note" },
                     false,
@@ -2282,13 +2282,13 @@ impl TranscriptView {
         for (action, label, glyph, kind) in [
             (
                 "handoff",
-                "Handoff",
+                "交接",
                 "response-handoff",
                 monocode_core::response::TransferKind::Handoff,
             ),
             (
                 "opinion",
-                "Second opinion",
+                "第二意见",
                 "response-opinion",
                 monocode_core::response::TransferKind::SecondOpinion,
             ),
@@ -2329,7 +2329,7 @@ impl TranscriptView {
                 response_actions::button(
                     turn,
                     "response-metrics",
-                    "Turn metrics",
+                    "本轮指标",
                     "response-metrics",
                     false,
                 )
@@ -2374,46 +2374,46 @@ impl TranscriptView {
                     .id(("note-save-error", turn))
                     .role(Role::Alert)
                     .text_size(px(11.))
-                    .child(format!("Could not save note. {error}")),
+                    .child(format!("无法保存笔记。{error}")),
             );
         }
         if let Some((hover_turn, action)) = self.hovered_action
             && hover_turn == turn
         {
             let (headline, detail) = match action {
-                "copy" => (if copied { "Copied" } else { "Copy response" }.into(), None),
+                "copy" => (if copied { "已拷贝" } else { "拷贝回复" }.into(), None),
                 "note" => (
                     if saved {
-                        "Saved to Notes"
+                        "已保存到笔记"
                     } else {
-                        "Save as note"
+                        "保存为笔记"
                     }
                     .into(),
                     None,
                 ),
-                "handoff" => ("Handoff".into(), None),
-                "opinion" => ("Second opinion".into(), None),
+                "handoff" => ("交接".into(), None),
+                "opinion" => ("第二意见".into(), None),
                 _ => {
                     let metrics = metrics.unwrap_or_default();
                     let mut summary = Vec::new();
                     if let Some(hit) = metrics.cache_hit_percent {
-                        summary.push(format!("Cache hit {hit:.0}%"));
+                        summary.push(format!("缓存命中 {hit:.0}%"));
                     }
                     if info.duration_ms > 0 && metrics.output_tokens > 0 {
                         summary.push(format!(
-                            "Output {:.0} tok/s",
+                            "输出 {:.0} tok/s",
                             metrics.output_tokens as f64 / (info.duration_ms as f64 / 1000.)
                         ));
                     }
                     let headline = if summary.is_empty() {
-                        "Turn tokens".into()
+                        "本轮 token".into()
                     } else {
                         summary.join(" · ")
                     };
                     let detail = [
-                        (metrics.input_tokens, "input"),
-                        (metrics.output_tokens, "output"),
-                        (metrics.cache_read_tokens, "cached"),
+                        (metrics.input_tokens, "输入"),
+                        (metrics.output_tokens, "输出"),
+                        (metrics.cache_read_tokens, "缓存"),
                     ]
                     .into_iter()
                     .filter(|(n, _)| *n > 0)
@@ -2628,7 +2628,7 @@ impl TranscriptView {
             {
                 tool.state = ToolState::Cancelled;
                 if tool.output.is_empty() {
-                    tool.output = "Cancelled".into();
+                    tool.output = "已取消".into();
                 }
                 let previous_bytes = row.text.len();
                 row.text = serde_json::to_string(&tool).unwrap_or_else(|_| row.text.clone());
@@ -3423,7 +3423,7 @@ impl TranscriptView {
             {
                 let group = phase.unwrap();
                 let (title, icon) = if group.calls.is_empty() {
-                    (if active { "Thinking…" } else { "Thought" }.into(), "minus")
+                    (if active { "思考中…" } else { "已思考" }.into(), "minus")
                 } else {
                     crate::activity::summary(&group.calls, active)
                 };
@@ -3488,7 +3488,7 @@ impl TranscriptView {
                 if !elsewhere {
                     let body = match document {
                         Some(document) => Body::Visual(Arc::new(document)),
-                        None => Body::Plain("This visual could not be loaded.".into()),
+                        None => Body::Plain("无法加载此可视化内容。".into()),
                     };
                     self.rows.push(UiRow {
                         key: (0, 0),
@@ -4554,7 +4554,7 @@ impl TranscriptView {
                         .child(
                             icon_button(
                                 "copy-code",
-                                if copied { "Copied" } else { "Copy code" },
+                                if copied { "已拷贝" } else { "拷贝代码" },
                                 if copied { "check" } else { "copy" },
                             )
                             .on_click(cx.listener(
@@ -4819,16 +4819,16 @@ impl TranscriptView {
                                 div()
                                     .id(("interjection-label", message_start))
                                     .role(Role::Group)
-                                    .aria_label(format!("Interjection: {}", note.label()))
+                                    .aria_label(format!("插话：{}", note.label()))
                                     .text_size(px(12.))
                                     .text_color(content(0.55))
                                     .child(note.label().to_owned()),
                             )
                             .when_some(severity, |d, severity| {
                                 let label = match severity {
-                                    "blocker" => "Blocker",
-                                    "concern" => "Concern",
-                                    "nit" => "Nit",
+                                    "blocker" => "阻塞",
+                                    "concern" => "疑虑",
+                                    "nit" => "小问题",
                                     value => value,
                                 };
                                 d.child(
@@ -4859,7 +4859,7 @@ impl TranscriptView {
                                 .aria_expanded(open)
                                 .text_size(px(11.))
                                 .text_color(content(0.5))
-                                .child(if open { "Show less" } else { "Show more" })
+                                .child(if open { "收起" } else { "展开" })
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.toggle(message_start, cx);
                                 })),
@@ -4920,9 +4920,9 @@ impl TranscriptView {
                     .unwrap_or(!self.fold_work);
                 let label = if expandable {
                     if open {
-                        "Hide the work".into()
+                        "隐藏工作过程".into()
                     } else {
-                        "Show the work".into()
+                        "显示工作过程".into()
                     }
                 } else {
                     title.clone()
@@ -5040,8 +5040,8 @@ impl TranscriptView {
                     .id(("phase", group))
                     .role(Role::Button)
                     .aria_label(format!(
-                        "{} the steps for {title}",
-                        if open { "Hide" } else { "Show" }
+                        "{}步骤：{title}",
+                        if open { "隐藏" } else { "显示" }
                     ))
                     .aria_expanded(open)
                     .group("activity-phase")
@@ -5150,7 +5150,7 @@ impl TranscriptView {
                     .flat_map(|block| markdown::rows(&block.block))
                     .map(|row| markdown::row_text(&row))
                     .find(|text| !text.trim().is_empty())
-                    .unwrap_or_else(|| "Thinking…".into())
+                    .unwrap_or_else(|| "思考中…".into())
                     .split_whitespace()
                     .collect::<Vec<_>>()
                     .join(" ");
@@ -5160,8 +5160,8 @@ impl TranscriptView {
                     .debug_selector(move || format!("thinking-{message_start}"))
                     .role(Role::Button)
                     .aria_label(format!(
-                        "{} thinking: {summary}",
-                        if open { "Hide" } else { "Show" }
+                        "{}思考：{summary}",
+                        if open { "隐藏" } else { "显示" }
                     ))
                     .aria_expanded(open)
                     .flex()
@@ -5174,7 +5174,7 @@ impl TranscriptView {
                     .hover(|s| s.text_color(content(0.8)))
                     .when(!nested_phase, |d| d.child(icon("minus", 14.)))
                     .child(div().min_w_0().flex_1().truncate().child(if open {
-                        "Thinking".into()
+                        "思考".into()
                     } else {
                         summary
                     }))
@@ -5423,7 +5423,7 @@ impl TranscriptView {
                                     .line_height(px(16.))
                                     .text_color(content(0.6))
                                     .hover(|s| s.bg(content(0.08)).text_color(content(1.)))
-                                    .child(if collapsed { "Show more" } else { "Show less" })
+                                    .child(if collapsed { "展开" } else { "收起" })
                                     .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| {
                                         cx.stop_propagation()
                                     })
@@ -5909,9 +5909,9 @@ impl Render for TranscriptView {
             .on_mouse_up_out(gpui::MouseButton::Left, cx.listener(Self::finish_selection))
             .role(Role::Log)
             .aria_label(if self.document {
-                "Note body"
+                "笔记正文"
             } else {
-                "Conversation transcript"
+                "对话记录"
             })
             .relative()
             .size_full()
@@ -6013,7 +6013,7 @@ impl Render for TranscriptView {
                                         .id("jump-to-bottom")
                                         .child(self.jump_anchor.probe())
                                         .role(Role::Button)
-                                        .aria_label("Scroll to bottom")
+                                        .aria_label("滚动到底部")
                                         .relative()
                                         .flex()
                                         .items_center()

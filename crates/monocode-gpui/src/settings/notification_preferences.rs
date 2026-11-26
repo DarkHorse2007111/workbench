@@ -19,11 +19,11 @@ use std::{
 };
 
 pub(crate) const CATEGORIES: [(&str, &str); 5] = [
-    ("pullRequests", "Pull requests / Merge requests"),
-    ("issues", "Issues and Linear tasks"),
-    ("agentFinished", "Agent finished"),
-    ("agentInput", "Agent approvals and questions"),
-    ("reminders", "Reminders"),
+    ("pullRequests", "拉取请求 / 合并请求"),
+    ("issues", "议题和 Linear 任务"),
+    ("agentFinished", "智能体已完成"),
+    ("agentInput", "智能体审批和问题"),
+    ("reminders", "提醒"),
 ];
 fn path_key(path: &str) -> String {
     let windows =
@@ -354,15 +354,15 @@ impl SettingsView {
                     .gap_2()
                     .text_size(px(12.))
                     .text_color(content(0.45))
-                    .child("Permission needed")
+                    .child("需要权限")
                     .child(
                         secondary_button(
                             "notifications-system-settings",
-                            "Open System Settings",
+                            "打开系统设置",
                             false,
                             false,
                         )
-                        .child("Open System Settings")
+                        .child("打开系统设置")
                         .on_click(cx.listener(|this, _, _, cx| {
                             let _ = platform::open_settings();
                             this.probe_notification_permission(false, cx);
@@ -374,7 +374,7 @@ impl SettingsView {
                 div()
                     .text_size(px(12.))
                     .text_color(content(0.45))
-                    .child("Not available on this platform")
+                    .child("此平台不支持")
                     .into_any_element(),
             ],
             _ => Vec::new(),
@@ -453,7 +453,7 @@ impl SettingsView {
             let day = if at.date_naive() == now.date_naive() {
                 ""
             } else {
-                "Tomorrow, "
+                "明天，"
             };
             items.push(
                 MenuAction::new(
@@ -467,9 +467,9 @@ impl SettingsView {
                 .into(),
             );
         }
-        items.push(MenuAction::new("mute:indefinite", "Until resumed").into());
-        items.push(MenuAction::new("mute:custom", "Choose date and time").into());
-        let menu = cx.new(|cx| Menu::new("Mute notifications", items, window, cx).width(244.));
+        items.push(MenuAction::new("mute:indefinite", "直到手动恢复").into());
+        items.push(MenuAction::new("mute:custom", "选择日期和时间").into());
+        let menu = cx.new(|cx| Menu::new("暂停通知", items, window, cx).width(244.));
         let targets = ids.clone();
         let events = cx.subscribe(&menu, move |this, _, event: &MenuEvent, cx| {
             if let MenuEvent::Picked(id, _) = event {
@@ -488,7 +488,7 @@ impl SettingsView {
                         .map(|at| at.with_timezone(&Local).format("%H:%M").to_string())
                         .unwrap_or_default();
                     let field = cx.new(|cx| {
-                        let mut field = input::Input::field("Time", "HH:mm", content(0.4), cx);
+                        let mut field = input::Input::field("时间", "HH:mm", content(0.4), cx);
                         field.set_text(text, cx);
                         field
                     });
@@ -543,18 +543,18 @@ impl SettingsView {
         let status = if muted.is_empty() {
             String::new()
         } else if ids.len() > 1 {
-            format!("{} of {} projects muted", muted.len(), ids.len())
+            format!("已暂停 {} / {} 个项目的通知", muted.len(), ids.len())
         } else {
             match self.prefs.project_notifications[&ids[0]]["mutedUntil"].as_u64() {
                 Some(at) => chrono::DateTime::from_timestamp_millis(at as i64)
                     .map(|at| {
                         format!(
-                            "Muted until {}",
-                            at.with_timezone(&Local).format("%b %-d, %Y, %-H:%M")
+                            "暂停通知至 {}",
+                            at.with_timezone(&Local).format("%Y年%-m月%-d日 %-H:%M")
                         )
                     })
                     .unwrap_or_default(),
-                None => "Muted until resumed".into(),
+                None => "通知已暂停，直到手动恢复".into(),
             }
         };
         let anchor = AnchorSlot::default();
@@ -579,11 +579,11 @@ impl SettingsView {
                 d.child(
                     secondary_button(
                         format!("resume-{key}"),
-                        "Resume notifications",
+                        "恢复通知",
                         false,
                         false,
                     )
-                    .child("Resume notifications")
+                    .child("恢复通知")
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.update(cx, |p| {
                             p.mute_projects(&resume_ids, None, monocode_core::time::now_ms())
@@ -595,9 +595,9 @@ impl SettingsView {
                 secondary_button(
                     format!("mute-{key}"),
                     if muted.is_empty() {
-                        "Mute notifications"
+                        "暂停通知"
                     } else {
-                        "Change mute duration"
+                        "更改暂停时长"
                     },
                     false,
                     ids.is_empty(),
@@ -605,7 +605,7 @@ impl SettingsView {
                 .relative()
                 .child(anchor.probe())
                 .child(icon("bell-off", 14.))
-                .child(if muted.is_empty() { "Mute" } else { "Muted" })
+                .child(if muted.is_empty() { "暂停通知" } else { "已暂停通知" })
                 .child(icon("chevron-down", 12.))
                 .on_click(cx.listener(move |this, _, window, cx| {
                     this.open_notification_mute(ids.clone(), trigger.clone(), window, cx)
@@ -642,12 +642,12 @@ impl SettingsView {
                     .child(
                         secondary_button(
                             "notification-select-all",
-                            "Select all projects",
+                            "选择所有项目",
                             false,
                             false,
                         )
                         .child(if selected.is_empty() {
-                            "Select all projects".into()
+                            "选择所有项目".into()
                         } else {
                             format!("{} selected", selected.len())
                         })
@@ -691,15 +691,15 @@ impl SettingsView {
                 })
                 .count();
             let status = if muted {
-                "All notifications paused".into()
+                "所有通知已暂停".into()
             } else if enabled_count == categories.len() {
-                "All categories enabled".into()
+                "所有类别已启用".into()
             } else {
                 format!("{enabled_count} of {} enabled", categories.len())
             };
             let mut category_rows = Vec::new();
             if muted {
-                category_rows.push(div().id("project-notification-accessible-2").role(Role::Status).py_3().text_size(px(12.)).text_color(content(0.45)).child("Your category choices apply when notifications resume. You can edit them while muted.").into_any_element());
+                category_rows.push(div().id("project-notification-accessible-2").role(Role::Status).py_3().text_size(px(12.)).text_color(content(0.45)).child("通知恢复后会应用你选择的类别。暂停期间也可以修改。").into_any_element());
             }
             for (cat, label) in categories {
                 let category = (*cat).to_owned();
@@ -723,7 +723,7 @@ impl SettingsView {
                                     "notification-category-{id}-{cat}"
                                 )))
                                 .role(Role::Switch)
-                                .aria_label(format!("{label} for {}", project.name))
+                                .aria_label(format!("{} 的{label}", project.name))
                                 .aria_toggled(if enabled {
                                     gpui::Toggled::True
                                 } else {
@@ -779,7 +779,7 @@ impl SettingsView {
                                 d.child(
                                     secondary_button(
                                         format!("select-notification-{id}"),
-                                        format!("Select {}", project.name),
+                                        format!("选择 {}", project.name),
                                         false,
                                         false,
                                     )
@@ -808,7 +808,7 @@ impl SettingsView {
                                     )))
                                     .role(Role::Button)
                                     .aria_label(format!(
-                                        "Notification categories for {} ({})",
+                                        "{} 的通知类别（{}）",
                                         project.name, project.detail
                                     ))
                                     .cursor_pointer()
@@ -837,7 +837,7 @@ impl SettingsView {
                                                     .child(format!(
                                                         "{}{status}",
                                                         if project.kind == "local" {
-                                                            "Local project · "
+                                                            "本地项目 · "
                                                         } else {
                                                             ""
                                                         }
@@ -876,10 +876,10 @@ impl SettingsView {
             );
         }
         if projects.is_empty() {
-            rows.push(div().id("project-notification-accessible-3").role(Role::Status).px_4().py(px(14.)).text_size(px(12.)).text_color(content(0.45)).child("Open a project or connect an Inbox provider to configure its notifications.").into_any_element());
+            rows.push(div().id("project-notification-accessible-3").role(Role::Status).px_4().py(px(14.)).text_size(px(12.)).text_color(content(0.45)).child("打开项目或连接收件箱服务商以配置通知。").into_any_element());
         }
-        self.group(Some("project-notifications"),true,"Project notifications",Some("Choose sounds, banners and sidebar indicators by category. Mute pauses them without changing your choices. Unread items stay marked in Inbox.".into()),
-            Some(secondary_button("notification-select-projects",if selecting {"Done"} else {"Select projects"},false,projects.is_empty()).child(if selecting {"Done"} else {"Select projects"})
+        self.group(Some("project-notifications"),true,"项目通知",Some("按类别选择提示音、横幅和侧边栏标记。暂停通知不会更改这些选择，收件箱仍会标记未读项。".into()),
+            Some(secondary_button("notification-select-projects",if selecting {"完成"} else {"选择项目"},false,projects.is_empty()).child(if selecting {"完成"} else {"选择项目"})
                 .on_click(cx.listener(|this,_,_,cx| {this.notification_state.selecting = !this.notification_state.selecting;this.notification_state.selected.clear();cx.notify();})).into_any_element()),rows)
     }
     pub(super) fn notification_overlay(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -913,7 +913,7 @@ impl SettingsView {
                     div()
                         .id("project-notification-accessible-4")
                         .role(Role::Dialog)
-                        .aria_label("Mute project notifications")
+                        .aria_label("暂停项目通知")
                         .w(px(280.))
                         .p_3()
                         .rounded_lg()
@@ -926,7 +926,7 @@ impl SettingsView {
                                 .mb_3()
                                 .text_size(px(11.))
                                 .text_color(content(0.45))
-                                .child("Mute all notifications until"),
+                                .child("暂停所有通知至"),
                         )
                         .child(self.mute_calendar(custom, cx))
                         .child(
@@ -934,7 +934,7 @@ impl SettingsView {
                                 .mt_3()
                                 .text_size(px(10.))
                                 .text_color(content(0.4))
-                                .child("Time · Local time, 24-hour"),
+                                .child("时间 · 本地时间，24 小时制"),
                         )
                         .child(
                             div()
@@ -967,11 +967,11 @@ impl SettingsView {
                                 .child(
                                     secondary_button(
                                         "cancel-custom-notification-mute",
-                                        "Cancel",
+                                        "取消",
                                         false,
                                         false,
                                     )
-                                    .child("Cancel")
+                                    .child("取消")
                                     .on_click(cx.listener(
                                         |this, _, _, cx| {
                                             this.notification_state.custom = None;
@@ -982,11 +982,11 @@ impl SettingsView {
                                 .child(
                                     secondary_button(
                                         "save-custom-notification-mute",
-                                        "Mute until then",
+                                        "暂停至该时间",
                                         false,
                                         false,
                                     )
-                                    .child("Mute until then")
+                                    .child("暂停至该时间")
                                     .on_click(cx.listener(
                                         |this, _, _, cx| {
                                             let Some(custom) = &this.notification_state.custom
@@ -1022,9 +1022,9 @@ impl SettingsView {
                                                         .unwrap()
                                                         .error = Some(
                                                         if parsed.is_some() {
-                                                            "Choose a date and time in the future."
+                                                            "请选择将来的日期和时间。"
                                                         } else {
-                                                            "Choose a valid date and time."
+                                                            "请选择有效的日期和时间。"
                                                         }
                                                         .into(),
                                                     );
@@ -1136,7 +1136,7 @@ impl SettingsView {
                             .child(
                                 secondary_button(
                                     "mute-previous-month",
-                                    "Previous month",
+                                    "上个月",
                                     false,
                                     previous_disabled,
                                 )
@@ -1155,7 +1155,7 @@ impl SettingsView {
                                 )),
                             )
                             .child(
-                                secondary_button("mute-next-month", "Next month", false, false)
+                                secondary_button("mute-next-month", "下个月", false, false)
                                     .child(icon("chevron-right", 14.))
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         if let Some(custom) = &mut this.notification_state.custom {
@@ -1170,7 +1170,7 @@ impl SettingsView {
                 div()
                     .id("notification-mute-calendar")
                     .role(Role::Grid)
-                    .aria_label("Choose date")
+                    .aria_label("选择日期")
                     .track_focus(&custom.focus)
                     .tab_index(0)
                     .on_mouse_down(
@@ -1215,7 +1215,7 @@ impl SettingsView {
                     .flex_col()
                     .child(
                         div().flex().children(
-                            ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+                            ["一", "二", "三", "四", "五", "六", "日"]
                                 .into_iter()
                                 .map(|day| {
                                     div()

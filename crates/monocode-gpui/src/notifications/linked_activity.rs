@@ -68,27 +68,27 @@ impl Render for LinkedActivity {
         let session = card.session;
         let number = card.item.number;
         let kind = if card.item.kind == "pr" {
-            "Pull request"
+            "拉取请求"
         } else {
-            "Issue"
+            "议题"
         };
         let latest = card.entries.first();
         let discussion = latest
             .is_some_and(|e| matches!(e.kind.as_str(), "comment" | "review" | "review_comment"));
         let commit = latest.is_some_and(|e| e.kind == "commit");
         let agent_label = if discussion {
-            "Address with agent"
+            "交给智能体处理"
         } else if commit {
-            "Review with agent"
+            "让智能体审查"
         } else {
-            "Continue with agent"
+            "让智能体继续"
         };
         let open_label = if commit {
-            "Open commit"
+            "打开提交"
         } else if card.item.kind == "pr" {
-            "Open PR"
+            "打开 PR"
         } else {
-            "Open issue"
+            "打开议题"
         };
         let item_url = card.item.url.clone();
         let open_url = latest
@@ -118,13 +118,13 @@ impl Render for LinkedActivity {
                     .flex_1()
                     .text_size(px(12.))
                     .font_weight(gpui::FontWeight::SEMIBOLD)
-                    .child("GitHub activity"),
+                    .child("GitHub 动态"),
             )
             .child(
                 div()
                     .id("dismiss-linked-activity")
                     .role(Role::Button)
-                    .aria_label(format!("Dismiss updates for {kind} {number}"))
+                    .aria_label(format!("忽略{kind} {number} 的更新"))
                     .cursor_pointer()
                     .size(px(24.))
                     .flex()
@@ -174,23 +174,23 @@ impl Render for LinkedActivity {
         for (ix, entry) in card.entries.iter().take(3).enumerate() {
             let url = entry.url.clone();
             let label = match entry.kind.as_str() {
-                "commit" => format!("Commit {}", entry.id.chars().take(7).collect::<String>()),
-                "review" => "Review".into(),
-                "review_comment" => "Review comment".into(),
-                _ => "Comment".into(),
+                "commit" => format!("提交 {}", entry.id.chars().take(7).collect::<String>()),
+                "review" => "审查".into(),
+                "review_comment" => "审查评论".into(),
+                _ => "评论".into(),
             };
             let relative = chrono::DateTime::parse_from_rfc3339(&entry.created_at)
                 .ok()
                 .map(|at| {
                     let minutes = (chrono::Utc::now().timestamp() - at.timestamp()).max(0) / 60;
                     if minutes < 1 {
-                        "just now".into()
+                        "刚刚".into()
                     } else if minutes < 60 {
-                        format!("{minutes}m ago")
+                        format!("{minutes} 分钟前")
                     } else if minutes < 1440 {
-                        format!("{}h ago", minutes / 60)
+                        format!("{} 小时前", minutes / 60)
                     } else {
-                        format!("{}d ago", minutes / 1440)
+                        format!("{} 天前", minutes / 1440)
                     }
                 })
                 .unwrap_or_default();
@@ -232,7 +232,7 @@ impl Render for LinkedActivity {
                             .line_height(px(19.5))
                             .text_color(content(0.65))
                             .child(if entry.text.is_empty() {
-                                "No message".to_owned()
+                                "无内容".to_owned()
                             } else {
                                 entry.text.clone()
                             }),
@@ -251,7 +251,7 @@ impl Render for LinkedActivity {
                         div()
                             .text_size(px(11.))
                             .text_color(content(0.75))
-                            .child(format!("{terminal}   Clean up this session")),
+                            .child(format!("{terminal}   清理此会话")),
                     )
                     .child(
                         div()
@@ -278,9 +278,9 @@ impl Render for LinkedActivity {
                                         ))
                                     })
                                     .child(if self.cleanup == Some(Cleanup::Archive) {
-                                        "Archiving…"
+                                        "正在归档…"
                                     } else {
-                                        "Archive session"
+                                        "归档会话"
                                     }),
                             )
                             .child(
@@ -303,9 +303,9 @@ impl Render for LinkedActivity {
                                         ))
                                     })
                                     .child(if self.cleanup == Some(Cleanup::Delete) {
-                                        "Deleting…"
+                                        "正在删除…"
                                     } else {
-                                        "Delete…"
+                                        "删除…"
                                     }),
                             ),
                     ),
@@ -373,7 +373,7 @@ impl Render for LinkedActivity {
         super::surface::glass_frame()
             .id("linked-work-item-update-notice")
             .role(Role::Status)
-            .aria_label(format!("New activity on {kind} {number}"))
+            .aria_label(format!("{kind} {number} 有新动态"))
             .w(px(320.))
             .child(body)
             .into_any_element()

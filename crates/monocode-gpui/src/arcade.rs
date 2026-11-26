@@ -305,12 +305,12 @@ impl Render for Arcade {
                     div()
                         .id(m)
                         .role(Role::Button)
-                        .aria_label(format!("Difficulty {m}"))
+                        .aria_label(format!("难度 {m}"))
                         .px_2()
                         .py_1()
                         .border_1()
                         .border_color(content(if mode == m { 0.4 } else { 0.1 }))
-                        .child(m)
+                        .child(match m { "low" => "低", "mid" => "中", _ => "高" })
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.mode = m;
                             cx.notify();
@@ -319,9 +319,9 @@ impl Render for Arcade {
             let release = div()
                 .id("release-arcade")
                 .role(Role::Button)
-                .aria_label("Release game")
+                .aria_label("退出游戏")
                 .cursor_pointer()
-                .child("esc · release")
+                .child("esc · 退出")
                 .on_click(cx.listener(|this, _, window, cx| this.release(window, cx)));
             root = root.child(
                 div()
@@ -336,7 +336,7 @@ impl Render for Arcade {
                     .text_size(px(11.))
                     .font_family(crate::fonts::mono())
                     .child(format!(
-                        "score {} {}",
+                        "得分 {} {}",
                         self.frame.score,
                         if index == 0 {
                             "•".repeat(self.frame.lives as usize)
@@ -352,9 +352,9 @@ impl Render for Arcade {
                 .id("play-arcade")
                 .role(Role::Button)
                 .aria_label(if index == 0 {
-                    "Take control of Pac-man"
+                    "开始玩吃豆人"
                 } else {
-                    "Take control of Snake"
+                    "开始玩贪吃蛇"
                 })
                 .opacity(0.)
                 .group_hover("empty-session-arcade", |s| s.opacity(1.))
@@ -362,9 +362,9 @@ impl Render for Arcade {
                 .font_family(crate::fonts::mono())
                 .text_size(px(11.))
                 .child(if index == 0 {
-                    "[ take control · pac-man ]"
+                    "[ 开始游戏 · 吃豆人 ]"
                 } else {
-                    "[ take control · snake ]"
+                    "[ 开始游戏 · 贪吃蛇 ]"
                 })
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.previous = window.focused(cx);
@@ -384,7 +384,7 @@ impl Render for Arcade {
                     div()
                         .id(("game", i))
                         .role(Role::Button)
-                        .aria_label(if i == 0 { "pac-man" } else { "snake" })
+                        .aria_label(if i == 0 { "吃豆人" } else { "贪吃蛇" })
                         .size_4()
                         .flex()
                         .items_center()

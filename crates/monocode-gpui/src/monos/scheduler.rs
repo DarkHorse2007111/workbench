@@ -145,7 +145,7 @@ fn when(at: u64, now: u64) -> String {
     let today = chrono::DateTime::from_timestamp_millis(now as i64)
         .map(|d| d.with_timezone(&chrono::Local).date_naive());
     if Some(at.date_naive()) == today {
-        format!("Today {}", at.format("%H:%M"))
+        format!("今天 {}", at.format("%H:%M"))
     } else if now.saturating_sub(at.timestamp_millis().max(0) as u64) < 6 * 24 * 60 * 60 * 1000 {
         at.format("%a %H:%M").to_string()
     } else {
@@ -320,7 +320,7 @@ impl Monos {
     pub(super) fn habits_list(&mut self, mono: &Mono, cx: &mut Context<Self>) -> AnyElement {
         let filter = self.field(
             "mono-habit-search",
-            "Search habits…",
+            "搜索定时任务…",
             String::new(),
             false,
             cx,
@@ -342,13 +342,13 @@ impl Monos {
         let no_matches = !self.habits.is_empty() && groups.iter().all(|items| items.is_empty());
         let list = div().id("mono-habits-list").debug_selector(|| "mono-habits-list".into())
             .flex_1().min_h_0().min_w_0().overflow_y_scroll().p_2().flex().flex_col().gap_4()
-            .when(no_matches, |d| d.child(empty_state("search-01", "No habits match this search.")))
+            .when(no_matches, |d| d.child(empty_state("search-01", "没有匹配的定时任务。")))
             .when(self.habits.is_empty(), |d| d.child(
                 div().flex_1().min_h(px(160.)).flex().flex_col().items_center().justify_center()
                     .gap_3().px_6().py_10().text_center().text_size(px(12.)).line_height(px(18.))
                     .text_color(content(0.55)).child(icon("clock", 18.))
-                    .child(format!("Ask {} to put recurring work on a schedule, like a morning digest or a weekly report.", mono.label()))))
-            .children(["Up next today", "Done today", "Later"].into_iter().zip(groups).filter(|(_, items)| !items.is_empty()).map(|(title, items)| {
+                    .child(format!("让 {} 安排重复执行的工作，例如每日早报或每周总结。", mono.label()))))
+            .children(["今天待执行", "今天已完成", "稍后"].into_iter().zip(groups).filter(|(_, items)| !items.is_empty()).map(|(title, items)| {
                 div().flex_shrink_0().w_full().min_w_0().flex().flex_col().gap_1p5()
                     .child(div().px_2().text_size(px(11.)).text_color(content(0.4)).child(title))
                     .children(items.into_iter().map(|ix| self.habit_row(&self.habits[ix], mono, cx)))
@@ -366,13 +366,13 @@ impl Monos {
         let id = h.id.clone();
         let since = self.habit_running_since(h);
         let subtitle = if let Some(since) = since {
-            format!("Running now · {}", duration(now_ms().saturating_sub(since)))
+            format!("正在运行 · {}", duration(now_ms().saturating_sub(since)))
         } else if self.habit_busy(h) {
-            "Starting…".into()
+            "正在启动…".into()
         } else if h.enabled {
             h.schedule.label()
         } else {
-            format!("Paused · {}", h.schedule.label())
+            format!("已暂停 · {}", h.schedule.label())
         };
         super::panels::outlined(div().id(SharedString::from(format!("mono-habit-{id}"))))
             .debug_selector({
@@ -474,11 +474,11 @@ impl Monos {
                 habit_icon_button(
                     SharedString::from(format!("mono-habit-run{suffix}")),
                     if running {
-                        "Already running"
+                        "已在运行"
                     } else if busy {
-                        "Starting"
+                        "正在启动"
                     } else {
-                        "Run now"
+                        "立即运行"
                     },
                     "zap",
                 )
@@ -496,7 +496,7 @@ impl Monos {
             .child(
                 habit_icon_button(
                     SharedString::from(format!("mono-habit-toggle{suffix}")),
-                    if h.enabled { "Pause" } else { "Resume" },
+                    if h.enabled { "暂停" } else { "恢复" },
                     if h.enabled {
                         "queue-pause"
                     } else {
@@ -512,7 +512,7 @@ impl Monos {
             .child(
                 habit_icon_button(
                     SharedString::from(format!("mono-habit-delete{suffix}")),
-                    "Remove",
+                    "移除",
                     "trash",
                 )
                 .debug_selector(move || format!("mono-habit-delete{suffix}"))
@@ -538,7 +538,7 @@ impl Monos {
                     let h = all
                         .iter_mut()
                         .find(|h| h.id == id)
-                        .ok_or("Habit not found")?;
+                        .ok_or("找不到定时任务")?;
                     h.enabled = !h.enabled;
                     if h.enabled {
                         h.next_run_at = h.schedule.next(now_ms())?;
@@ -563,13 +563,13 @@ impl Monos {
                     .min_w_0()
                     .flex()
                     .flex_col()
-                    .child(self.page_header("Habit", cx))
+                    .child(self.page_header("定时任务", cx))
                     .child(
                         div()
                             .p_4()
                             .text_size(px(12.))
                             .text_color(content(0.45))
-                            .child("This habit is no longer available."),
+                            .child("此定时任务已不可用。"),
                     )
                     .into_any_element();
             };
@@ -589,19 +589,19 @@ impl Monos {
             .flex_col()
             .gap_0p5()
             .child(property(
-                "Runs",
+                "运行记录",
                 if h.enabled {
                     h.schedule.label()
                 } else {
-                    "Paused".into()
+                    "已暂停".into()
                 },
             ));
         if since.is_none() && self.habit_busy(&h) {
-            info = info.child(property("Next", "Starting…"));
+            info = info.child(property("下一步", "正在启动…"));
         } else if h.enabled {
-            info = info.child(property("Next", when(h.next_run_at, now_ms())));
+            info = info.child(property("下一步", when(h.next_run_at, now_ms())));
         }
-        let mut history = section("Recent runs");
+        let mut history = section("近期运行");
         if let Some(since) = since {
             history = history.child(
                 div()
@@ -621,7 +621,7 @@ impl Monos {
                             .rounded_full()
                             .bg(rgb(mono.color)),
                     )
-                    .child(div().flex_1().min_w_0().child("Running now"))
+                    .child(div().flex_1().min_w_0().child("正在运行"))
                     .child(
                         div()
                             .flex_shrink_0()
@@ -637,7 +637,7 @@ impl Monos {
                     .py_3()
                     .text_size(px(12.))
                     .text_color(content(0.4))
-                    .child("It hasn't run yet."),
+                    .child("尚未运行。"),
             );
         }
         for run in &h.runs {
@@ -667,7 +667,7 @@ impl Monos {
                     .flex_col()
                     .child(info)
                     .child(
-                        section("What it does").child(
+                        section("任务内容").child(
                             div()
                                 .id("mono-habit-instructions")
                                 .debug_selector(|| "mono-habit-instructions".into())
@@ -700,9 +700,9 @@ impl Monos {
             .or(run.error.as_ref())
             .is_some_and(|text| !text.is_empty());
         let (label, color) = match run.outcome.as_str() {
-            "posted" => ("Messaged you", rgb(mono.color).into()),
-            "quiet" => ("Nothing to report", content(0.25)),
-            _ => ("Couldn't finish", rgb(0xf87171).into()),
+            "posted" => ("已向你发送消息", rgb(mono.color).into()),
+            "quiet" => ("无事可报告", content(0.25)),
+            _ => ("未能完成", rgb(0xf87171).into()),
         };
         let time = format!(
             "{}{}",
@@ -818,7 +818,7 @@ impl Monos {
     }
     fn new_habit_page(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let fresh = !self.fields.contains_key("habit-name");
-        let name = self.field("habit-name", "Name", String::new(), false, cx);
+        let name = self.field("habit-name", "名称", String::new(), false, cx);
         let instructions = if let Some(field) = self.fields.get("habit-instructions") {
             field.clone()
         } else {
@@ -879,7 +879,7 @@ impl Monos {
             .habit_schedule(cx)
             .next(now_ms())
             .map(|at| when(at, now_ms()))
-            .unwrap_or_else(|_| "Choose a valid time (HH:MM)".into());
+            .unwrap_or_else(|_| "请选择有效时间（HH:MM）".into());
         div()
             .size_full()
             .min_w_0()
@@ -888,13 +888,13 @@ impl Monos {
             .flex()
             .flex_col()
             .child(
-                self.page_header("New habit", cx).child(
+                self.page_header("新建定时任务", cx).child(
                     button(
                         "mono-habit-save",
                         if self.habit_ui.saving {
-                            "Creating…"
+                            "正在创建…"
                         } else {
-                            "Create"
+                            "创建"
                         },
                     )
                     .debug_selector(|| "mono-habit-save".into())
@@ -948,11 +948,11 @@ impl Monos {
                             .flex()
                             .flex_col()
                             .gap_0p5()
-                            .child(property("Runs", self.schedule_controls(cx)))
-                            .child(property("Next", next)),
+                            .child(property("运行记录", self.schedule_controls(cx)))
+                            .child(property("下一步", next)),
                     )
                     .child(
-                        section("What it does")
+                        section("任务内容")
                             .child(
                                 div()
                                     .id("mono-habit-prompt-field")
@@ -1110,13 +1110,13 @@ impl Monos {
                 .collect()
         };
         let days = [
-            "Sunday",
-            "Monday",
-            "Tuesday",
-            "Wednesday",
-            "Thursday",
-            "Friday",
-            "Saturday",
+            "星期日",
+            "星期一",
+            "星期二",
+            "星期三",
+            "星期四",
+            "星期五",
+            "星期六",
         ];
         div()
             .id("mono-habit-schedule")
@@ -1131,13 +1131,13 @@ impl Monos {
             .py_0p5()
             .child(self.schedule_picker(
                 "habit-kind",
-                "Repeats",
+                "重复",
                 kind.clone(),
                 choices(&[
-                    ("daily", "Daily"),
-                    ("weekdays", "Weekdays"),
-                    ("weekly", "Weekly"),
-                    ("hourly", "Hourly"),
+                    ("daily", "每天"),
+                    ("weekdays", "工作日"),
+                    ("weekly", "每周"),
+                    ("hourly", "每小时"),
                 ]),
                 cx,
             ))
@@ -1145,7 +1145,7 @@ impl Monos {
                 d.child(div().text_color(content(0.45)).child("on")).child(
                     self.schedule_picker(
                         "habit-weekday",
-                        "Day",
+                        "日期",
                         self.value("habit-weekday", cx),
                         days.into_iter()
                             .enumerate()
@@ -1160,7 +1160,7 @@ impl Monos {
                 d.child(
                     self.schedule_picker(
                         "habit-minute",
-                        "Minute",
+                        "分钟",
                         self.value("habit-minute", cx),
                         [0, 15, 30, 45]
                             .into_iter()
@@ -1269,7 +1269,7 @@ impl Monos {
             habits::update(&root, &target, |all| {
                 all.iter_mut()
                     .find(|h| h.id == id)
-                    .ok_or("Habit not found")?
+                    .ok_or("找不到定时任务")?
                     .run_requested = true;
                 Ok(())
             })
@@ -1391,7 +1391,7 @@ impl Monos {
             .collect();
         for id in timed_out {
             if let Some(run) = self.running.get_mut(&id) {
-                run.failure = Some("Habit timed out while waiting for work or an answer".into());
+                run.failure = Some("定时任务在等待工作或回答时超时".into());
                 run.mailbox.clear();
                 run.view.update(cx, |v, cx| v.mono_stop(cx));
             }
@@ -1436,7 +1436,7 @@ impl Monos {
                                 duration_ms: now.saturating_sub(start),
                                 outcome: "interrupted".into(),
                                 report: None,
-                                error: Some("The app closed before this run finished".into()),
+                                error: Some("此次运行完成前应用已关闭".into()),
                             })?;
                         }
                         if h.enabled
@@ -1495,7 +1495,7 @@ impl Monos {
         self.start_run(
             id,
             heartbeat::RUN_ID.into(),
-            "Heartbeat".into(),
+            "主动检查".into(),
             text,
             true,
             cx,

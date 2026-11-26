@@ -33,8 +33,8 @@ impl Window {
     }
     pub fn reset_label(&self, now: i64) -> String {
         match self.resets_at {
-            Some(at) if at <= now => "Resets now".into(),
-            Some(at) => format!("Resets in {}", duration(at - now)),
+            Some(at) if at <= now => "即将重置".into(),
+            Some(at) => format!("{} 后重置", duration(at - now)),
             None => format!("{} window", self.label()),
         }
     }
@@ -144,7 +144,7 @@ pub fn fetch_for(
     }
     if !kind.subscription_usage() {
         return Err(FetchError::unavailable(format!(
-            "No subscription usage is available for {}.",
+            "{} 没有可用的订阅用量信息。",
             kind.label()
         )));
     }
@@ -163,7 +163,7 @@ pub fn fetch_for(
         .iter()
         .any(|s| lower.contains(s))
         {
-            FetchError::unavailable("Sign in with codex login, then refresh usage.")
+            FetchError::unavailable("请先用 codex login 登录，然后刷新用量。")
         } else {
             FetchError::failed(message)
         }
@@ -171,7 +171,7 @@ pub fn fetch_for(
     let snapshot = parse_codex(&value);
     if snapshot.windows.is_empty() && snapshot.reset_credits.is_none() {
         return Err(FetchError::unavailable(
-            "No Codex subscription usage available for this account.",
+            "这个账号没有可用的 Codex 订阅用量信息。",
         ));
     }
     Ok(snapshot)
@@ -191,7 +191,7 @@ fn fetch_devin() -> Result<Snapshot, FetchError> {
     let Some(usage) = result.usage else {
         let message = result
             .error
-            .unwrap_or_else(|| "Devin usage unavailable".into());
+            .unwrap_or_else(|| "无法获取 Devin 用量".into());
         return Err(if result.status == "unavailable" {
             FetchError::unavailable(message)
         } else {
@@ -235,7 +235,7 @@ fn fetch_opencode() -> Result<Snapshot, FetchError> {
     if result.status != "ok" {
         let message = result
             .error
-            .unwrap_or_else(|| "OpenCode Go usage unavailable".into());
+            .unwrap_or_else(|| "无法获取 OpenCode Go 用量".into());
         return Err(if result.status == "unavailable" {
             FetchError::unavailable(message)
         } else {
@@ -277,7 +277,7 @@ fn fetch_pi(model: Option<&str>) -> Result<Snapshot, FetchError> {
         pi::PiUsageProvider::OpenaiCodex
     } else {
         return Err(FetchError::unavailable(
-            "Subscription usage is unavailable for this Pi model",
+            "这个 Pi 模型没有订阅用量信息",
         ));
     };
     match pi::fetch_pi_usage(billing) {
@@ -349,7 +349,7 @@ pub fn now_ms() -> i64 {
 }
 pub fn duration(ms: i64) -> String {
     if ms <= 0 {
-        return "now".into();
+        return "片刻".into();
     }
     let minutes = ms / 60_000;
     let hours = minutes / 60;
@@ -357,19 +357,19 @@ pub fn duration(ms: i64) -> String {
         let days = hours / 24;
         let rest = hours % 24;
         if rest > 0 {
-            format!("{days}d {rest}h")
+            format!("{days}天{rest}小时")
         } else {
-            format!("{days}d")
+            format!("{days}天")
         }
     } else if hours > 0 {
         let rest = minutes % 60;
         if rest > 0 {
-            format!("{hours}h {rest}m")
+            format!("{hours}小时{rest}分")
         } else {
-            format!("{hours}h")
+            format!("{hours}小时")
         }
     } else {
-        format!("{minutes}m")
+        format!("{minutes}分钟")
     }
 }
 fn number(value: &Value, keys: &[&str]) -> Option<f64> {
@@ -446,7 +446,7 @@ fn parse_claude(value: &Value) -> Result<Snapshot, FetchError> {
         .collect::<Vec<_>>();
     if windows.is_empty() {
         return Err(FetchError::unavailable(
-            "No Claude subscription usage available for this account.",
+            "这个账号没有可用的 Claude 订阅用量信息。",
         ));
     }
     Ok(Snapshot {
@@ -616,11 +616,11 @@ mod tests {
     #[test]
     fn reset_countdowns_match_the_footer() {
         for (ms, expected) in [
-            (0, "now"),
-            (-1, "now"),
-            (47 * 60_000, "47m"),
-            (234 * 60_000, "3h 54m"),
-            (9060 * 60_000, "6d 7h"),
+            (0, "片刻"),
+            (-1, "片刻"),
+            (47 * 60_000, "47分钟"),
+            (234 * 60_000, "3小时54分"),
+            (9060 * 60_000, "6天7小时"),
         ] {
             assert_eq!(duration(ms), expected);
         }

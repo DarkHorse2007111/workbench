@@ -10,7 +10,7 @@ use crate::visuals::dither::{
 use chrono::{DateTime, Datelike, Duration as Days, Local, NaiveDate};
 use gpui::{Bounds, Div, FontWeight, Hsla, canvas, point, size};
 use monocode_core::contributions::{self, Contribution, Kind};
-use monocode_core::time::{now_ms, relative};
+use monocode_core::time::{now_ms, relative, weekday_label};
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Instant;
@@ -306,7 +306,7 @@ fn graph(days: Arc<Vec<Day>>, tint: Hsla, motion: Motion) -> AnyElement {
                 Some(if inked(x, y, tone) { tint } else { track })
             });
             let axis = Label::mono(10., content(0.45));
-            for (r, name) in [(1, "Mon"), (3, "Wed"), (5, "Fri")] {
+            for (r, name) in [(1, "周一"), (3, "周三"), (5, "周五")] {
                 axis.paint(
                     name,
                     grid.origin + point(px(-GUTTER), px(r as f32 * pitch + square / 2.)),
@@ -326,7 +326,7 @@ fn graph(days: Arc<Vec<Day>>, tint: Hsla, motion: Motion) -> AnyElement {
                 }
                 last_at = x;
                 axis.paint(
-                    &week.format("%b").to_string(),
+                    &week.format("%-m月").to_string(),
                     grid.origin + point(px(x), px(-MONTHS / 2.)),
                     Align::Left,
                     window,
@@ -338,16 +338,16 @@ fn graph(days: Arc<Vec<Day>>, tint: Hsla, motion: Motion) -> AnyElement {
             let more = Label::mono(10., content(0.4));
             let edge = (grid.origin.x.as_f32() + fits as f32 * pitch - CELL).round();
             more.paint(
-                "More",
+                "多",
                 point(px(edge), px(legend_y)),
                 Align::Right,
                 window,
                 cx,
             );
-            let right = edge - more.measure("More", window) - 6.;
+            let right = edge - more.measure("多", window) - 6.;
             let swatches = (right - 5. * pitch + CELL).round();
             more.paint(
-                "Less",
+                "少",
                 point(px(swatches - 6.), px(legend_y)),
                 Align::Right,
                 window,
@@ -373,13 +373,13 @@ fn graph(days: Arc<Vec<Day>>, tint: Hsla, motion: Motion) -> AnyElement {
                 let d = &days[ix];
                 let mut rows = vec![];
                 if d.count() == 0 {
-                    rows.push((track, "Contributions".into(), "None".into()));
+                    rows.push((track, "贡献".into(), "无".into()));
                 } else {
                     for (name, n) in [
-                        ("Commits", d.commits),
-                        ("Reviews", d.reviews),
-                        ("PRs opened", d.opened),
-                        ("PRs merged", d.merged),
+                        ("提交", d.commits),
+                        ("审查", d.reviews),
+                        ("新建拉取请求", d.opened),
+                        ("已合并的拉取请求", d.merged),
                     ] {
                         if n > 0 {
                             rows.push((tint, name.into(), n.to_string()));
@@ -387,12 +387,16 @@ fn graph(days: Arc<Vec<Day>>, tint: Hsla, motion: Motion) -> AnyElement {
                     }
                     rows.push((
                         content(0.3),
-                        "Lines".into(),
+                        "行数".into(),
                         format!("+{} −{}", d.additions, d.deletions),
                     ));
                 }
                 readout(
-                    &d.date.format("%a, %b %-d").to_string(),
+                    &format!(
+                        "{}（{}）",
+                        d.date.format("%-m月%-d日"),
+                        weekday_label(d.date.weekday())
+                    ),
                     &rows,
                     grid.origin + point(px(c as f32 * pitch + square), px(r as f32 * pitch)),
                     bounds,
@@ -571,19 +575,19 @@ impl Monos {
 
         // Identity, with a live line about what it is doing right now.
         let (live, ticker) = match (state, busy.first()) {
-            ("needs-you", _) => (true, "Waiting for your input".to_string()),
+            ("needs-you", _) => (true, "等待你的输入".to_string()),
             (_, Some(v)) if busy.len() > 1 => (
                 true,
-                format!("Working on {} +{} more", v.title, busy.len() - 1),
+                format!("正在处理 {} 及另外 {} 项", v.title, busy.len() - 1),
             ),
-            (_, Some(v)) => (true, format!("Working on {}", v.title)),
-            ("working", None) => (true, "Thinking…".to_string()),
+            (_, Some(v)) => (true, format!("正在处理 {}", v.title)),
+            ("working", None) => (true, "正在思考…".to_string()),
             _ => match mine.iter().map(|v| v.updated_at).max().filter(|t| *t > 0) {
                 Some(at) => (
                     false,
-                    format!("Idle · last active {} ago", relative(at, now)),
+                    format!("空闲 · 上次活动在 {} 前", relative(at, now)),
                 ),
-                None => (false, "Idle".to_string()),
+                None => (false, "空闲".to_string()),
             },
         };
         let header = div()
@@ -658,7 +662,7 @@ impl Monos {
         let total: u32 = days.iter().map(Day::count).sum();
         let streak = streak(&days);
         let today_stats = *days.last().expect("the graph always includes today");
-        let contributions = section("Contributions")
+        let contributions = section("贡献")
             .child(
                 div()
                     .px_1()
@@ -677,7 +681,7 @@ impl Monos {
                         div()
                             .text_size(px(12.))
                             .text_color(content(0.5))
-                            .child("in the last 6 months"),
+                            .child("最近 6 个月"),
                     )
                     .when(streak > 1, |d| {
                         d.child(
@@ -686,7 +690,7 @@ impl Monos {
                                 .text_size(px(11.))
                                 .font_features(tabular())
                                 .text_color(content(0.5))
-                                .child(format!("{streak}-day streak")),
+                                .child(format!("连续 {streak} 天")),
                         )
                     }),
             )
@@ -730,16 +734,16 @@ impl Monos {
                     .text_color(rgb(DIFF_DEL))
                     .child(format!("−{}", format_integer(today_stats.deletions as i64))),
             );
-        let today_tiles = section("Today")
+        let today_tiles = section("今天")
             .child(
                 div()
                     .flex()
                     .gap_2()
                     .child(tile(
                         figure(merged_today.to_string()).into_any_element(),
-                        "PRs merged",
+                        "已合并的拉取请求",
                     ))
-                    .child(tile(lines.into_any_element(), "Lines changed")),
+                    .child(tile(lines.into_any_element(), "更改行数")),
             )
             .child(
                 div()
@@ -747,12 +751,12 @@ impl Monos {
                     .gap_2()
                     .child(tile(
                         figure(sessions_today.to_string()).into_any_element(),
-                        "Sessions",
+                        "会话",
                     ))
                     .child(tile(
                         figure(format!("{ran_today}/{}", ran_today + still_today))
                             .into_any_element(),
-                        "Habits run",
+                        "定时任务运行次数",
                     )),
             );
 
@@ -764,14 +768,14 @@ impl Monos {
             .map(|h| (self.habit_running_since(h), h))
             .collect();
         upcoming.sort_by_key(|(running, h)| (running.is_none(), h.next_run_at));
-        let up_next = section("Up next").children(upcoming.is_empty().then(|| {
+        let up_next = section("接下来").children(upcoming.is_empty().then(|| {
             div()
                 .px_1()
                 .text_size(px(12.))
                 .line_height(px(18.))
                 .text_color(content(0.45))
                 .child(format!(
-                    "Nothing scheduled. Ask {} to put recurring work on a habit.",
+                    "暂无安排。让 {} 将重复工作设为定时任务。",
                     mono.label()
                 ))
                 .into_any_element()
@@ -781,18 +785,21 @@ impl Monos {
             let at = local_day(h.next_run_at);
             // Today's runs give their time, later ones their weekday.
             let when = match running {
-                Some(since) => format!("Running · {}", relative(since, now)),
+                Some(since) => format!("运行中 · {}", relative(since, now)),
                 None => {
                     let day = DateTime::from_timestamp_millis(h.next_run_at as i64)
                         .map(|t| {
                             let t = t.with_timezone(&Local);
-                            t.format(if at == Some(today) { "%H:%M" } else { "%a" })
-                                .to_string()
+                            if at == Some(today) {
+                                t.format("%H:%M").to_string()
+                            } else {
+                                weekday_label(t.weekday()).into()
+                            }
                         })
                         .unwrap_or_default();
                     match relative(now, h.next_run_at.max(now)) {
-                        soon if soon == "now" => format!("{day} · soon"),
-                        later => format!("{day} · in {later}"),
+                        soon if soon == "刚刚" => format!("{day} · 即将运行"),
+                        later => format!("{day} · {later}后"),
                     }
                 }
             };
@@ -875,12 +882,12 @@ impl Monos {
             .filter(|d| local_day(d.created_at) == Some(today))
             .collect();
         fresh.sort_by_key(|d| std::cmp::Reverse(d.created_at));
-        let new_today = section("New today").children(fresh.is_empty().then(|| {
+        let new_today = section("今日新增").children(fresh.is_empty().then(|| {
             div()
                 .px_1()
                 .text_size(px(12.))
                 .text_color(content(0.45))
-                .child("Nothing new yet today.")
+                .child("今天暂无新增内容。")
                 .into_any_element()
         }));
         let new_today = new_today.children(fresh.into_iter().take(4).map(|doc| {

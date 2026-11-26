@@ -26,22 +26,22 @@ pub(crate) enum Command {
     Orchestrator,
 }
 const COMMANDS: &[(Command, &str, &str)] = &[
-    (Command::New, "New conversation", "⌘N"),
-    (Command::Project, "Open project", "⌘O"),
-    (Command::Model, "Switch model", "⌘."),
-    (Command::Settings, "Open settings", "⌘,"),
-    (Command::Sidebar, "Toggle sidebar", "⌘B"),
-    (Command::Panel, "Toggle files and changes", "⌘⇧B"),
-    (Command::Terminal, "Toggle terminal", "⌘J"),
-    (Command::Layout, "Switch workspace layout", "⌘⇧L"),
+    (Command::New, "新建对话", "⌘N"),
+    (Command::Project, "打开项目", "⌘O"),
+    (Command::Model, "切换模型", "⌘."),
+    (Command::Settings, "打开设置", "⌘,"),
+    (Command::Sidebar, "切换侧边栏", "⌘B"),
+    (Command::Panel, "切换文件与更改面板", "⌘⇧B"),
+    (Command::Terminal, "切换终端", "⌘J"),
+    (Command::Layout, "切换工作区布局", "⌘⇧L"),
     (
         Command::WorkspaceStyle,
-        "Switch rounded or boxy workspace",
+        "切换圆角或直角工作区",
         "⌘⌥L",
     ),
-    (Command::Plan, "Toggle Plan mode", ""),
-    (Command::Operator, "Toggle Operator", ""),
-    (Command::Orchestrator, "Toggle Orchestrator", ""),
+    (Command::Plan, "切换计划模式", ""),
+    (Command::Operator, "切换 Operator", ""),
+    (Command::Orchestrator, "切换 Orchestrator", ""),
 ];
 pub(crate) enum Picked {
     File(String),
@@ -81,8 +81,8 @@ impl QuickOpen {
     pub(crate) fn new(cwd: String, palette: bool, cx: &mut Context<Self>) -> Self {
         let search = cx.new(|cx| {
             input::Input::field(
-                "Go to file or run a command",
-                "Search files by name…  (> for commands)",
+                "转到文件或运行命令",
+                "按名称搜索文件…（输入 > 搜索命令）",
                 content(0.35),
                 cx,
             )
@@ -236,7 +236,7 @@ impl Render for QuickOpen {
         div()
             .id("quick-open")
             .role(Role::Dialog)
-            .aria_label("Go to file or run a command")
+            .aria_label("转到文件或运行命令")
             .w_full()
             .flex()
             .flex_col()
@@ -272,7 +272,7 @@ impl Render for QuickOpen {
                 div()
                     .id("quick-open-results")
                     .role(Role::ListBox)
-                    .aria_label("Results")
+                    .aria_label("结果")
                     .p_1p5()
                     .max_h(px(380.))
                     .overflow_y_scroll()
@@ -286,9 +286,9 @@ impl Render for QuickOpen {
                                 .text_size(px(13.))
                                 .text_color(content(0.45))
                                 .child(if self.loading {
-                                    "Loading project files…".to_owned()
+                                    "正在加载项目文件…".to_owned()
                                 } else {
-                                    self.error.clone().unwrap_or_else(|| "No results".into())
+                                    self.error.clone().unwrap_or_else(|| "无结果".into())
                                 }),
                         )
                     }),
@@ -301,7 +301,7 @@ impl Render for QuickOpen {
                     .border_color(content(0.07))
                     .text_size(px(10.))
                     .text_color(content(0.35))
-                    .child("↑ ↓ navigate    ↵ open    Esc close    > commands"),
+                    .child("↑ ↓ 选择    ↵ 打开    Esc 关闭    > 命令"),
             )
     }
 }

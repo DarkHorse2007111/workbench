@@ -43,11 +43,11 @@ impl Conversation {
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
         if self.settings.worktree_removed {
-            return Err("This session’s working copy was removed. Select a branch or worktree on desktop to continue.".into());
+            return Err("此会话的工作副本已移除。请在桌面端选择分支或工作树以继续。".into());
         }
         if self.needs_history_restore() {
             self.load(cx);
-            return Err("This session is still opening on desktop. Try again in a moment.".into());
+            return Err("此会话仍在桌面端打开中，请稍后重试。".into());
         }
         let kind = Kind::from_id(&self.summary.provider);
         if automatic != Some(false)
@@ -56,16 +56,16 @@ impl Conversation {
                 .is_some_and(|center| !center.read(cx).book.exists(kind, &self.settings.account.id))
         {
             return Err(
-                "This provider account was removed. Choose an account on desktop and try again."
+                "此服务商账号已移除。请在桌面端选择账号后重试。"
                     .into(),
             );
         }
         let state = self.mobile_usage_limit(cx);
         if state.is_null() {
-            return Err("This session is no longer paused by a usage limit".into());
+            return Err("此会话已不再因用量限制而暂停".into());
         }
         if &state["token"] != token {
-            return Err("This session changed. Wait for it to refresh and try again.".into());
+            return Err("此会话已更改，请等待刷新后重试。".into());
         }
         let eligible = if automatic.is_some() {
             "canAutoResume"
@@ -74,10 +74,10 @@ impl Conversation {
         };
         if state[eligible] != true {
             return Err(format!(
-                "{}. Check the session on desktop or try again after the allowance resets.",
+                "{}。请在桌面端检查会话，或在额度重置后重试。",
                 state["resetLabel"]
                     .as_str()
-                    .unwrap_or("Cannot continue right now")
+                    .unwrap_or("目前无法继续")
             ));
         }
         if let Some(enabled) = automatic {
@@ -240,7 +240,7 @@ impl Conversation {
             .front()
             .map(|(card, _)| card.clone())
             .filter(|card| question_request_id(card.read(cx).id()) == request_id)
-            .ok_or("This question was already answered")?;
+            .ok_or("此问题已回答")?;
         match reply {
             None => card.update(cx, |card, cx| card.keep_open(cx)),
             Some(reply) => {
@@ -342,7 +342,7 @@ fn question_answers(request: &Question, reply: &Value) -> Result<Option<Vec<Vec<
     match reply["kind"].as_str() {
         Some("skipped") => return Ok(None),
         Some("answered") => {}
-        _ => return Err("Choose an answer or skip the question".into()),
+        _ => return Err("请选择回答或跳过问题".into()),
     }
     let answers: Vec<Vec<String>> = request
         .items
@@ -395,7 +395,7 @@ fn question_answers(request: &Question, reply: &Value) -> Result<Option<Vec<Vec<
         })
         .collect();
     if answers.iter().all(Vec::is_empty) {
-        return Err("Choose an answer or skip the question".into());
+        return Err("请选择回答或跳过问题".into());
     }
     Ok(Some(answers))
 }
@@ -437,13 +437,13 @@ pub(crate) fn usage_state(
         "resumeAtReset": limit.resume_at_reset,
         "canResume": supported && !busy && !waiting,
         "canAutoResume": supported && !busy && waiting,
-        "resetLabel": super::accounts::usage_reset_label(limit, now).unwrap_or_else(|| "Reset time unknown".into()),
+        "resetLabel": super::accounts::usage_reset_label(limit, now).unwrap_or_else(|| "重置时间未知".into()),
         "limitation": if settings.worktree_removed {
-            "This session’s working copy was removed. Select a branch or worktree on desktop to continue."
+            "此会话的工作副本已移除。请在桌面端选择分支或工作树以继续。"
         } else if remote {
-            "Continue this session on its remote desktop. Mobile usage-limit recovery is unavailable for this session."
+            "请在远程桌面上继续此会话。此会话不支持通过移动端恢复用量受限的运行。"
         } else {
-            "Automatic continuation requires Monocode running with this session loaded. Your preference is saved, but scheduling resumes only when the session loads again."
+            "自动继续需要 Monocode 保持运行并加载此会话。你的偏好已保存，重新加载会话后才会恢复调度。"
         },
     })
 }

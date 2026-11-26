@@ -15,176 +15,176 @@ pub(crate) const BINDINGS: &[Binding] = &[
     Binding {
         command: "App: Settings",
         keys: "⌘,",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "App: Search",
         keys: "⌘K",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     #[cfg(target_os = "macos")]
     Binding {
         command: "App: Focus Prompt",
         keys: "⌘L",
-        when: "Active chat or session",
+        when: "当前聊天或会话",
         fixed: false,
     },
     Binding {
         command: "App: Go to File",
         keys: "⌘P",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "App: Command Palette",
         keys: "⌘⇧P",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "App: Find in Files",
         keys: "⌘⇧F",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "App: Open Project",
         keys: "⌘O",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "App: New Window",
         keys: "⌘⇧N",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "App: Quick Composer",
         keys: "⌘⇧Space",
-        when: "Anywhere",
+        when: "任何位置",
         fixed: false,
     },
     Binding {
         command: "App: Toggle Sidebar",
         keys: "⌘B",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "App: Toggle Session Sidebar",
         keys: "⌘⇧B",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "App: Switch Model",
         keys: "⌘.",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "App: Toggle Mono",
         keys: "⌘I",
-        when: "Project with a mono",
+        when: "有 Mono 的项目",
         fixed: false,
     },
     Binding {
         command: "Composer: Toggle Workspace",
         keys: "⌘⇧G",
-        when: "Draft session composer",
+        when: "草稿会话的输入框",
         fixed: false,
     },
     Binding {
         command: "View: Reload",
         keys: "⌘⇧R",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "View: Zoom In",
         keys: "⌘+",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "View: Zoom Out",
         keys: "⌘-",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "View: Reset Zoom",
         keys: "⌘0",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "Tab: New",
         keys: "⌘T",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "Tab: Close Others",
         keys: "⌘⌥T",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "Tab: Close All",
         keys: "⌘⇧W",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "Tab: Next",
         keys: "⌘⇧]",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "Tab: Previous",
         keys: "⌘⇧[",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "Tab: Cycle Next",
         keys: "⌃Tab",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "Tab: Cycle Previous",
         keys: "⌃⇧Tab",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "Tab: Back",
         keys: "⌘[",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "Tab: Forward",
         keys: "⌘]",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "Tab: Activate 1–8",
         keys: "⌘1 … ⌘8",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "Tab: Activate Last",
         keys: "⌘9",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
@@ -250,7 +250,7 @@ pub(crate) const BINDINGS: &[Binding] = &[
     Binding {
         command: "Pane: Close",
         keys: "⌘W",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
@@ -268,43 +268,43 @@ pub(crate) const BINDINGS: &[Binding] = &[
     Binding {
         command: "Pane: Focus Left",
         keys: "⌘⌥←",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "Pane: Focus Right",
         keys: "⌘⌥→",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "Pane: Focus Up",
         keys: "⌘⌥↑",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "Pane: Focus Down",
         keys: "⌘⌥↓",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "Terminal: New",
         keys: "⌘`",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "Terminal: New Tab",
         keys: "⌘⇧`",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
         command: "Terminal: Toggle Dock",
         keys: "⌘J",
-        when: "Always",
+        when: "始终",
         fixed: false,
     },
     Binding {
@@ -320,6 +320,64 @@ pub(crate) const BINDINGS: &[Binding] = &[
         fixed: false,
     },
 ];
+/// The Chinese name a command is shown under. `Binding::command` itself is
+/// the persisted preference key other modules look up, so it stays English.
+pub(crate) fn command_label(command: &'static str) -> &'static str {
+    match command {
+        "App: Settings" => "应用：设置",
+        "App: Search" => "应用：搜索",
+        "App: Focus Prompt" => "应用：聚焦输入框",
+        "App: Go to File" => "应用：转到文件",
+        "App: Command Palette" => "应用：命令面板",
+        "App: Find in Files" => "应用：在文件中查找",
+        "App: Open Project" => "应用：打开项目",
+        "App: New Window" => "应用：新建窗口",
+        "App: Quick Composer" => "应用：快捷输入框",
+        "App: Toggle Sidebar" => "应用：切换侧边栏",
+        "App: Toggle Session Sidebar" => "应用：切换会话侧栏",
+        "App: Switch Model" => "应用：切换模型",
+        "App: Toggle Mono" => "应用：切换 Mono",
+        "Composer: Toggle Workspace" => "输入框：切换工作区",
+        "View: Reload" => "视图：重新加载",
+        "View: Zoom In" => "视图：放大",
+        "View: Zoom Out" => "视图：缩小",
+        "View: Reset Zoom" => "视图：重置缩放",
+        "Tab: New" => "标签页：新建",
+        "Tab: Close Others" => "标签页：关闭其他",
+        "Tab: Close All" => "标签页：全部关闭",
+        "Tab: Next" => "标签页：下一个",
+        "Tab: Previous" => "标签页：上一个",
+        "Tab: Cycle Next" => "标签页：循环切换到下一个",
+        "Tab: Cycle Previous" => "标签页：循环切换到上一个",
+        "Tab: Back" => "标签页：后退",
+        "Tab: Forward" => "标签页：前进",
+        "Tab: Activate 1–8" => "标签页：激活第 1–8 个",
+        "Tab: Activate Last" => "标签页：激活最后一个",
+        "Session: Archive" => "会话：归档",
+        "Session: Stop" => "会话：停止",
+        "Session: Previous" => "会话：上一个",
+        "Session: Next" => "会话：下一个",
+        "Session: Previous in Current Tab" => "会话：当前标签页中的上一个",
+        "Session: Next in Current Tab" => "会话：当前标签页中的下一个",
+        "Project: Previous" => "项目：上一个",
+        "Project: Next" => "项目：下一个",
+        "Project: Move Back" => "项目：向前移动",
+        "Project: Move Forward" => "项目：向后移动",
+        "Pane: Close" => "窗格：关闭",
+        "Pane: Split Right" => "窗格：向右拆分",
+        "Pane: Split Down" => "窗格：向下拆分",
+        "Pane: Focus Left" => "窗格：聚焦左侧",
+        "Pane: Focus Right" => "窗格：聚焦右侧",
+        "Pane: Focus Up" => "窗格：聚焦上方",
+        "Pane: Focus Down" => "窗格：聚焦下方",
+        "Terminal: New" => "终端：新建",
+        "Terminal: New Tab" => "终端：新建标签页",
+        "Terminal: Toggle Dock" => "终端：切换终端面板",
+        "Editor: Find" => "编辑器：查找",
+        "Editor: Replace" => "编辑器：替换",
+        _ => command,
+    }
+}
 pub(super) fn quick_composer_label(p: &Preferences) -> String {
     p.keybindings
         .get("App: Quick Composer")
@@ -388,7 +446,13 @@ impl SettingsView {
             .iter()
             .filter(|r| cfg!(target_os = "macos") || r.command != "App: Quick Composer")
             .filter(|r| {
-                format!("{} {} {}", r.command, self.binding_label(r), r.when)
+                format!(
+                    "{} {} {} {}",
+                    command_label(r.command),
+                    r.command,
+                    self.binding_label(r),
+                    r.when
+                )
                     .to_lowercase()
                     .contains(&query)
             })
@@ -406,9 +470,9 @@ impl SettingsView {
                         "{} {}",
                         rows.len(),
                         if rows.len() == 1 {
-                            "binding"
+                            "个快捷键"
                         } else {
-                            "bindings"
+                            "个快捷键"
                         }
                     )),
             )
@@ -444,13 +508,13 @@ impl SettingsView {
                 .text_size(px(11.))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(content(0.4))
-                .child(div().min_w_0().flex_1().child("COMMAND"))
-                .child(div().w(px(160.)).flex_shrink_0().child("KEYBINDING"))
-                .child(div().w(px(112.)).flex_shrink_0().child("WHEN"))
+                .child(div().min_w_0().flex_1().child("命令"))
+                .child(div().w(px(160.)).flex_shrink_0().child("快捷键"))
+                .child(div().w(px(112.)).flex_shrink_0().child("生效条件"))
                 .into_any_element(),
         ];
         if rows.is_empty() {
-            children.push(super::super::widgets::note("No matching bindings"));
+            children.push(super::super::widgets::note("没有匹配的快捷键"));
         }
         for row in rows {
             let command = row.command;
@@ -459,7 +523,7 @@ impl SettingsView {
             let disabled = self.prefs.keybindings.get(command) == Some(&None);
             let label = if recording {
                 if self.recording_preview.is_empty() {
-                    "Record…".into()
+                    "请按键…".into()
                 } else {
                     self.recording_preview.clone()
                 }
@@ -481,7 +545,7 @@ impl SettingsView {
                             .flex_1()
                             .truncate()
                             .text_color(content(if disabled { 0.45 } else { 1. }))
-                            .child(command),
+                            .child(command_label(command)),
                     )
                     .child(
                         div()
@@ -495,7 +559,10 @@ impl SettingsView {
                                     .id(gpui::SharedString::from(format!("shortcut-{command}")))
                                     .debug_selector(move || format!("shortcut-{command}"))
                                     .role(if row.fixed { Role::Label } else { Role::Button })
-                                    .aria_label(format!("Change {command} shortcut"))
+                                    .aria_label(format!(
+                                        "更改“{}”的快捷键",
+                                        command_label(command)
+                                    ))
                                     .h(px(24.))
                                     .w(px(112.))
                                     .flex()
@@ -537,7 +604,10 @@ impl SettingsView {
                                         .id(gpui::SharedString::from(format!("reset-{command}")))
                                         .debug_selector(move || format!("reset-shortcut-{command}"))
                                         .role(Role::Button)
-                                        .aria_label(format!("Reset {command} shortcut"))
+                                        .aria_label(format!(
+                                            "重置“{}”的快捷键",
+                                            command_label(command)
+                                        ))
                                         .p_1()
                                         .rounded_md()
                                         .cursor_pointer()
@@ -575,10 +645,10 @@ impl SettingsView {
                     .into_any_element(),
             );
         }
-        vec![self.group(None,true,"Shortcuts",Some("Click a shortcut to record new keys. Press Delete while recording to disable it.".into()),Some(action),children)]
+        vec![self.group(None,true,"快捷键",Some("点击某个快捷键即可录制新的按键。录制时按 Delete 可停用它。".into()),Some(action),children)]
     }
     fn binding_label(&self, row: &Binding) -> String {
-        command_shortcut(&self.prefs, row.command).unwrap_or_else(|| "Disabled".into())
+        command_shortcut(&self.prefs, row.command).unwrap_or_else(|| "已停用".into())
     }
     pub(in crate::settings) fn record_key(
         &mut self,
@@ -614,7 +684,7 @@ impl SettingsView {
         let shortcut = key.unparse();
         self.recording_preview = shortcut_label(&shortcut);
         if bare || (!key.modifiers.platform && !key.modifiers.control && !key.modifiers.alt) {
-            self.recording_error = Some("Use Command, Control, or Option with a key.".into());
+            self.recording_error = Some("请搭配 Command、Control 或 Option 键一起使用。".into());
             cx.notify();
             return;
         }
@@ -624,7 +694,7 @@ impl SettingsView {
                 "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8"
             )
         {
-            self.recording_error = Some("Tab: Activate 1–8 needs a number key from 1 to 8".into());
+            self.recording_error = Some("“标签页：激活第 1–8 个”需要使用 1 到 8 的数字键".into());
             cx.notify();
             return;
         }
@@ -638,7 +708,7 @@ impl SettingsView {
                         .and_then(|s| s.as_ref())
                         == Some(&shortcut))
         }) {
-            self.recording_error = Some(format!("Already used by {}", other.command));
+            self.recording_error = Some(format!("已被“{}”占用", command_label(other.command)));
             cx.notify();
             return;
         }

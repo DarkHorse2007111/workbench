@@ -79,7 +79,7 @@ impl Status {
         menu.setAutoenablesItems(false);
         if monos.is_empty() {
             let title = NSMenuItem::new(mtm);
-            title.setTitle(&NSString::from_str("No monos yet"));
+            title.setTitle(&NSString::from_str("暂无 Mono"));
             title.setEnabled(false);
             menu.addItem(&title);
         }
@@ -90,12 +90,12 @@ impl Status {
         menu.addItem(&NSMenuItem::separatorItem(mtm));
         menu.addItem(&Item::new(
             mtm,
-            "Quick Composer",
+            "快捷输入框",
             "composer".into(),
             run.clone(),
         ));
         menu.addItem(&NSMenuItem::separatorItem(mtm));
-        menu.addItem(&Item::new(mtm, "Quit MonoCode", "quit".into(), run));
+        menu.addItem(&Item::new(mtm, "退出 MonoCode", "quit".into(), run));
         self.item.setMenu(Some(&menu));
     }
 }

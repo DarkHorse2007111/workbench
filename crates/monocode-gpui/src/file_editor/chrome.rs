@@ -49,7 +49,7 @@ impl FileEditor {
             .id("file-breadcrumbs")
             .debug_selector(|| "file-breadcrumbs".into())
             .role(Role::Navigation)
-            .aria_label("File path")
+            .aria_label("文件路径")
             .aria_description(self.path.clone())
             .h(px(HEADER_HEIGHT))
             .flex_shrink_0()
@@ -100,8 +100,8 @@ impl FileEditor {
             .id("file-word-wrap")
             .debug_selector(|| "file-word-wrap".into())
             .role(Role::Button)
-            .aria_label("Word wrap")
-            .aria_description("Toggle word wrap (Alt+Z)")
+            .aria_label("自动换行")
+            .aria_description("切换自动换行（Alt+Z）")
             .aria_toggled(if wrap {
                 gpui::Toggled::True
             } else {
@@ -119,7 +119,7 @@ impl FileEditor {
             .text_color(content(if wrap { 1. } else { 0.45 }))
             .when(wrap, |d| d.bg(content(0.15)))
             .hover(|s| s.bg(content(0.1)).text_color(content(1.)))
-            .child("Wrap")
+            .child("换行")
             .on_click(cx.listener(|this, _, _, cx| this.toggle_word_wrap(cx)))
             .into_any_element()
     }
@@ -128,7 +128,7 @@ impl FileEditor {
         div()
             .id("file-mode")
             .role(Role::TabList)
-            .aria_label("File view")
+            .aria_label("文件视图")
             .h(px(CONTROL_HEIGHT))
             .flex_shrink_0()
             .flex()
@@ -137,7 +137,7 @@ impl FileEditor {
             .bg(content(0.1))
             .p(px(2.))
             .children(
-                [("Preview", true), ("Source", false)]
+                [("预览", true), ("源码", false)]
                     .into_iter()
                     .map(|(label, preview)| {
                         div()
@@ -182,10 +182,10 @@ impl FileEditor {
         } else {
             "UTF-8"
         };
-        let position = format!("Ln {line}, Col {column}");
+        let position = format!("第 {line} 行，第 {column} 列");
         let details = format!(
-            "{lines} {} · {encoding} · {ending}",
-            if lines == 1 { "line" } else { "lines" }
+            "共 {lines} {} · {encoding} · {ending}",
+            if lines == 1 { "行" } else { "行" }
         );
         div()
             .id("file-editor-status")

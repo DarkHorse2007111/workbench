@@ -70,7 +70,7 @@ impl Shell {
             .clone()
             .unwrap_or_else(|| conversation.summary.cwd.clone());
         if self.orchestrations.values().any(|run| run.cwd == cwd) {
-            self.error = Some("An orchestration is already using this checkout.".into());
+            self.error = Some("已有一个编排任务正在使用这个检出目录。".into());
             cx.notify();
             return;
         }
@@ -230,15 +230,15 @@ impl Shell {
                     "{}: {}{}",
                     t.task.title,
                     match t.state {
-                        State::Pending => "waiting",
-                        State::Starting => "starting",
-                        State::Running => "working",
-                        State::Done => "done",
-                        State::Failed => "failed",
-                        State::Blocked => "blocked",
+                        State::Pending => "等待中",
+                        State::Starting => "启动中",
+                        State::Running => "工作中",
+                        State::Done => "已完成",
+                        State::Failed => "失败",
+                        State::Blocked => "受阻",
                     },
                     t.session
-                        .map(|id| format!(" (session {id})"))
+                        .map(|id| format!("（会话 {id}）"))
                         .unwrap_or_default()
                 )
             })
@@ -344,7 +344,7 @@ impl Shell {
                 }
                 let store = locked(&store)?;
                 let mut summary = store.create(&provider, &project)?;
-                summary.title = format!("Agent · {}", task.title);
+                summary.title = format!("智能体 · {}", task.title);
                 store.title(summary.id, &summary.title)?;
                 settings.worktree_cwd = Some(cwd);
                 store.save_agent_settings(summary.id, &settings)?;

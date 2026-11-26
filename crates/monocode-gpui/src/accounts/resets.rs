@@ -27,14 +27,14 @@ pub(crate) fn rows(snapshot: Option<&Snapshot>) -> Vec<ResetRow> {
                 .title
                 .clone()
                 .filter(|s| !s.trim().is_empty())
-                .unwrap_or_else(|| format!("Banked reset {}", i + 1)),
+                .unwrap_or_else(|| format!("已存的重置 {}", i + 1)),
         })
         .collect();
     for i in rows.len()..credits.available_count as usize {
         rows.push(ResetRow {
             key: format!("unlisted:{i}"),
             credit: None,
-            title: format!("Banked reset {}", i + 1),
+            title: format!("已存的重置 {}", i + 1),
         });
     }
     rows
@@ -53,11 +53,11 @@ impl ResetAction {
     pub(crate) fn message(&self) -> Option<&str> {
         Some(match self.result.as_ref()? {
             Ok(outcome) => match outcome.as_str() {
-                "reset" => "Codex usage was reset.",
-                "nothingToReset" => "There’s no active usage to reset.",
-                "noCredit" => "No banked resets are available.",
-                "alreadyRedeemed" => "That reset was already used.",
-                _ => "Codex returned an unknown reset result.",
+                "reset" => "Codex 用量已重置。",
+                "nothingToReset" => "当前没有可重置的用量。",
+                "noCredit" => "没有可用的已存重置次数。",
+                "alreadyRedeemed" => "这次重置已经用过了。",
+                _ => "Codex 返回了未知的重置结果。",
             },
             Err(error) => error,
         })

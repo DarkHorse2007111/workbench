@@ -48,20 +48,20 @@ impl Card {
                 .count()
         };
         let parts = [
-            (count("commit"), "commit"),
-            (count("review"), "review"),
-            (count("comment"), "comment"),
+            (count("commit"), "提交"),
+            (count("review"), "审查"),
+            (count("comment"), "评论"),
         ]
         .into_iter()
         .filter(|(n, _)| *n > 0)
-        .map(|(n, k)| format!("{n} new {k}{}", if n == 1 { "" } else { "s" }))
+        .map(|(n, k)| format!("{n} 条新{k}{}", if n == 1 { "" } else { "" }))
         .collect::<Vec<_>>();
         if !parts.is_empty() {
             parts.join(" · ")
         } else if self.details_error {
-            "Updated on GitHub · details unavailable".into()
+            "GitHub 上有更新 · 无法获取详情".into()
         } else {
-            "Metadata or status changed".into()
+            "元数据或状态有变化".into()
         }
     }
     pub(crate) fn terminal_label(&self) -> Option<&'static str> {
@@ -69,9 +69,9 @@ impl Card {
             self.item.kind.as_str(),
             self.state.to_ascii_lowercase().as_str(),
         ) {
-            ("pr", "merged") => Some("Pull request merged"),
-            ("pr", "closed") => Some("Pull request closed"),
-            ("issue", "closed") => Some("Issue closed"),
+            ("pr", "merged") => Some("拉取请求已合并"),
+            ("pr", "closed") => Some("拉取请求已关闭"),
+            ("issue", "closed") => Some("议题已关闭"),
             _ => None,
         }
     }

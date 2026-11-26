@@ -112,14 +112,14 @@ impl GitPicker {
         let search = cx.new(|cx| {
             input::Input::field(
                 if mode == Mode::Worktree {
-                    "Search working copies"
+                    "搜索工作副本"
                 } else {
-                    "Search branches"
+                    "搜索分支"
                 },
                 if mode == Mode::Worktree {
-                    "Search working copies…"
+                    "搜索工作副本…"
                 } else {
-                    "Search branches…"
+                    "搜索分支…"
                 },
                 content(0.4),
                 cx,
@@ -184,7 +184,7 @@ impl GitPicker {
                 .filter(|tree| {
                     format!(
                         "{} {}",
-                        tree.branch.as_deref().unwrap_or("detached"),
+                        tree.branch.as_deref().unwrap_or("detached 分离"),
                         tree.path
                     )
                     .to_lowercase()
@@ -302,7 +302,7 @@ impl gpui::Render for GitPicker {
                         (branch.name, branch.remote, selected, false, "git-branch")
                     }
                     Choice::Create(name) => (
-                        format!("Create branch ‘{name}’"),
+                        format!("创建分支“{name}”"),
                         None,
                         false,
                         false,
@@ -322,12 +322,12 @@ impl gpui::Render for GitPicker {
                         (
                             tree.branch.unwrap_or_else(|| {
                                 format!(
-                                    "Detached {}",
+                                    "分离 HEAD {}",
                                     tree.head.chars().take(7).collect::<String>()
                                 )
                             }),
                             Some(if tree.main {
-                                "Project folder".into()
+                                "项目文件夹".into()
                             } else {
                                 tree.path
                             }),
@@ -398,13 +398,13 @@ impl gpui::Render for GitPicker {
             })
             .role(Role::Dialog)
             .aria_label(if existing_only {
-                "Existing worktrees"
+                "现有工作树"
             } else if self.mode == Mode::Worktree {
-                "Working copies"
+                "工作副本"
             } else if self.mode == Mode::Base {
-                "Worktree base branch"
+                "工作树基础分支"
             } else {
-                "Branches"
+                "分支"
             })
             .key_context("GitPicker")
             .w_full()
@@ -459,7 +459,7 @@ impl gpui::Render for GitPicker {
                 div()
                     .id("git-choices")
                     .role(Role::ListBox)
-                    .aria_label("Working copy options")
+                    .aria_label("工作副本选项")
                     .when(!existing_only, |d| d.flex_1())
                     .when(existing_only, |d| d.max_h(px(284.)))
                     .min_h_0()
@@ -475,13 +475,13 @@ impl gpui::Render for GitPicker {
                                 .text_size(px(12.))
                                 .text_color(content(0.45))
                                 .child(if self.state.is_none() && self.error.is_none() {
-                                    "Loading…"
+                                    "加载中…"
                                 } else if existing_only
                                     && self.search.read(cx).content.trim().is_empty()
                                 {
-                                    "No existing worktrees"
+                                    "没有现有工作树"
                                 } else {
-                                    "No matches"
+                                    "没有匹配项"
                                 }),
                         )
                     }),
@@ -493,7 +493,7 @@ impl gpui::Render for GitPicker {
                         .py(px(6.))
                         .text_size(px(10.))
                         .text_color(content(0.4))
-                        .child("Type a new name to create a branch"),
+                        .child("输入新名称即可创建分支"),
                 )
             })
             .when_some(self.error.clone(), |d, error| {

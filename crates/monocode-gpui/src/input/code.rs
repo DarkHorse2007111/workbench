@@ -162,7 +162,7 @@ impl Input {
         input.code.as_mut().unwrap().wrap = cx
             .try_global::<crate::settings::Preferences>()
             .is_none_or(|p| p.file_word_wrap);
-        input.label = "File editor".into();
+        input.label = "文件编辑器".into();
         input.placeholder = "".into();
         input.font_size = 12.5;
         input.line_height = 20.;

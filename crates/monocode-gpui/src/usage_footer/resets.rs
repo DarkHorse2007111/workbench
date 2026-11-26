@@ -54,12 +54,12 @@ impl UsageFooter {
                         .items_center()
                         .justify_between()
                         .font_weight(FontWeight::MEDIUM)
-                        .child("Banked resets")
+                        .child("已存的重置次数")
                         .child(
                             div()
                                 .text_size(px(10.))
                                 .text_color(content(0.5))
-                                .child(format!("{count} available")),
+                                .child(format!("{count} 次可用")),
                         ),
                 )
                 .child(
@@ -115,9 +115,9 @@ impl UsageFooter {
         let confirming = self.confirm_reset.as_ref() == Some(&row.key) && !disabled;
         let now = usage::now_ms();
         let expiry = match row.credit.as_ref().and_then(|c| c.expires_at) {
-            None => "Expiry not provided".into(),
-            Some(at) if at <= now => "Expires now".into(),
-            Some(at) => format!("Expires in {}", usage::duration(at - now)),
+            None => "未提供到期时间".into(),
+            Some(at) if at <= now => "即将到期".into(),
+            Some(at) => format!("{} 后到期", usage::duration(at - now)),
         };
         div()
             .id(gpui::SharedString::from(format!(
@@ -170,12 +170,12 @@ impl UsageFooter {
                                 div()
                                     .text_size(px(10.))
                                     .text_color(content(0.45))
-                                    .child("Applying…"),
+                                    .child("正在应用…"),
                             )
                         } else {
                             d.child(self.reset_button(
                                 &row.key,
-                                "Use reset",
+                                "使用重置",
                                 Command::Confirm(row.key.clone()),
                                 disabled,
                                 cx,
@@ -194,7 +194,7 @@ impl UsageFooter {
                             div()
                                 .text_size(px(10.))
                                 .text_color(content(0.5))
-                                .child("Spend this reset now?"),
+                                .child("现在就用掉这次重置吗？"),
                         )
                         .child(
                             div()
@@ -204,14 +204,14 @@ impl UsageFooter {
                                 .gap_1()
                                 .child(self.reset_button(
                                     &row.key,
-                                    "Cancel",
+                                    "取消",
                                     Command::Cancel,
                                     false,
                                     cx,
                                 ))
                                 .child(self.reset_button(
                                     &row.key,
-                                    "Confirm",
+                                    "确认",
                                     Command::Apply(row.key.clone()),
                                     false,
                                     cx,
@@ -230,10 +230,14 @@ impl UsageFooter {
         disabled: bool,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
-        let id =
-            gpui::SharedString::from(format!("banked-reset-{}-{row}", label.replace(' ', "-")));
+        let key = match command {
+            Command::Confirm(_) => "Use-reset",
+            Command::Cancel => "Cancel",
+            Command::Apply(_) => "Confirm",
+        };
+        let id = gpui::SharedString::from(format!("banked-reset-{key}-{row}"));
         let selector = id.clone();
-        let button = if label == "Confirm" {
+        let button = if matches!(command, Command::Apply(_)) {
             primary_button(id, label, disabled)
         } else {
             secondary_button(id, label, false, disabled)

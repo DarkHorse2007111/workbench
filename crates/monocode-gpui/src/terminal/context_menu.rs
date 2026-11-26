@@ -34,20 +34,20 @@ impl Terminal {
             "Ctrl+Shift+"
         };
         let items = vec![
-            MenuAction::new("copy", "Copy")
+            MenuAction::new("copy", "拷贝")
                 .shortcut(format!("{modifier}C"))
                 .disabled(!selected)
                 .into(),
-            MenuAction::new("paste", "Paste")
+            MenuAction::new("paste", "粘贴")
                 .shortcut(format!("{modifier}V"))
                 .disabled(!clipboard || self.exited)
                 .into(),
             crate::popover::MenuItem::Separator,
-            MenuAction::new("select-all", "Select All")
+            MenuAction::new("select-all", "全选")
                 .shortcut(format!("{modifier}A"))
                 .into(),
         ];
-        let menu = cx.new(|cx| Menu::new("Terminal editing", items, window, cx));
+        let menu = cx.new(|cx| Menu::new("终端编辑", items, window, cx));
         let events = cx.subscribe_in(&menu, window, |this, _, event, window, cx| {
             this.context_menu = None;
             if let MenuEvent::Picked(id, _) = event {

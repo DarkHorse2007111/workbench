@@ -126,12 +126,12 @@ pub(crate) fn relative_time(iso: &str) -> String {
 }
 fn review_label(state: &str) -> String {
     match state.trim().to_uppercase().as_str() {
-        "APPROVED" => "Approved".into(),
-        "CHANGES_REQUESTED" => "Changes requested".into(),
-        "COMMENTED" => "Commented".into(),
-        "DISMISSED" => "Dismissed".into(),
-        "PENDING" => "Pending".into(),
-        "REVIEW_REQUIRED" => "Review required".into(),
+        "APPROVED" => "已批准".into(),
+        "CHANGES_REQUESTED" => "要求更改".into(),
+        "COMMENTED" => "已评论".into(),
+        "DISMISSED" => "已忽略".into(),
+        "PENDING" => "等待中".into(),
+        "REVIEW_REQUIRED" => "需要审查".into(),
         _ => state.replace('_', " ").to_lowercase(),
     }
 }
@@ -242,16 +242,16 @@ fn provider_mark(provider: &str) -> gpui::Svg {
 }
 fn status_color(item: &Item) -> Hsla {
     match item.status() {
-        "Merged" => rgb(0xa78bfa).into(),
-        "Closed" => rgb(0xf87171).into(),
-        "Draft" => content(0.4),
+        "已合并" => rgb(0xa78bfa).into(),
+        "已关闭" => rgb(0xf87171).into(),
+        "草稿" => content(0.4),
         _ => rgb(0x4ade80).into(),
     }
 }
 fn status_icon(item: &Item) -> &'static str {
     if item.kind == "pr" {
         "git-pull-request"
-    } else if item.status() == "Closed" {
+    } else if item.status() == "已关闭" {
         "check-circle"
     } else {
         "circle-dot"
@@ -260,16 +260,16 @@ fn status_icon(item: &Item) -> &'static str {
 fn attention_label(reason: &str) -> String {
     let reason = reason.trim().to_lowercase();
     match reason.as_str() {
-        "assigned" => "Assigned to you",
-        "mentioned" | "directly_addressed" => "Mentioned you",
-        "review_requested" => "Review requested",
-        "review_submitted" => "Review submitted",
-        "approval_required" => "Approval required",
-        "build_failed" => "Pipeline failed",
-        "unmergeable" => "Cannot be merged",
-        "merge_train_removed" => "Removed from merge train",
-        "member_access_requested" => "Access requested",
-        "marked" => "Added to your to-dos",
+        "assigned" => "已分配给你",
+        "mentioned" | "directly_addressed" => "提到了你",
+        "review_requested" => "请求审查",
+        "review_submitted" => "已提交审查",
+        "approval_required" => "需要批准",
+        "build_failed" => "流水线失败",
+        "unmergeable" => "无法合并",
+        "merge_train_removed" => "已移出合并队列",
+        "member_access_requested" => "请求访问",
+        "marked" => "已添加到你的待办事项",
         _ => {
             return reason
                 .split('_')
@@ -407,7 +407,7 @@ impl Inbox {
                 div()
                     .id("inbox-add-connection")
                     .role(Role::Button)
-                    .aria_label("Add connection")
+                    .aria_label("添加连接")
                     .relative()
                     .h(px(24.))
                     .flex_1()
@@ -424,7 +424,7 @@ impl Inbox {
                     .child(self.connection_anchor.probe())
                     .child(icon("plus", 14.))
                     .when(connected.len() < 2, |d| {
-                        d.child(div().truncate().child("Add connection"))
+                        d.child(div().truncate().child("添加连接"))
                     })
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.connections_open = !this.connections_open;
@@ -454,7 +454,7 @@ impl Inbox {
                     .child(self.search.clone()),
             )
             .child(
-                icon_button("inbox-filter", "Filter inbox", "filter")
+                icon_button("inbox-filter", "筛选收件箱", "filter")
                     .relative()
                     .child(self.filter_anchor.probe())
                     .when(self.filters_open || self.filters_active(), |d| {
@@ -467,7 +467,7 @@ impl Inbox {
                     })),
             )
             .child(
-                icon_button("inbox-read-all", "Mark all as read", "check-2").on_click(cx.listener(
+                icon_button("inbox-read-all", "全部标为已读", "check-2").on_click(cx.listener(
                     |this, _, _, cx| {
                         for item in &this.snapshot.items {
                             if item.provider == this.state.source {
@@ -482,7 +482,7 @@ impl Inbox {
             .child(
                 icon_button(
                     "inbox-refresh",
-                    "Refresh",
+                    "刷新",
                     if self.loading { "loader" } else { "refresh-cw" },
                 )
                 .on_click(cx.listener(|this, _, _, cx| {
@@ -491,19 +491,19 @@ impl Inbox {
                 })),
             );
         let empty = if connected.is_empty() && !self.loading {
-            "Add a connection to start using the Inbox.".into()
+            "添加连接以开始使用收件箱。".into()
         } else if self.loading && self.snapshot.items.is_empty() {
-            "Loading inbox…".into()
+            "正在加载收件箱…".into()
         } else if let Some(error) = self.snapshot.errors.get(&self.state.source) {
             error.clone()
         } else if self.projects.is_empty() && !model::is_tracker(&self.state.source) {
-            "Open a project to fill the inbox".into()
+            "打开项目以加载收件箱".into()
         } else if self.filters_active() || !self.search.read(cx).content.is_empty() {
-            "No items match these filters".into()
+            "没有符合筛选条件的项目".into()
         } else if model::is_tracker(&self.state.source) {
-            format!("No {} issues", model::provider_label(&self.state.source))
+            format!("没有 {} 议题", model::provider_label(&self.state.source))
         } else {
-            "No matching issues or pull requests".into()
+            "没有匹配的议题或拉取请求".into()
         };
         let rows = items
             .into_iter()
@@ -515,12 +515,12 @@ impl Inbox {
                 let tracker = model::is_tracker(&item.provider);
                 let kind = if item.kind == "pr" {
                     if item.provider == "gitlab" {
-                        "Merge request"
+                        "合并请求"
                     } else {
-                        "Pull request"
+                        "拉取请求"
                     }
                 } else {
-                    "Issue"
+                    "议题"
                 };
                 let source = if tracker && !item.team_name.is_empty() {
                     item.team_name.clone()
@@ -638,7 +638,7 @@ impl Inbox {
                 div()
                     .id("inbox-list-scroll")
                     .role(Role::ListBox)
-                    .aria_label("Inbox items")
+                    .aria_label("收件箱项目")
                     .min_h_0()
                     .flex_1()
                     .overflow_y_scroll()
@@ -653,7 +653,7 @@ impl Inbox {
                 div()
                     .id("inbox-list-resize")
                     .role(Role::Splitter)
-                    .aria_label("Resize inbox list")
+                    .aria_label("调整收件箱列表宽度")
                     .absolute()
                     .right(px(-3.))
                     .top_0()
@@ -698,7 +698,7 @@ impl Inbox {
                 .justify_center()
                 .gap(px(12.))
                 .child(icon("inbox", 24.).text_color(content(0.3)))
-                .child(message("Select an inbox item").text_size(px(13.)))
+                .child(message("选择收件箱项目").text_size(px(13.)))
                 .into_any_element();
         };
         let is_pr = item.kind == "pr";
@@ -754,12 +754,12 @@ impl Inbox {
                             .child(provider_mark(&item.provider))
                             .child(if is_pr {
                                 if item.provider == "gitlab" {
-                                    "Merge request"
+                                    "合并请求"
                                 } else {
-                                    "Pull request"
+                                    "拉取请求"
                                 }
                             } else {
-                                "Issue"
+                                "议题"
                             })
                             .child(item.reference())
                             .child(
@@ -835,15 +835,15 @@ impl Inbox {
                                         item.provider.as_str(),
                                         "github" | "gitlab" | "azuredevops"
                                     ),
-                                |d| d.child("·").child("Unassigned"),
+                                |d| d.child("·").child("未分配"),
                             )
                             .when(!item.created_at.is_empty(), |d| {
                                 d.child("·")
-                                    .child(format!("Created {}", relative_time(&item.created_at)))
+                                    .child(format!("创建于 {}", relative_time(&item.created_at)))
                             })
                             .when(!item.updated_at.is_empty(), |d| {
                                 d.child("·")
-                                    .child(format!("Updated {}", relative_time(&item.updated_at)))
+                                    .child(format!("更新于 {}", relative_time(&item.updated_at)))
                             })
                             .when(!base_ref.is_empty() && !head_ref.is_empty(), |d| {
                                 let branch = head_ref.to_owned();
@@ -863,7 +863,7 @@ impl Inbox {
                                         .child(
                                             icon_button(
                                                 "inbox-copy-branch",
-                                                "Copy branch name",
+                                                "拷贝分支名称",
                                                 "response-copy",
                                             )
                                             .size(px(18.))
@@ -894,7 +894,7 @@ impl Inbox {
                                     div()
                                         .text_size(px(11.))
                                         .text_color(content(0.45))
-                                        .child("Related threads"),
+                                        .child("相关会话"),
                                 )
                                 .children(self.related_sessions(&item).into_iter().map(
                                     |session| {
@@ -924,7 +924,7 @@ impl Inbox {
                             .gap(px(8.))
                             .when(!is_pr, |d| {
                                 d.child(
-                                    action("inbox-send-agent", "Open in new session")
+                                    action("inbox-send-agent", "在新会话中打开")
                                         .px(px(12.))
                                         .bg(content(1.))
                                         .text_color(shell_fill())
@@ -968,7 +968,7 @@ impl Inbox {
                                     "inbox-open-external",
                                     &format!(
                                         "{} {}",
-                                        if is_pr { "Review on" } else { "Open in" },
+                                        if is_pr { "审查平台" } else { "打开方式" },
                                         model::provider_label(&item.provider)
                                     ),
                                     "external-link",
@@ -989,16 +989,16 @@ impl Inbox {
                             div()
                                 .id("inbox-pr-tabs")
                                 .role(Role::TabList)
-                                .aria_label("Pull request details")
+                                .aria_label("拉取请求详情")
                                 .h(px(36.))
                                 .flex()
                                 .items_stretch()
                                 .gap(px(16.))
                                 .children(
                                     [
-                                        (Tab::Summary, "Summary"),
-                                        (Tab::Code, "Code"),
-                                        (Tab::Checks, "Checks"),
+                                        (Tab::Summary, "摘要"),
+                                        (Tab::Code, "代码"),
+                                        (Tab::Checks, "检查"),
                                     ]
                                     .into_iter()
                                     .filter(|(tab, _)| {
@@ -1067,7 +1067,7 @@ impl Inbox {
             .into_any_element()
     }
 
-    /// Copy link, which turns into a green tick reading "Copied link" for a
+    /// Copy link, which turns into a green tick reading "已拷贝链接" for a
     /// moment once the address is on the clipboard.
     fn copy_link_button(&self, item: &Item, cx: &mut Context<Self>) -> AnyElement {
         let copied = self
@@ -1080,7 +1080,7 @@ impl Inbox {
         let button = match copied {
             Some(press) => icon_action_with(
                 "inbox-copy-link",
-                "Copied link",
+                "已拷贝链接",
                 action_icon("check", COPIED).with_animation(
                     ("inbox-copied-tick", press),
                     Animation::new(COPIED_POP).with_easing(|t| 1. - (1. - t).powi(3)),
@@ -1089,7 +1089,7 @@ impl Inbox {
                 COPIED,
             )
             .text_color(content(1.)),
-            None => icon_action("inbox-copy-link", "Copy link", "response-copy")
+            None => icon_action("inbox-copy-link", "拷贝链接", "response-copy")
                 .when(item.url.is_empty(), |d| d.opacity(0.4)),
         };
         button.on_click(on_click).into_any_element()
@@ -1098,9 +1098,9 @@ impl Inbox {
         let open = item.state.eq_ignore_ascii_case("open");
         let selected = self.merge_action.clone();
         let merge_label = match selected.as_str() {
-            "squash" => "Squash and merge",
-            "rebase" => "Rebase and merge",
-            _ => "Merge pull request",
+            "squash" => "压缩并合并",
+            "rebase" => "变基并合并",
+            _ => "合并拉取请求",
         };
         div()
             .flex()
@@ -1144,7 +1144,7 @@ impl Inbox {
                             div()
                                 .id("inbox-merge-options")
                                 .role(Role::Button)
-                                .aria_label("Merge options")
+                                .aria_label("合并选项")
                                 .h_full()
                                 .w(px(28.))
                                 .flex()
@@ -1165,13 +1165,13 @@ impl Inbox {
             })
             .children(
                 [
-                    (open && item.draft, "ready", "Ready for review"),
-                    (open && !item.draft, "draft", "Convert to draft"),
-                    (open, "close", "Close pull request"),
+                    (open && item.draft, "ready", "准备好接受审查"),
+                    (open && !item.draft, "draft", "转为草稿"),
+                    (open, "close", "关闭拉取请求"),
                     (
                         item.state.eq_ignore_ascii_case("closed"),
                         "reopen",
-                        "Reopen pull request",
+                        "重新打开拉取请求",
                     ),
                 ]
                 .into_iter()
@@ -1311,7 +1311,7 @@ impl Inbox {
             })
             .when(comment.resolved, |d| {
                 d.child("·")
-                    .child(div().text_color(rgb(0x4ade80)).child("Resolved"))
+                    .child(div().text_color(rgb(0x4ade80)).child("已解决"))
             })
             .when(!comment.created_at.is_empty(), |d| {
                 d.child("·").child(
@@ -1335,7 +1335,7 @@ impl Inbox {
             .when(!reply_id.is_empty(), |d| {
                 let name = author.to_string();
                 d.child("·").child(
-                    action(format!("inbox-reply-{}", comment.id), "Reply")
+                    action(format!("inbox-reply-{}", comment.id), "回复")
                         .h_auto()
                         .px_0()
                         .text_color(content(0.5))
@@ -1386,7 +1386,7 @@ impl Inbox {
                             d.child(
                                 action(
                                     format!("inbox-expand-comment-{}", comment.id),
-                                    if clamped { "Show more" } else { "Show less" },
+                                    if clamped { "展开更多" } else { "收起" },
                                 )
                                 .mt(px(6.))
                                 .h_auto()
@@ -1577,8 +1577,8 @@ impl Inbox {
                 let body = if event {
                     let verb = match state.as_str() {
                         "APPROVED" => "approved",
-                        "CHANGES_REQUESTED" => "requested changes",
-                        "DISMISSED" => "had a review dismissed",
+                        "CHANGES_REQUESTED" => "要求更改",
+                        "DISMISSED" => "审查已被忽略",
                         _ => "reviewed",
                     };
                     timeline_event(&comment.author, verb, &comment.created_at).into_any_element()
@@ -1672,7 +1672,7 @@ impl Inbox {
                                         div()
                                             .id(format!("inbox-commit-{}", commit.oid))
                                             .role(Role::Button)
-                                            .aria_label("Open commit")
+                                            .aria_label("打开提交")
                                             .h(px(20.))
                                             .flex()
                                             .items_center()
@@ -1755,7 +1755,7 @@ impl Inbox {
                         .text_size(px(12.))
                         .text_color(content(0.5))
                         .child(div().text_color(content(0.7)).child(if timeline {
-                            "Activity".into()
+                            "活动".into()
                         } else {
                             format!(
                                 "{count} {}",
@@ -1783,7 +1783,7 @@ impl Inbox {
                         })
                         .when(thread.truncated, |d| {
                             d.child(format!(
-                                "Latest comments · more on {}",
+                                "最新评论 · 更多内容见 {}",
                                 model::provider_label(&item.provider)
                             ))
                         }),
@@ -1903,7 +1903,7 @@ impl Inbox {
                     )
                 })
                 .when(self.detail_loading && self.details.is_none(), |d| {
-                    d.child(message("Loading description…"))
+                    d.child(message("正在加载说明…"))
                 })
                 .when(
                     self.details
@@ -1914,7 +1914,7 @@ impl Inbox {
                             div()
                                 .text_size(px(13.))
                                 .text_color(content(0.45))
-                                .child("No description"),
+                                .child("无说明"),
                         )
                     },
                 )
@@ -1959,10 +1959,10 @@ impl Inbox {
                                         div()
                                             .min_w_0()
                                             .truncate()
-                                            .child(format!("Replying to {author}")),
+                                            .child(format!("正在回复 {author}")),
                                     )
                                     .child(
-                                        icon_button("inbox-cancel-reply", "Cancel reply", "close")
+                                        icon_button("inbox-cancel-reply", "取消回复", "close")
                                             .size(px(20.))
                                             .on_click(cx.listener(|this, _, _, cx| {
                                                 this.reply = None;
@@ -1992,11 +1992,11 @@ impl Inbox {
                                         action(
                                             "inbox-post-comment",
                                             if self.posting {
-                                                "Posting..."
+                                                "正在发布…"
                                             } else if self.reply.is_some() {
-                                                "Reply"
+                                                "回复"
                                             } else {
-                                                "Comment"
+                                                "评论"
                                             },
                                         )
                                         .px(px(12.))
@@ -2037,14 +2037,14 @@ impl Inbox {
             .flex_1()
             .flex()
             .flex_col()
-            .when(self.extra_loading, |d| d.child(message("Loading changes…")))
+            .when(self.extra_loading, |d| d.child(message("正在加载更改…")))
             .when_some(self.extra_error.clone(), |d, text| d.child(error(text)))
             .when(self.diff.is_some(), |d| {
                 d.child(div().flex_1().min_h_0().child(self.diff_view.clone()))
             })
             .when(self.diff.as_ref().is_some_and(|diff| diff.truncated), |d| {
                 d.child(message(
-                    "This diff is truncated. Open the pull request to see all changes.",
+                    "此差异内容已截断。请打开拉取请求查看全部更改。",
                 ))
             })
             .into_any_element()
@@ -2052,14 +2052,14 @@ impl Inbox {
 
     fn checks_view(&self, cx: &mut Context<Self>) -> AnyElement {
         div().id("inbox-checks-scroll").min_h_0().flex_1().overflow_y_scroll().px(px(12.)).py(px(20.))
-            .when(self.extra_loading, |d| d.child(message("Loading checks…")))
+            .when(self.extra_loading, |d| d.child(message("正在加载检查…")))
             .when_some(self.extra_error.clone(), |d, text| d.child(error(text)))
             .when_some(self.checks.clone(), |d, checks| {
                 let failed = checks.checks.iter().filter(|c| matches!(c.state.to_lowercase().as_str(), "failure" | "failed" | "error" | "timed_out" | "cancelled" | "action_required")).cloned().collect::<Vec<_>>();
-                d.when(checks.checks.is_empty(), |d| d.child(message("No checks reported")))
+                d.when(checks.checks.is_empty(), |d| d.child(message("暂无检查结果")))
                     .when(!failed.is_empty(), |d| d.child(div().mb(px(12.)).flex().items_center().gap(px(8.))
-                        .child(div().flex_1().text_size(px(12.)).text_color(content(0.7)).child(format!("{} failing checks", failed.len())))
-                        .child(action("inbox-fix-checks", "Fix with agent").bg(content(0.1)).on_click(cx.listener(move |this, _, _, cx| {
+                        .child(div().flex_1().text_size(px(12.)).text_color(content(0.7)).child(format!("{} 项检查失败", failed.len())))
+                        .child(action("inbox-fix-checks", "让智能体修复").bg(content(0.1)).on_click(cx.listener(move |this, _, _, cx| {
                             if let Some(mut item) = this.item() {
                                 if item.project_path.is_empty() { item.project_path = this.start_project.to_string_lossy().into_owned(); }
                                 let evidence = failed.iter().map(|check| format!("{}: {} {}", check.name, check.state, check.url.as_deref().unwrap_or(""))).collect::<Vec<_>>().join("\n");
@@ -2078,7 +2078,7 @@ impl Inbox {
                             .child(div().flex_1().min_w_0().child(div().text_size(px(12.)).text_color(content(0.85)).child(check.name.clone()))
                                 .child(div().text_size(px(11.)).text_color(content(0.4)).child(check.workflow.clone())))
                             .child(div().text_size(px(11.)).text_color(color).child(check.state.replace('_', " ").to_lowercase()))
-                            .when(url.is_some(), |d| d.child(action(format!("inbox-check-link-{ix}"), "Details ↗").on_click(move |_, _, cx| { if let Some(url) = &url { cx.open_url(url); } })))
+                            .when(url.is_some(), |d| d.child(action(format!("inbox-check-link-{ix}"), "详情 ↗").on_click(move |_, _, cx| { if let Some(url) = &url { cx.open_url(url); } })))
                     }))
             }).into_any_element()
     }
@@ -2114,13 +2114,13 @@ impl Inbox {
         let f = &self.state.filters;
         let tracker = model::is_tracker(&self.state.source);
         let mut rows = vec![
-            caption("FILTER INBOX").into_any_element(),
+            caption("筛选收件箱").into_any_element(),
             menu_row(
                 "inbox-assigned",
                 if matches!(self.state.source.as_str(), "gitlab" | "azuredevops") {
-                    "Needs my attention"
+                    "需要我关注"
                 } else {
-                    "Assigned to me"
+                    "分配给我"
                 },
                 f.assigned_to_me,
             )
@@ -2129,13 +2129,13 @@ impl Inbox {
                 this.filters_changed(true, cx);
             }))
             .into_any_element(),
-            caption("UPDATED").into_any_element(),
+            caption("更新时间").into_any_element(),
         ];
         for (time, label) in [
-            ("all", "Any time"),
-            ("today", "Today"),
-            ("7d", "Last 7 days"),
-            ("30d", "Last 30 days"),
+            ("all", "全部时间"),
+            ("today", "今天"),
+            ("7d", "最近 7 天"),
+            ("30d", "最近 30 天"),
         ] {
             rows.push(
                 menu_row(format!("inbox-time-{time}"), label, f.time == time)
@@ -2146,15 +2146,15 @@ impl Inbox {
                     .into_any_element(),
             );
         }
-        rows.push(caption("STATUS").into_any_element());
-        for status in ["Open", "Draft", "Closed", "Merged"]
+        rows.push(caption("状态").into_any_element());
+        for status in ["打开", "草稿", "已关闭", "已合并"]
             .into_iter()
-            .filter(|s| !tracker || matches!(*s, "Open" | "Closed"))
+            .filter(|s| !tracker || matches!(*s, "打开" | "已关闭"))
         {
             let checked = match status {
-                "Open" => f.status.open,
-                "Draft" => f.status.draft,
-                "Closed" => f.status.closed,
+                "打开" => f.status.open,
+                "草稿" => f.status.draft,
+                "已关闭" => f.status.closed,
                 _ => f.status.merged,
             };
             rows.push(
@@ -2162,9 +2162,9 @@ impl Inbox {
                     .on_click(cx.listener(move |this, _, _, cx| {
                         let s = &mut this.state.filters.status;
                         match status {
-                            "Open" => s.open = !s.open,
-                            "Draft" => s.draft = !s.draft,
-                            "Closed" => s.closed = !s.closed,
+                            "打开" => s.open = !s.open,
+                            "草稿" => s.draft = !s.draft,
+                            "已关闭" => s.closed = !s.closed,
                             _ => s.merged = !s.merged,
                         }
                         this.filters_changed(true, cx);
@@ -2173,15 +2173,15 @@ impl Inbox {
             );
         }
         if !tracker {
-            rows.push(caption("TYPE").into_any_element());
+            rows.push(caption("类型").into_any_element());
             for (kind, label) in [
-                ("issue", "Issues"),
+                ("issue", "议题"),
                 (
                     "pr",
                     if self.state.source == "gitlab" {
-                        "Merge requests"
+                        "合并请求"
                     } else {
-                        "Pull requests"
+                        "拉取请求"
                     },
                 ),
             ] {
@@ -2198,7 +2198,7 @@ impl Inbox {
                     .into_any_element(),
                 );
             }
-            rows.push(caption("PROJECTS").into_any_element());
+            rows.push(caption("项目").into_any_element());
             for (ix, project) in self.projects.iter().enumerate() {
                 let key = project.to_string_lossy().into_owned();
                 rows.push(
@@ -2226,7 +2226,7 @@ impl Inbox {
                 caption(if self.state.source == "linear" {
                     "TEAMS"
                 } else {
-                    "PROJECTS"
+                    "项目"
                 })
                 .into_any_element(),
             );
@@ -2271,13 +2271,13 @@ impl Inbox {
                     })
                     .or_insert_with(|| {
                         if item.project_name.is_empty() {
-                            "No project".into()
+                            "无项目".into()
                         } else {
                             item.project_name.clone()
                         }
                     });
             }
-            rows.push(caption("LINEAR PROJECTS").into_any_element());
+            rows.push(caption("LINEAR 项目").into_any_element());
             for (ix, (id, name)) in projects.into_iter().enumerate() {
                 rows.push(
                     menu_row(
@@ -2294,7 +2294,7 @@ impl Inbox {
             }
         }
         rows.push(
-            action("inbox-clear-filters", "Clear filters")
+            action("inbox-clear-filters", "清除筛选")
                 .w_full()
                 .justify_start()
                 .mt(px(8.))
@@ -2343,7 +2343,7 @@ impl Inbox {
                 cx.notify();
             });
         })
-        .child(caption("CONNECTIONS"))
+        .child(caption("连接"))
         .children(model::PROVIDERS.into_iter().map(|provider| {
             let connected = self
                 .snapshot
@@ -2352,7 +2352,7 @@ impl Inbox {
                 .is_some_and(|s| s.connected);
             let label = format!(
                 "{} {}",
-                if connected { "Manage" } else { "Connect" },
+                if connected { "管理" } else { "连接" },
                 model::provider_label(provider)
             );
             div()
@@ -2388,20 +2388,20 @@ impl Inbox {
             .is_some_and(|s| s.connected);
         let title = format!(
             "{} {}",
-            if connected { "Manage" } else { "Connect" },
+            if connected { "管理" } else { "连接" },
             model::provider_label(&provider)
         );
         let hint = match provider.as_str() {
             "github" => {
-                "Install GitHub CLI, then run gh auth login in a terminal. Check again when signed in."
+                "安装 GitHub CLI，然后在终端运行 gh auth login，登录后重新检查。"
             }
-            "linear" => "Create a personal API key in Linear → Settings → Security & Access.",
-            "jira" => "Connect your Jira Cloud site with your Atlassian email and an API token.",
+            "linear" => "在 Linear → Settings → Security & Access 中创建个人 API 密钥。",
+            "jira" => "使用 Atlassian 邮箱和 API 令牌连接 Jira Cloud 站点。",
             "gitlab" => {
-                "Connect GitLab.com or your GitLab instance with a personal access token with API access."
+                "使用具有 API 权限的个人访问令牌连接 GitLab.com 或你的 GitLab 实例。"
             }
             _ => {
-                "Connect your ADO organization using a personal access token with Boards and Repos read & write access."
+                "使用具有 Boards 和 Repos 读写权限的个人访问令牌连接 ADO 组织。"
             }
         };
         div()
@@ -2440,7 +2440,7 @@ impl Inbox {
                                     .child(title),
                             )
                             .child(
-                                icon_button("inbox-close-connect", "Close connection", "close")
+                                icon_button("inbox-close-connect", "关闭连接", "close")
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         if !this.connecting {
                                             this.connect_provider = None;
@@ -2500,7 +2500,7 @@ impl Inbox {
                             .gap(px(8.))
                             .when(connected && provider != "github", |d| {
                                 d.child(
-                                    action("inbox-disconnect", "Disconnect")
+                                    action("inbox-disconnect", "断开连接")
                                         .text_color(rgb(0xf87171))
                                         .on_click(
                                             cx.listener(|this, _, _, cx| this.connect(true, cx)),
@@ -2509,7 +2509,7 @@ impl Inbox {
                             })
                             .when(provider == "github", |d| {
                                 d.child(
-                                    action("inbox-gh-guide", "Installation guide").on_click(
+                                    action("inbox-gh-guide", "安装指南").on_click(
                                         |_, _, cx| cx.open_url("https://cli.github.com/"),
                                     ),
                                 )
@@ -2520,11 +2520,11 @@ impl Inbox {
                                     crate::modal::primary_button(
                                         "inbox-connect-submit",
                                         if self.connecting {
-                                            "Connecting…"
+                                            "正在连接…"
                                         } else if provider == "github" {
-                                            "Check again"
+                                            "重新检查"
                                         } else {
-                                            "Connect"
+                                            "连接"
                                         },
                                     ),
                                     self.connecting,
@@ -2585,18 +2585,18 @@ impl Inbox {
             [
                 (
                     "merge",
-                    "Create a merge commit",
-                    "Add every commit to the base branch.",
+                    "创建合并提交",
+                    "将全部提交加入目标分支。",
                 ),
                 (
                     "squash",
-                    "Squash and merge",
-                    "Combine the commits into one.",
+                    "压缩并合并",
+                    "将所有提交合并为一个。",
                 ),
                 (
                     "rebase",
-                    "Rebase and merge",
-                    "Add the commits without a merge commit.",
+                    "变基并合并",
+                    "逐个添加提交，不创建合并提交。",
                 ),
             ]
             .into_iter()
@@ -2653,63 +2653,63 @@ impl Inbox {
         let action_name = self.confirm_action.clone().unwrap_or_default();
         let details = self.details.clone().unwrap_or_default();
         let source = if details.head_ref_name.is_empty() {
-            "this branch".into()
+            "此分支".into()
         } else {
             format!("“{}”", details.head_ref_name)
         };
         let destination = if details.base_ref_name.is_empty() {
-            "the base branch".into()
+            "目标分支".into()
         } else {
             format!("“{}”", details.base_ref_name)
         };
         let (title, detail, label, progress) = match action_name.as_str() {
             "merge" => (
-                "Merge this pull request?",
+                "合并此拉取请求？",
                 format!(
-                    "Every commit from {source} will be added to {destination} with a merge commit."
+                    "将创建合并提交，把 {source} 的全部提交加入 {destination}。"
                 ),
-                "Merge pull request",
-                "Merging…",
+                "合并拉取请求",
+                "正在合并…",
             ),
             "squash" => (
-                "Squash and merge?",
+                "压缩并合并？",
                 format!(
-                    "The commits from {source} will be combined into one commit on {destination}."
+                    "将把 {source} 的所有提交压缩为一个提交，合并到 {destination}。"
                 ),
-                "Squash and merge",
-                "Merging…",
+                "压缩并合并",
+                "正在合并…",
             ),
             "rebase" => (
-                "Rebase and merge?",
+                "变基并合并？",
                 format!(
-                    "The commits from {source} will be rebased individually onto {destination}."
+                    "将把 {source} 的提交逐个变基到 {destination}。"
                 ),
-                "Rebase and merge",
-                "Merging…",
+                "变基并合并",
+                "正在合并…",
             ),
             "close" => (
-                "Close this pull request?",
-                "The pull request will close without merging. You can reopen it later.".into(),
-                "Close pull request",
-                "Closing…",
+                "关闭此拉取请求？",
+                "拉取请求将关闭而不合并，以后可以重新打开。".into(),
+                "关闭拉取请求",
+                "正在关闭…",
             ),
             "reopen" => (
-                "Reopen this pull request?",
-                "The pull request will return to the open state.".into(),
-                "Reopen pull request",
-                "Reopening…",
+                "重新打开此拉取请求？",
+                "拉取请求将恢复打开状态。".into(),
+                "重新打开拉取请求",
+                "正在重新打开…",
             ),
             "ready" => (
-                "Mark as ready for review?",
-                "Reviewers will see that this pull request is ready for feedback.".into(),
-                "Ready for review",
-                "Updating…",
+                "标记为准备好接受审查？",
+                "审查者将看到此拉取请求已准备好接受反馈。".into(),
+                "准备好接受审查",
+                "正在更新…",
             ),
             _ => (
-                "Convert to draft?",
-                "Reviewers will see that this pull request is not ready to merge.".into(),
-                "Convert to draft",
-                "Converting…",
+                "转为草稿？",
+                "审查者将看到此拉取请求尚未准备好合并。".into(),
+                "转为草稿",
+                "正在转换…",
             ),
         };
         let anchor = match action_name.as_str() {
@@ -2772,7 +2772,7 @@ impl Inbox {
                     .justify_end()
                     .gap(px(8.))
                     .child(
-                        action("inbox-action-cancel", "Cancel")
+                        action("inbox-action-cancel", "取消")
                             .when(self.acting, |d| d.opacity(0.4))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 if !this.acting {
@@ -2821,7 +2821,7 @@ impl gpui::Render for Inbox {
         div()
             .id("inbox-view")
             .role(Role::Group)
-            .aria_label("Inbox")
+            .aria_label("收件箱")
             .track_focus(&self.focus)
             .relative()
             .size_full()

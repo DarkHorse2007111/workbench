@@ -52,8 +52,8 @@ fn rows(cwd: &str, state: Option<&Snapshot>, query: &str) -> Vec<Row> {
             path: cwd.to_owned(),
             branch: None,
             all: true,
-            label: "All checkouts".into(),
-            detail: "Every checkout · all sessions".into(),
+            label: "全部工作副本".into(),
+            detail: "每个工作副本 · 所有会话".into(),
         },
         Row {
             path: cwd.to_owned(),
@@ -61,8 +61,8 @@ fn rows(cwd: &str, state: Option<&Snapshot>, query: &str) -> Vec<Row> {
             all: false,
             label: main
                 .and_then(|t| t.branch.clone())
-                .unwrap_or_else(|| "Project folder".into()),
-            detail: "Project folder".into(),
+                .unwrap_or_else(|| "项目文件夹".into()),
+            detail: "项目文件夹".into(),
         },
     ];
     rows.extend(
@@ -75,7 +75,7 @@ fn rows(cwd: &str, state: Option<&Snapshot>, query: &str) -> Vec<Row> {
                 branch: t.branch.clone(),
                 all: false,
                 label: t.branch.clone().unwrap_or_else(|| {
-                    format!("Detached {}", t.head.chars().take(7).collect::<String>())
+                    format!("分离头指针 {}", t.head.chars().take(7).collect::<String>())
                 }),
                 detail: pretty_path(&t.path),
             }),
@@ -146,8 +146,8 @@ impl WorktreeSwitcher {
     ) -> Self {
         let search = cx.new(|cx| {
             let mut input = input::Input::field(
-                "Search working copies",
-                "Search or create a worktree...",
+                "搜索工作副本",
+                "搜索或创建工作树…",
                 content(0.35),
                 cx,
             );
@@ -297,7 +297,7 @@ impl Render for WorktreeSwitcher {
             .id("worktree-switcher")
             .debug_selector(|| "worktree-switcher".into())
             .role(Role::Dialog)
-            .aria_label("Working copies")
+            .aria_label("工作副本")
             .key_context("WorktreeSwitcher")
             .min_h_0()
             .w_full()
@@ -354,7 +354,7 @@ impl Render for WorktreeSwitcher {
                 div()
                     .id("worktree-switcher-list")
                     .role(Role::ListBox)
-                    .aria_label("Working copies")
+                    .aria_label("工作副本")
                     .min_h_0()
                     .max_h(px(314.))
                     .overflow_y_scroll()
@@ -373,7 +373,7 @@ impl Render for WorktreeSwitcher {
                                 .text_size(px(12.))
                                 .text_color(content(0.5))
                                 .child(icon("loader", 14.))
-                                .child("Loading working copies…"),
+                                .child("正在加载工作副本…"),
                         )
                     })
                     .children(rows.into_iter().enumerate().map(|(index, row)| {
@@ -461,10 +461,10 @@ impl Render for WorktreeSwitcher {
                                         .id(("working-copy-stats", index))
                                         .role(Role::Label)
                                         .aria_label(format!(
-                                            "{} open tab{}{}",
+                                            "{} 个打开的标签页{}{}",
                                             stats.tabs.len(),
-                                            if stats.tabs.len() == 1 { "" } else { "s" },
-                                            if stats.busy { ", working" } else { "" }
+                                            if stats.tabs.len() == 1 { "" } else { "" },
+                                            if stats.busy { "，运行中" } else { "" }
                                         ))
                                         .flex_shrink_0()
                                         .flex()
@@ -502,7 +502,7 @@ impl Render for WorktreeSwitcher {
                                 .text_center()
                                 .text_size(px(12.))
                                 .text_color(content(0.45))
-                                .child("No matching working copies"),
+                                .child("没有匹配的工作副本"),
                         )
                     }),
             )
@@ -533,7 +533,7 @@ impl Render for WorktreeSwitcher {
                                 .id("create-sidebar-worktree")
                                 .debug_selector(|| "create-sidebar-worktree".into())
                                 .role(Role::Button)
-                                .aria_label(format!("Create worktree {}", self.query(cx)))
+                                .aria_label(format!("创建工作树 {}", self.query(cx)))
                                 .h(px(36.))
                                 .w_full()
                                 .flex()
@@ -549,7 +549,7 @@ impl Render for WorktreeSwitcher {
                                         .hover(|s| s.bg(content(0.08)).text_color(content(1.)))
                                 })
                                 .child(icon(if self.creating { "loader" } else { "plus" }, 16.))
-                                .child(format!("Create worktree {}", self.query(cx)))
+                                .child(format!("创建工作树 {}", self.query(cx)))
                                 .on_click(cx.listener(|this, _, _, cx| this.create(cx))),
                         ),
                 )

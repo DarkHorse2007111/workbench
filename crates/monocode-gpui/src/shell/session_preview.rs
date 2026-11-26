@@ -61,7 +61,7 @@ pub(super) fn render(
                             content(0.45)
                         })
                         .child(if done {
-                            "Done".to_owned()
+                            "已完成".to_owned()
                         } else {
                             monocode_core::time::relative(
                                 summary.updated_at,
@@ -98,9 +98,9 @@ pub(super) fn render(
                         .flex_shrink_0()
                         .text_color(content(0.45))
                         .child(if worktree.is_some() {
-                            "Worktree"
+                            "工作树"
                         } else {
-                            "Directory"
+                            "目录"
                         }),
                 )
                 .child(

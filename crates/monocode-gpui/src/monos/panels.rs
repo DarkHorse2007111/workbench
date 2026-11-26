@@ -289,14 +289,14 @@ fn sub_agent_card(agent: SubAgent) -> Stateful<Div> {
         .map_or(model.clone(), |short| short.to_owned().into());
     let amber: gpui::Hsla = rgb(0xfbbf24).into();
     let (label, color, live): (String, gpui::Hsla, bool) = match agent.state {
-        AgentState::Working => ("Working".into(), accent_color(), true),
-        AgentState::NeedsInput => ("Needs approval".into(), amber, true),
+        AgentState::Working => ("工作中".into(), accent_color(), true),
+        AgentState::NeedsInput => ("等待批准".into(), amber, true),
         AgentState::Idle(at) => (
             monocode_core::time::relative(at, monocode_core::time::now_ms()),
             content(0.45),
             false,
         ),
-        AgentState::Unavailable => ("Unavailable".into(), content(0.45), false),
+        AgentState::Unavailable => ("不可用".into(), content(0.45), false),
     };
     let needs_input = matches!(agent.state, AgentState::NeedsInput);
     let id = agent.id;
@@ -489,12 +489,12 @@ impl EventEmitter<LookSubmitted> for LookEditor {}
 impl LookEditor {
     fn new(mono: Mono, cx: &mut Context<Self>) -> Self {
         let name = cx.new(|cx| {
-            let mut f = Input::field("Mono name", mono.label(), content(0.45), cx);
+            let mut f = Input::field("Mono 名称", mono.label(), content(0.45), cx);
             f.set_text(mono.name.clone(), cx);
             f
         });
         let color = cx.new(|cx| {
-            let mut f = Input::field("Custom Mono color", "#rrggbb", content(0.4), cx);
+            let mut f = Input::field("自定义 Mono 颜色", "#rrggbb", content(0.4), cx);
             f.set_text(format!("#{:06x}", mono.color), cx);
             f
         });
@@ -557,7 +557,7 @@ impl gpui::Render for LookEditor {
         // MonoMenu: the name, MascotPicker and the inline ColorPicker, each
         // ten columns wide.
         const COLOR_NAMES: [&str; 9] = [
-            "Blue", "Coral", "Yellow", "Green", "Pink", "Purple", "Teal", "Orange", "Indigo",
+            "蓝色", "珊瑚色", "黄色", "绿色", "粉色", "紫色", "青色", "橙色", "靛蓝色",
         ];
         let preset = mono::COLORS_MONO.contains(&self.mono.color);
         let swatch = |id: gpui::ElementId, label: SharedString, ring: bool, dot: AnyElement| {
@@ -606,7 +606,7 @@ impl gpui::Render for LookEditor {
                         div()
                             .id("mono-mascot-options")
                             .role(Role::RadioGroup)
-                            .aria_label("Mascot")
+                            .aria_label("形象")
                             .px_1()
                             .flex()
                             .gap(px(2.))
@@ -649,7 +649,7 @@ impl gpui::Render for LookEditor {
                         div()
                             .id("mono-color-options")
                             .role(Role::Group)
-                            .aria_label("Color")
+                            .aria_label("颜色")
                             .child(
                                 div()
                                     .px_1()
@@ -686,7 +686,7 @@ impl gpui::Render for LookEditor {
                                     .child(
                                         swatch(
                                             "mono-custom-color".into(),
-                                            "Custom color".into(),
+                                            "自定义颜色".into(),
                                             !preset || self.custom_open,
                                             div()
                                                 .relative()
@@ -735,13 +735,13 @@ impl gpui::Render for LookEditor {
 impl LookEditor {
     fn settings_controls(&self, cx: &mut Context<Self>) -> AnyElement {
         const COLOR_NAMES: [&str; 9] = [
-            "Blue", "Coral", "Yellow", "Green", "Pink", "Purple", "Teal", "Orange", "Indigo",
+            "蓝色", "珊瑚色", "黄色", "绿色", "粉色", "紫色", "青色", "橙色", "靛蓝色",
         ];
         div()
             .id("mono-settings-look-picker")
             .debug_selector(|| "mono-settings-look-picker".into())
             .role(Role::Dialog)
-            .aria_label("Mascot and color")
+            .aria_label("形象与颜色")
             .track_focus(&self.focus)
             .p_3()
             .w_full()
@@ -752,7 +752,7 @@ impl LookEditor {
                 div()
                     .id("mono-mascot-options")
                     .role(Role::RadioGroup)
-                    .aria_label("Mascot")
+                    .aria_label("形象")
                     .px_1()
                     .flex()
                     .flex_col()
@@ -800,7 +800,7 @@ impl LookEditor {
                 div()
                     .id("mono-color-options")
                     .role(Role::Group)
-                    .aria_label("Color")
+                    .aria_label("颜色")
                     .px_1()
                     .flex()
                     .flex_col()
@@ -856,7 +856,7 @@ impl LookEditor {
                                 div()
                                     .id("settings-custom-color")
                                     .role(Role::Button)
-                                    .aria_label("Custom color")
+                                    .aria_label("自定义颜色")
                                     .size(px(36.))
                                     .flex()
                                     .items_center()
@@ -927,7 +927,7 @@ impl Monos {
         });
         let menu = cx.new(|cx| {
             Menu::new(
-                "Mascot and color",
+                "形象与颜色",
                 vec![MenuItem::Custom(editor.into(), focus)],
                 window,
                 cx,
@@ -1012,7 +1012,7 @@ impl Monos {
             .flex()
             .items_center()
             .child(
-                icon_button("mono-settings", "Mono settings", "settings")
+                icon_button("mono-settings", "Mono 设置", "settings")
                     .debug_selector(|| "mono-settings".into())
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.settings = Some(SettingsSection::General);
@@ -1071,7 +1071,7 @@ impl Monos {
                     .id("original-hide-mono-overview")
                     .debug_selector(|| "original-hide-mono-overview".into())
                     .role(Role::Button)
-                    .aria_label("Hide overview")
+                    .aria_label("隐藏概览")
                     .aria_toggled(gpui::Toggled::True)
                     .size(px(24.))
                     .flex_shrink_0()
@@ -1109,23 +1109,23 @@ impl Monos {
             .as_ref()
             .and_then(|r| r.progress(self.overview_tab, window, cx));
         let tabs = [
-            (OverviewTab::Overview, "Overview", "dashboard", 0),
+            (OverviewTab::Overview, "概览", "dashboard", 0),
             (
                 OverviewTab::Sessions,
-                "Sub-agents",
+                "子智能体",
                 "message-multiple",
                 mono.launches.len(),
             ),
             (
                 OverviewTab::Documents,
-                "Documents",
+                "文档",
                 "file",
                 mono.documents.len(),
             ),
-            (OverviewTab::Habits, "Habits", "clock", self.habits.len()),
+            (OverviewTab::Habits, "定时任务", "clock", self.habits.len()),
             (
                 OverviewTab::Changes,
-                "Changes",
+                "更改",
                 "file-diff",
                 self.project_changes.count(&mono.id),
             ),
@@ -1134,7 +1134,7 @@ impl Monos {
             .id("mono-overview-tabs")
             .debug_selector(|| "mono-overview-tabs".into())
             .role(Role::TabList)
-            .aria_label("Mono details")
+            .aria_label("Mono 详情")
             .h(px(TITLE_BAR_HEIGHT))
             .flex_1()
             .min_w_0()
@@ -1172,7 +1172,7 @@ impl Monos {
             .child(crate::shell::titlebar_drag_area().flex_1().min_w_0())
             .when(self.overview_tab == OverviewTab::Habits, |d| {
                 d.child(
-                    icon_button("mono-new-habit", "New habit", "plus")
+                    icon_button("mono-new-habit", "新建定时任务", "plus")
                         .debug_selector(|| "mono-new-habit".into())
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.route = Some(Route::NewHabit);
@@ -1182,7 +1182,7 @@ impl Monos {
                 )
             })
             .child(
-                icon_button("mono-activity", "Show activity", "list-bullet")
+                icon_button("mono-activity", "显示活动", "list-bullet")
                     .debug_selector(|| "mono-activity".into())
                     .when(self.overview_tab == OverviewTab::Activity, |d| {
                         d.bg(content(0.1))
@@ -1228,7 +1228,7 @@ impl Monos {
     fn session_list(&mut self, mono: &Mono, cx: &mut Context<Self>) -> AnyElement {
         let filter = self.field(
             "mono-session-search",
-            "Search sub-agents…",
+            "搜索子智能体…",
             String::new(),
             false,
             cx,
@@ -1276,7 +1276,7 @@ impl Monos {
             )
         });
         let search_bar = search_bar(filter).child(
-            icon_button("mono-session-filter", "Filter sub-agents", "filter")
+            icon_button("mono-session-filter", "筛选子智能体", "filter")
                 .relative()
                 .child(self.session_filter_anchor.probe())
                 .on_click(cx.listener(|this, _, window, cx| this.filter_menu(window, cx))),
@@ -1285,8 +1285,8 @@ impl Monos {
         div().size_full().flex().flex_col()
             .when(!mono.launches.is_empty(),|d|d.child(search_bar))
             .child(div().id("mono-session-list").debug_selector(|| "mono-session-list".into()).flex_1().min_h_0().overflow_y_scroll().p_2().flex().flex_col().gap_1p5()
-                .when(mono.launches.is_empty(),|d|d.child(empty_state("message-multiple",&format!("Ask {} to hand work to a sub-agent on one of your projects, like a bug fix or a review, and it shows up here.",mono.label()))))
-                .when(no_matches,|d|d.child(empty_state("search-01",if query.trim().is_empty(){"No sub-agents match these filters."}else{"No sub-agents match this search."})))
+                .when(mono.launches.is_empty(),|d|d.child(empty_state("message-multiple",&format!("让 {} 将项目工作交给子智能体，例如修复问题或审查代码，相关任务就会显示在这里。",mono.label()))))
+                .when(no_matches,|d|d.child(empty_state("search-01",if query.trim().is_empty(){"没有符合筛选条件的子智能体。"}else{"没有匹配的子智能体。"})))
                 .children(launches.into_iter().map(|launch|{
                     let id = launch.session_id;
                     let state = views.iter().find(|v| v.id == id);
@@ -1319,7 +1319,7 @@ impl Monos {
     fn document_list(&mut self, mono: &Mono, cx: &mut Context<Self>) -> AnyElement {
         let filter = self.field(
             "mono-document-search",
-            "Search documents…",
+            "搜索文档…",
             String::new(),
             false,
             cx,
@@ -1344,26 +1344,26 @@ impl Monos {
                 d.child(empty_state(
                     "file",
                     &format!(
-                        "Ask {} to write something up, like a plan or a summary, and it shows up here.",
+                        "让 {} 撰写计划或总结等内容，就会显示在这里。",
                         mono.label()
                     ),
                 ))
             })
             .when(documents.is_empty() && !mono.documents.is_empty(), |d| {
-                d.child(empty_state("search-01", "No documents match this search."))
+                d.child(empty_state("search-01", "没有匹配的文档。"))
             })
             .children(documents.into_iter().map(|document| {
                 // MonoOverview's DocumentRow: laid out like a habit.
                 let id = document.id.clone();
                 let visual = matches!(document.kind.as_str(), "html" | "visual");
-                let label = if visual { "Visual" } else { "Document" };
+                let label = if visual { "可视化" } else { "文档" };
                 outlined(div().id(SharedString::from(format!("mono-document-{id}"))))
                     .debug_selector({
                         let id = id.clone();
                         move || format!("mono-document-{id}")
                     })
                     .role(Role::Button)
-                    .aria_label(format!("Open {} {}", label.to_lowercase(), document.title))
+                    .aria_label(format!("打开 {} {}", label.to_lowercase(), document.title))
                     .w_full()
                     .min_w_0()
                     .flex()
@@ -1440,7 +1440,7 @@ impl Monos {
             .items_center()
             .gap_2()
             .child(
-                icon_button("mono-page-back", "Back", "chevron-left")
+                icon_button("mono-page-back", "返回", "chevron-left")
                     .debug_selector(|| "mono-page-back".into())
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.route = None;
@@ -1470,7 +1470,7 @@ impl Monos {
                 .size_full()
                 .flex()
                 .flex_col()
-                .child(self.page_header("Changes", cx))
+                .child(self.page_header("更改", cx))
                 .when_some(self.review.clone(), |d, review| {
                     d.child(div().flex_1().min_h_0().child(review))
                 })
@@ -1485,7 +1485,7 @@ impl Monos {
                 let title = view
                     .as_ref()
                     .map(|v| v.read(cx).summary.title.clone())
-                    .unwrap_or_else(|| "Session unavailable".into());
+                    .unwrap_or_else(|| "会话不可用".into());
                 div()
                     .size_full()
                     .flex()
@@ -1494,7 +1494,7 @@ impl Monos {
                         self.page_header(&title, cx).child(
                             icon_button(
                                 "mono-open-session",
-                                "Open session in workspace",
+                                "在工作区中打开会话",
                                 "external-link",
                             )
                             .on_click(
@@ -1524,16 +1524,16 @@ impl Monos {
                         .documents
                         .iter()
                         .find(|d| d.id == id)
-                        .map_or("Document", |d| d.title.as_str());
+                        .map_or("文档", |d| d.title.as_str());
                     return div()
                         .size_full()
                         .flex()
                         .flex_col()
                         .child(self.page_header(title, cx))
                         .child(empty(if self.work.loading_documents.contains(&id) {
-                            "Loading document…"
+                            "正在加载文档…"
                         } else {
-                            "Document unavailable"
+                            "文档不可用"
                         }))
                         .into_any_element();
                 };
@@ -1578,7 +1578,7 @@ impl Monos {
                             .py_3()
                             .child(view)
                             .into_any_element(),
-                        None => empty("Visual unavailable"),
+                        None => empty("可视化不可用"),
                     }
                 } else {
                     self.documents
@@ -1602,7 +1602,7 @@ impl Monos {
                         document.kind != "visual",
                         |header| {
                             header.child(
-                                icon_button("mono-document-copy", "Copy document", "response-copy")
+                                icon_button("mono-document-copy", "拷贝文档", "response-copy")
                                     .on_click(move |_, _, cx| {
                                         cx.write_to_clipboard(gpui::ClipboardItem::new_string(
                                             document.body.clone(),
@@ -1620,7 +1620,7 @@ impl Monos {
     }
     fn activity_view(&mut self, mono: &Mono, cx: &mut Context<Self>) -> AnyElement {
         let Some(chat) = self.chat() else {
-            return empty("Loading…");
+            return empty("正在加载…");
         };
         // Response actions number turns across every loaded page.
         let source = chat.read(cx).transcript.read(cx).history_rows();
@@ -1628,7 +1628,7 @@ impl Monos {
             return empty_state(
                 "list-bullet",
                 &format!(
-                    "Select the activity on one of {}’s messages to see each step it took.",
+                    "选择 {} 某条消息中的活动，查看它执行的每个步骤。",
                     mono.label()
                 ),
             );
@@ -1646,7 +1646,7 @@ impl Monos {
             .cloned()
             .collect::<Vec<_>>();
         if rows.is_empty() {
-            return empty_state("list-bullet", "No activity in this turn yet.");
+            return empty_state("list-bullet", "本轮暂无活动。");
         }
         let key = mono::files::content_hash(&format!("{rows:?}"));
         if self.activity.as_ref().is_none_or(|(old, _)| old != &key) {
@@ -1724,7 +1724,7 @@ impl Monos {
                             .debug_selector(|| "mono-settings-dialog".into())
                             .role(Role::Dialog)
                             .track_focus(&self.settings_focus)
-                            .aria_label(format!("{} settings", mono.label()))
+                            .aria_label(format!("{} 设置", mono.label()))
                             .h_full()
                             .w_full()
                             .flex()
@@ -1734,7 +1734,7 @@ impl Monos {
                                     .id("mono-settings-navigation")
                                     .debug_selector(|| "mono-settings-navigation".into())
                                     .role(Role::Navigation)
-                                    .aria_label("Settings sections")
+                                    .aria_label("设置分类")
                                     .w(px(192.))
                                     .flex_shrink_0()
                                     .h_full()
@@ -1751,18 +1751,18 @@ impl Monos {
                                             .pb_2()
                                             .text_size(px(11.))
                                             .text_color(content(0.45))
-                                            .child("Settings"),
+                                            .child("设置"),
                                     )
                                     .children(
                                         [
-                                            (SettingsSection::General, "General", "settings"),
-                                            (SettingsSection::Soul, "Soul", "sparkles"),
-                                            (SettingsSection::Memory, "Memory", "sticky-note"),
+                                            (SettingsSection::General, "General", "通用", "settings"),
+                                            (SettingsSection::Soul, "Soul", "角色设定", "sparkles"),
+                                            (SettingsSection::Memory, "Memory", "记忆", "sticky-note"),
                                         ]
                                         .into_iter()
                                         .map(
-                                            |(tab, label, glyph)| {
-                                                let row_id = format!("mono-settings-{label}");
+                                            |(tab, key, label, glyph)| {
+                                                let row_id = format!("mono-settings-{key}");
                                                 div()
                                                     .id(SharedString::from(row_id.clone()))
                                                     .debug_selector(move || row_id.clone())
@@ -1797,11 +1797,11 @@ impl Monos {
                                                     .child(
                                                         div()
                                                             .id(SharedString::from(format!(
-                                                                "mono-settings-icon-{label}"
+                                                                "mono-settings-icon-{key}"
                                                             )))
                                                             .debug_selector(move || {
                                                                 format!(
-                                                                    "mono-settings-icon-{label}"
+                                                                    "mono-settings-icon-{key}"
                                                                 )
                                                             })
                                                             .size(px(14.))
@@ -1817,11 +1817,11 @@ impl Monos {
                                                     .child(
                                                         div()
                                                             .id(SharedString::from(format!(
-                                                                "mono-settings-label-{label}"
+                                                                "mono-settings-label-{key}"
                                                             )))
                                                             .debug_selector(move || {
                                                                 format!(
-                                                                    "mono-settings-label-{label}"
+                                                                    "mono-settings-label-{key}"
                                                                 )
                                                             })
                                                             .child(label),
@@ -1851,7 +1851,7 @@ impl Monos {
                                 div().absolute().right_3().top_1p5().child(
                                     icon_button(
                                         "mono-settings-close",
-                                        "Close Mono settings",
+                                        "关闭 Mono 设置",
                                         "close",
                                     )
                                     .size(px(28.))
@@ -1875,7 +1875,7 @@ impl Monos {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let name = self.field("mono-name", "Name", mono.name.clone(), false, cx);
+        let name = self.field("mono-name", "名称", mono.name.clone(), false, cx);
         name.update(cx, |f, cx| {
             f.set_font_size(15.);
             f.set_line_height(20.);
@@ -1889,7 +1889,7 @@ impl Monos {
         let model = chat
             .as_ref()
             .map(|v| v.read(cx).mono_model_label())
-            .unwrap_or_else(|| "Loading…".into());
+            .unwrap_or_else(|| "正在加载…".into());
         let provider = chat
             .as_ref()
             .map(|v| v.read(cx).summary.provider.clone())
@@ -1928,10 +1928,10 @@ impl Monos {
         };
         div().id("mono-general-settings").debug_selector(||"mono-general-settings".into())
             .flex_1().min_h_0().overflow_y_scroll().px_8().pt_6().pb_8()
-            .child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).child("General"))
+            .child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).child("通用"))
             .child(div().flex().flex_col().items_center().pt_4().pb_6()
                 .child(div().id("mono-look").debug_selector(||"mono-look".into()).role(Role::Button)
-                    .aria_label("Change mascot and color").relative().size(px(80.)).flex_shrink_0()
+                    .aria_label("更改形象与颜色").relative().size(px(80.)).flex_shrink_0()
                     .flex().items_center().justify_center().rounded_2xl().border_1().border_color(content(0.04))
                     .bg(content(0.04)).hover(|s|s.bg(content(0.08)))
                     .child(self.settings_anchor.probe())
@@ -1939,10 +1939,10 @@ impl Monos {
                     .on_click(cx.listener(move |this, _, w, cx|this.open_settings_look(&look,w,cx))))
                 .child(div().id("mono-name-field").debug_selector(||"mono-name-field".into()).mt_3().h(px(32.)).w(px(256.)).max_w_full().px_2().py_1p5()
                     .rounded_md().font_weight(FontWeight::MEDIUM).hover(|s|s.bg(content(0.05))).child(name)))
-            .child(heading("Model", None))
+            .child(heading("模型", None))
             .child(card()
-                .child(setting("Model",Some("What it thinks and replies with."),
-                    div().id("mono-settings-model").role(Role::Button).aria_label(format!("Choose model, {model}"))
+                .child(setting("模型",Some("用于思考和回复的模型。"),
+                    div().id("mono-settings-model").role(Role::Button).aria_label(format!("选择模型，{model}"))
                         .h(px(28.)).px_1p5().mx(px(-6.)).rounded_md().flex().items_center().gap_2()
                         .text_size(px(12.)).text_color(content(0.85)).hover(|s|s.bg(content(0.06)))
                         .child(self.model_anchor.probe()).child(provider_icon(&provider,14.)).child(model)
@@ -1950,7 +1950,7 @@ impl Monos {
                 .children(model_options.into_iter().filter_map(|item| {
                     let MenuItem::Action(option)=item else { return None; };
                     let label=option.label.clone();
-                    let value=option.value.clone().unwrap_or_else(||if option.checked {"On"}else{"Off"}.into());
+                    let value=option.value.clone().unwrap_or_else(||if option.checked {"开"}else{"关"}.into());
                     let anchor=AnchorSlot::default(); let probe=anchor.probe();
                     Some(setting(&label,None,
                         plain(SharedString::from(format!("mono-option-{}",option.id)),value).child(probe)
@@ -1961,15 +1961,15 @@ impl Monos {
                                 } else { this.open_model_option(option.label.clone(),option.submenu.clone(),anchor.clone(),w,cx); }
                             })).into_any_element()).border_t_1().border_color(content(0.04)))
                 }))
-                .child(setting("Permissions",Some("What it may do without asking."),
-                    div().id("mono-settings-access").role(Role::Button).aria_label(format!("Permissions, {}",mode.label()))
+                .child(setting("权限",Some("无需询问即可执行的操作。"),
+                    div().id("mono-settings-access").role(Role::Button).aria_label(format!("权限，{}",mode.label()))
                         .h(px(28.)).max_w(px(208.)).px_1p5().mx(px(-6.)).rounded_md().flex().items_center().gap_2()
                         .text_size(px(12.)).text_color(content(0.85)).hover(|s|s.bg(content(0.06)))
                         .child(self.access_anchor.probe()).child(icon(access_icon,14.).when(mode==AccessMode::FullAccess,|i|i.text_color(rgb(0xffb900))))
                         .child(mode.label()).child(icon("chevron-down",12.))
                         .on_click(cx.listener(|this,_,w,cx|this.open_access_picker(w,cx))).into_any_element())
                     .border_t_1().border_color(content(0.04))))
-            .child(heading("Projects",Some("It can see every session, note and folder in these.")))
+            .child(heading("项目",Some("它可以访问这些项目中的全部会话、笔记和文件夹。")))
             .child(card()
                 .children(mono.projects.iter().enumerate().map(|(ix,project)| {
                     let remove=project.clone();
@@ -1984,46 +1984,46 @@ impl Monos {
                         .child(div().flex_1().min_w_0()
                             .child(div().text_size(px(13.)).line_height(px(20.)).text_color(content(0.9)).truncate().child(label))
                             .child(div().text_size(px(11.)).line_height(px(16.)).text_color(content(0.4)).truncate().child(pretty)))
-                        .child(icon_button("mono-remove-project","Remove project","close").opacity(0.).group_hover(group,|s|s.opacity(1.))
+                        .child(icon_button("mono-remove-project","移除项目","close").opacity(0.).group_hover(group,|s|s.opacity(1.))
                             .on_click(cx.listener(move |this,_,_,cx| { if let Some(id)=this.active.clone() {
                                 if let Some(m)=this.roster.get_mut(&id) {m.projects.retain(|p|p!=&remove);}
                                 this.configure_chat(&id,cx);this.save(cx);
                             }})))
                 }))
-                .child(div().id("mono-add-project").role(Role::Button).aria_label("Add project").h(px(44.)).px_3().flex().items_center().gap_3()
+                .child(div().id("mono-add-project").role(Role::Button).aria_label("添加项目").h(px(44.)).px_3().flex().items_center().gap_3()
                     .text_size(px(13.)).text_color(content(0.55)).hover(|s|s.bg(content(0.04)).text_color(content(1.)))
                     .when(!mono.projects.is_empty(),|d|d.border_t_1().border_color(content(0.04)))
                     .child(self.projects_anchor.probe())
                     .child(div().size(px(32.)).rounded_lg().border_1().border_color(content(0.15)).flex().items_center().justify_center().child(icon("plus",14.)))
-                    .child("Add project").on_click(cx.listener(move |this,_,w,cx|this.pick_project(&add,w,cx)))))
-            .child(heading("Sessions it starts",None))
+                    .child("添加项目").on_click(cx.listener(move |this,_,w,cx|this.pick_project(&add,w,cx)))))
+            .child(heading("它启动的会话",None))
             .child(card()
-                .child(switch_setting("Show sessions in sidebar","Sessions it starts appear in your project sidebar. Hidden ones stay saved and open from its overview.",false,
+                .child(switch_setting("在侧边栏显示会话","它启动的会话会显示在项目侧边栏。隐藏的会话仍会保存，可从概览中打开。",false,
                     self.switch("mono-show-started",mono.show_started_sessions_in_sidebar,false,|m,on|m.show_started_sessions_in_sidebar=on,cx)))
-                .child(switch_setting("Group in a folder",&format!("Sessions it starts go in a “{}” folder in your project sidebar.",mono.label()),!mono.show_started_sessions_in_sidebar,
+                .child(switch_setting("归入文件夹",&format!("它启动的会话会归入项目侧边栏的“{}”文件夹。",mono.label()),!mono.show_started_sessions_in_sidebar,
                     self.switch("mono-group-started",mono.show_started_sessions_in_sidebar&&mono.use_sidebar_folders,!mono.show_started_sessions_in_sidebar,|m,on|m.use_sidebar_folders=on,cx))
                     .border_t_1().border_color(content(0.04)))
-                .child(setting("Model",Some("For sessions it starts without naming one."),
-                    div().id("mono-subsession-model").role(Role::Button).aria_label(format!("Model for sessions it starts, {}",sub.model_label))
+                .child(setting("模型",Some("未指定模型时，使用此模型启动会话。"),
+                    div().id("mono-subsession-model").role(Role::Button).aria_label(format!("启动会话所用的模型，{}",sub.model_label))
                         .h(px(28.)).px_1p5().mx(px(-6.)).rounded_md().flex().items_center().gap_2()
                         .text_size(px(12.)).text_color(content(0.85)).hover(|s|s.bg(content(0.06)))
                         .child(self.subsession_model_anchor.probe())
                         .when_some(sub.provider,|d,kind|d.child(provider_icon(kind.id(),14.))).child(sub.model_label.clone())
                         .on_click(cx.listener(|this,_,w,cx|this.open_subsession_model_picker(w,cx))).into_any_element())
                     .border_t_1().border_color(content(0.04)))
-                .when(!sub.efforts.is_empty(),|d|d.child(setting("Effort",None,
+                .when(!sub.efforts.is_empty(),|d|d.child(setting("推理强度",None,
                     plain(SharedString::from("mono-subsession-effort"),sub.effort_label.clone()).child(self.subsession_effort_anchor.probe())
                         .on_click(cx.listener(|this,_,w,cx|this.open_subsession_effort_picker(w,cx))).into_any_element())
                     .border_t_1().border_color(content(0.04)))))
-            .child(heading("Heartbeat",Some("When it has been quiet for a while, it looks over its recent work, sessions you left, your notes and inbox, and suggests what to do next. It never acts without asking.")))
+            .child(heading("主动检查",Some("空闲一段时间后，它会查看近期工作、你留下的会话、笔记和收件箱，并建议下一步。执行前会先征求你的同意。")))
             .child(card()
-                .child(switch_setting("Check in on its own","Quiet check-ins leave nothing behind; you only hear from it when it has an idea.",false,
+                .child(switch_setting("主动检查进展","没有发现时不会留下消息，仅在有建议时通知你。",false,
                     self.switch("mono-heartbeat",mono.heartbeat_minutes>0,false,|m,on|m.heartbeat_minutes=if on {heartbeat::DEFAULT_MINUTES} else {0},cx)))
-                .child(setting("After it has been quiet for",None,self.heartbeat_intervals(mono,cx))
+                .child(setting("空闲多久后检查",None,self.heartbeat_intervals(mono,cx))
                     .when(mono.heartbeat_minutes==0,|d|d.opacity(0.4)).border_t_1().border_color(content(0.04))))
-            .child(heading("Conversation",None))
-            .child(card().child(setting("Reset conversation",Some("Clear all messages and start fresh. Its soul, memory and habits stay."),
-                div().id("mono-reset").role(Role::Button).aria_label("Reset").flex().items_center().px_3().py_1p5().rounded_md().text_size(px(12.)).border_1().border_color(content(0.04)).text_color(rgb(0xff6467)).hover(|s|s.bg(rgb(0xfb2c36).opacity(0.1))).child("Reset")
+            .child(heading("对话",None))
+            .child(card().child(setting("重置对话",Some("清空所有消息并重新开始，保留角色设定、记忆和定时任务。"),
+                div().id("mono-reset").role(Role::Button).aria_label("重置").flex().items_center().px_3().py_1p5().rounded_md().text_size(px(12.)).border_1().border_color(content(0.04)).text_color(rgb(0xff6467)).hover(|s|s.bg(rgb(0xfb2c36).opacity(0.1))).child("重置")
                     .on_click(cx.listener(move |this,_,w,cx|this.reset_conversation(&reset,w,cx))).into_any_element())))
             .into_any_element()
     }
@@ -2135,14 +2135,14 @@ impl Monos {
         });
         let menu = cx.new(|cx| {
             Menu::new(
-                "Mono options",
+                "Mono 选项",
                 vec![
                     MenuItem::Custom(AnyView::from(editor), focus.clone()),
                     MenuItem::Separator,
-                    MenuAction::new("background", "Background image")
+                    MenuAction::new("background", "背景图片")
                         .icon("image-add")
                         .into(),
-                    MenuAction::new("delete", "Delete mono…")
+                    MenuAction::new("delete", "删除 Mono…")
                         .icon("trash")
                         .danger()
                         .into(),
@@ -2222,7 +2222,7 @@ impl Monos {
         });
         let menu = cx.new(|cx| {
             Menu::new(
-                "Model",
+                "模型",
                 vec![MenuItem::Custom(list.into(), focus)],
                 window,
                 cx,
@@ -2277,7 +2277,7 @@ impl Monos {
                 .flatten()
         });
         let model_label = match &set.harness {
-            None => format!("Same as {}", mono.label()),
+            None => format!("与 {} 相同", mono.label()),
             Some(_) => entry
                 .map(|m| m.name.clone())
                 .or(set.model.clone())
@@ -2292,8 +2292,8 @@ impl Monos {
                 .find(|(value, _)| value == effort)
                 .map(|(_, name)| name.clone())
                 .unwrap_or_else(|| effort.clone()),
-            None if set.harness.is_none() => format!("Same as {}", mono.label()),
-            None => "Model default".into(),
+            None if set.harness.is_none() => format!("与 {} 相同", mono.label()),
+            None => "模型默认值".into(),
         };
         SubsessionChoice {
             provider: set.harness.is_some().then_some(kind),
@@ -2355,13 +2355,13 @@ impl Monos {
             cx.notify();
         });
         let items = vec![
-            MenuAction::new("subsessions:inherit", format!("Same as {}", mono.label()))
+            MenuAction::new("subsessions:inherit", format!("与 {} 相同", mono.label()))
                 .checked(inherited)
                 .into(),
             MenuItem::Separator,
             MenuItem::Custom(list.into(), focus),
         ];
-        let menu = cx.new(|cx| Menu::new("Model", items, window, cx).width(400.));
+        let menu = cx.new(|cx| Menu::new("模型", items, window, cx).width(400.));
         let closed = cx.subscribe(&menu, |this, _, event: &MenuEvent, cx| {
             if let MenuEvent::Picked(id, _) = event
                 && id == "subsessions:inherit"
@@ -2398,9 +2398,9 @@ impl Monos {
             .as_ref()
             .is_none_or(|s| s.harness.is_none())
         {
-            format!("Same as {}", mono.label())
+            format!("与 {} 相同", mono.label())
         } else {
-            "Model default".into()
+            "模型默认值".into()
         };
         let mut items: Vec<MenuItem> = vec![
             MenuAction::new("effort:", unset)
@@ -2412,7 +2412,7 @@ impl Monos {
                 .checked(effort.as_deref() == Some(value.as_str()))
                 .into()
         }));
-        let menu = cx.new(|cx| Menu::new("Effort", items, window, cx));
+        let menu = cx.new(|cx| Menu::new("推理强度", items, window, cx));
         let picked = cx.subscribe(&menu, |this, _, event: &MenuEvent, cx| {
             if let MenuEvent::Picked(id, _) = event
                 && let Some(value) = id.strip_prefix("effort:")
@@ -2473,7 +2473,7 @@ impl Monos {
             .map(|chat| chat.read(cx).mono_access_options())
             .unwrap_or_default();
         let menu = cx.new(|cx| {
-            Menu::new("Permissions", options, window, cx)
+            Menu::new("权限", options, window, cx)
                 .style(MenuStyle::Access)
                 .width(288.)
         });
@@ -2514,8 +2514,8 @@ impl Monos {
             .map(|(ix, path)| MenuAction::new(format!("project:{ix}"), path).into())
             .collect();
         items.push(MenuItem::Separator);
-        items.push(MenuAction::new("browse", "Open project…").into());
-        let menu = cx.new(|cx| Menu::new("Add project", items, window, cx).width(300.));
+        items.push(MenuAction::new("browse", "打开项目…").into());
+        let menu = cx.new(|cx| Menu::new("添加项目", items, window, cx).width(300.));
         let picked = cx.subscribe(&menu, move |this, _, event: &MenuEvent, cx| {
             this.picker = None;
             if let MenuEvent::Picked(action, _) = event {
@@ -2553,7 +2553,7 @@ impl Monos {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Add project".into()),
+            prompt: Some("添加项目".into()),
         });
         let id = id.to_string();
         cx.spawn(async move |this, cx| {

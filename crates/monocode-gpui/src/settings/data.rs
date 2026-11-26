@@ -77,7 +77,7 @@ pub(super) fn discover(cwd: &str) -> Discovery {
                     scope: s.scope,
                     path: s.config_path.into(),
                     transport: s.transport,
-                    status: if s.enabled { "Configured" } else { "Disabled" }.into(),
+                    status: if s.enabled { "已配置" } else { "已停用" }.into(),
                 })
                 .collect()
         }

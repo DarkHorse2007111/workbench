@@ -61,10 +61,10 @@ impl Focusable for Notes {
 
 impl Notes {
     pub(crate) fn new(store: Database, cx: &mut Context<Self>) -> Self {
-        let query = cx.new(|cx| Input::field("Filter notes", "Filter notes", content(0.4), cx));
+        let query = cx.new(|cx| Input::field("筛选笔记", "筛选笔记", content(0.4), cx));
         query.update(cx, |input, _| input.set_font_size(12.));
         let title = cx.new(|cx| {
-            let mut input = Input::field("Note title", "Untitled", content(0.35), cx);
+            let mut input = Input::field("笔记标题", "未命名", content(0.35), cx);
             input.set_font_size(20.);
             input.set_max_chars(notes::MAX_TITLE);
             input
@@ -77,13 +77,13 @@ impl Notes {
             input
         });
         let tag = cx.new(|cx| {
-            let mut input = Input::field("Add note tag", "Add tag…", content(0.35), cx);
+            let mut input = Input::field("添加笔记标签", "添加标签…", content(0.35), cx);
             input.set_font_size(11.);
             input.set_max_chars(notes::MAX_TAG_LENGTH + 1);
             input
         });
         let project_query =
-            cx.new(|cx| Input::field("Find project", "Find project…", content(0.4), cx));
+            cx.new(|cx| Input::field("查找项目", "查找项目…", content(0.4), cx));
         let subscriptions = vec![
             cx.subscribe(&query, |_, _, _: &input::Changed, cx| cx.notify()),
             cx.subscribe(&title, |this, _, _: &input::Changed, cx| this.edited(cx)),
@@ -308,7 +308,7 @@ impl Notes {
                 self.dirty = false;
                 self.error = None;
             }
-            Err(error) => self.error = Some(format!("Could not save note: {error}")),
+            Err(error) => self.error = Some(format!("无法保存笔记：{error}")),
         }
         cx.notify();
     }
@@ -358,7 +358,7 @@ impl Notes {
             self.modes
                 .get(&note.id)
                 .copied()
-                .unwrap_or(note.body.trim().is_empty() && note.title == "Untitled")
+                .unwrap_or(note.body.trim().is_empty() && note.title == "未命名")
         });
         self.update_preview(cx);
         cx.notify();
@@ -498,7 +498,7 @@ impl Notes {
             }
             if images.is_empty() {
                 return Err(
-                    failure.unwrap_or_else(|| "Drop a PNG, JPG, GIF, WebP, or SVG image.".into())
+                    failure.unwrap_or_else(|| "拖入 PNG、JPG、GIF、WebP 或 SVG 图片。".into())
                 );
             }
             Ok((id, images))
@@ -622,13 +622,13 @@ impl Notes {
                     div()
                         .id("note-no-project")
                         .role(Role::Button)
-                        .aria_label("No project")
+                        .aria_label("无项目")
                         .px_2()
                         .py_1p5()
                         .rounded_md()
                         .text_size(px(12.))
                         .hover(|style| style.bg(content(0.08)))
-                        .child("No project")
+                        .child("无项目")
                         .on_click(cx.listener(|this, _, _, cx| this.move_project("~".into(), cx))),
                 )
                 .child(
@@ -672,7 +672,7 @@ impl Notes {
             .relative()
             .id("note-move-project")
             .role(Role::Button)
-            .aria_label("Move note to project")
+            .aria_label("将笔记移至项目")
             .rounded_md()
             .px_1p5()
             .py_1()
@@ -689,7 +689,7 @@ impl Notes {
                             .map(|path| self.project_mark(path, 12.))
                             .unwrap_or_else(|| icon("folder", 12.).into_any_element()),
                     )
-                    .child(note.project_name().unwrap_or_else(|| "No project".into()))
+                    .child(note.project_name().unwrap_or_else(|| "无项目".into()))
                     .child(icon("chevron-down", 11.)),
             )
             .on_click(cx.listener(|this, _, window, cx| {
@@ -707,7 +707,7 @@ impl Notes {
             .items_center()
             .gap_1p5()
             .text_size(px(11.))
-            .child(div().mr(px(2.)).text_color(content(0.45)).child("Tags"))
+            .child(div().mr(px(2.)).text_color(content(0.45)).child("标签"))
             .children(note.tags.iter().enumerate().map(|(ix, tag)| {
                 let tag = tag.clone();
                 div()
@@ -726,7 +726,7 @@ impl Notes {
                         div()
                             .id(("remove-note-tag", ix))
                             .role(Role::Button)
-                            .aria_label(format!("Remove #{tag}"))
+                            .aria_label(format!("移除 #{tag}"))
                             .size(px(16.))
                             .flex()
                             .items_center()
@@ -754,7 +754,7 @@ impl Notes {
                 div()
                     .id("note-add-to-chat")
                     .role(Role::Button)
-                    .aria_label("Add to chat")
+                    .aria_label("添加到聊天")
                     .h(px(28.))
                     .px_3()
                     .rounded_md()
@@ -782,13 +782,13 @@ impl Notes {
                             }
                         }
                     }))
-                    .child("Add to chat"),
+                    .child("添加到聊天"),
             )
             .child(
                 div()
                     .id("delete-note")
                     .role(Role::Button)
-                    .aria_label("Delete note")
+                    .aria_label("删除笔记")
                     .h(px(28.))
                     .px_3()
                     .rounded_md()
@@ -801,7 +801,7 @@ impl Notes {
                     .cursor_pointer()
                     .hover(|style| style.bg(content(0.08)))
                     .child(icon("trash", 14.).text_color(danger))
-                    .child("Delete")
+                    .child("删除")
                     .on_click(cx.listener(|this, _, _, cx| this.delete(cx))),
             )
             .when_some(source, |d, source| {
@@ -809,14 +809,14 @@ impl Notes {
                     div()
                         .id("note-source-session")
                         .role(Role::Button)
-                        .aria_label("Open source conversation")
+                        .aria_label("打开来源对话")
                         .rounded_md()
                         .px_2()
                         .py_1()
                         .text_size(px(12.))
                         .text_color(content(0.5))
                         .hover(|style| style.bg(content(0.08)))
-                        .child("Source conversation")
+                        .child("来源对话")
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.flush(cx);
                             if this.dirty {
@@ -828,21 +828,21 @@ impl Notes {
                             {
                                 cx.emit(Event::OpenSource(id));
                             } else {
-                                this.error = Some("Source conversation no longer exists.".into());
+                                this.error = Some("来源对话已不存在。".into());
                                 cx.notify();
                             }
                         })),
                 )
             })
             .child(
-                icon_button("copy-note", "Copy note", "response-copy").on_click(move |_, _, cx| {
+                icon_button("copy-note", "拷贝笔记", "response-copy").on_click(move |_, _, cx| {
                     cx.write_to_clipboard(ClipboardItem::new_string(body.clone()))
                 }),
             );
         let tabs = div()
             .id("note-sections")
             .role(Role::TabList)
-            .aria_label("Note sections")
+            .aria_label("笔记章节")
             .h(px(36.))
             .flex()
             .items_stretch()
@@ -850,7 +850,7 @@ impl Notes {
             .border_b_1()
             .border_color(content(0.07))
             .children(
-                [(false, "Preview"), (true, "Source")].map(|(source, label)| {
+                [(false, "预览"), (true, "源文件")].map(|(source, label)| {
                     div()
                         .id(if source {
                             "note-source"
@@ -939,9 +939,9 @@ impl Notes {
                         .text_size(px(12.))
                         .text_color(content(0.7))
                         .child(if self.image_busy {
-                            "Adding images…"
+                            "正在添加图片…"
                         } else {
-                            "Drop images here"
+                            "将图片拖到这里"
                         }),
                 )
             });
@@ -974,7 +974,7 @@ impl Notes {
                                     .text_size(px(12.))
                                     .text_color(content(0.5))
                                     .child(icon("note", 14.))
-                                    .child("Note")
+                                    .child("笔记")
                                     .child(div().min_w_0().truncate().child(note.slug.clone()))
                                     .child(project),
                             )
@@ -987,7 +987,7 @@ impl Notes {
                                 div()
                                     .text_size(px(12.))
                                     .text_color(content(0.5))
-                                    .child(format!("Updated {}", relative_time(note.updated_at))),
+                                    .child(format!("更新于 {}", relative_time(note.updated_at))),
                             )
                             .child(tags)
                             .child(actions),
@@ -1027,9 +1027,9 @@ impl gpui::Render for Notes {
         let list = div().relative().w(px(self.list_width)).h_full().flex_shrink_0().min_h_0().flex().flex_col().border_r_1().border_color(content(0.07))
             .child(div().h(px(36.)).flex_shrink_0().px_2().flex().items_center().gap_1().border_b_1().border_color(content(0.07)).child(icon("search", 12.))
                 .child(div().flex_1().min_w_0().child(self.query.clone()))
-                .child(icon_button("create-note", "New note", "plus").on_click(cx.listener(|this, _, window, cx| this.create(window, cx)))))
-            .child(div().id("notes-list").role(Role::ListBox).aria_label("Saved notes").flex_1().min_h_0().overflow_y_scroll().p(px(6.))
-                .when(visible.is_empty(), |d| d.child(div().px_1p5().py_2().text_size(px(12.)).text_color(content(0.5)).child(if self.loading { "Loading notes…" } else if !query.trim().is_empty() { "No matching notes" } else { "No notes yet. Save a turn from the transcript, or create one here." })))
+                .child(icon_button("create-note", "新建笔记", "plus").on_click(cx.listener(|this, _, window, cx| this.create(window, cx)))))
+            .child(div().id("notes-list").role(Role::ListBox).aria_label("已保存的笔记").flex_1().min_h_0().overflow_y_scroll().p(px(6.))
+                .when(visible.is_empty(), |d| d.child(div().px_1p5().py_2().text_size(px(12.)).text_color(content(0.5)).child(if self.loading { "正在加载笔记…" } else if !query.trim().is_empty() { "没有匹配的笔记" } else { "暂无笔记。可以从对话记录中保存一轮对话，或在这里新建。" })))
                 .children(visible.iter().enumerate().map(|(ix, note)| {
                     let id = note.id.clone();
                     let active = self.selected.as_ref() == Some(&id);
@@ -1045,7 +1045,7 @@ impl gpui::Render for Notes {
                             .when(note.tags.len() > 3, |d| d.child(div().text_size(px(10.)).text_color(content(0.4)).child(format!("+{}", note.tags.len() - 3))))))
                         .on_click(cx.listener(move |this, _, _, cx| this.select(id.clone(), cx)))
                 })))
-            .child(div().id("resize-notes-list").role(Role::Splitter).aria_label("Resize notes list").absolute().top_0().bottom_0().right(px(-3.)).w(px(6.)).cursor(CursorStyle::ResizeLeftRight).hover(|style| style.bg(content(0.1)))
+            .child(div().id("resize-notes-list").role(Role::Splitter).aria_label("调整笔记列表宽度").absolute().top_0().bottom_0().right(px(-3.)).w(px(6.)).cursor(CursorStyle::ResizeLeftRight).hover(|style| style.bg(content(0.1)))
                 .on_mouse_down(MouseButton::Left, cx.listener(|this, event: &gpui::MouseDownEvent, _, cx| { if event.click_count == 2 { this.list_width = 280.; } else { this.resize = Some((event.position.x.as_f32(), this.list_width)); } cx.notify(); })));
         let detail = if let Some(note) = self.draft(cx) {
             self.detail(note, cx)
@@ -1060,13 +1060,13 @@ impl gpui::Render for Notes {
                 .text_size(px(13.))
                 .text_color(content(0.45))
                 .child(icon("note", 24.))
-                .child("Select a note")
+                .child("选择笔记")
                 .into_any_element()
         };
         div()
             .id("notes-view")
             .role(Role::Region)
-            .aria_label("Notes")
+            .aria_label("笔记")
             .size_full()
             .flex()
             .flex_col()
@@ -1149,9 +1149,9 @@ impl gpui::Render for Notes {
                             div()
                                 .id("retry-note-save")
                                 .role(Role::Button)
-                                .aria_label("Retry saving note")
+                                .aria_label("重试保存笔记")
                                 .underline()
-                                .child("Retry")
+                                .child("重试")
                                 .on_click(cx.listener(|this, _, _, cx| this.flush(cx))),
                         ),
                 )

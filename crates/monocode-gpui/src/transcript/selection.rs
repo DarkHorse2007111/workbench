@@ -575,14 +575,14 @@ impl TranscriptView {
         let panel = div()
             .id("transcript-selection-actions")
             .role(Role::Toolbar)
-            .aria_label("Selected text actions")
+            .aria_label("所选文本操作")
             .p_1()
             .min_w(px(144.))
             .flex()
             .flex_col()
             .gap(px(2.))
             .child(
-                button("selection-copy", "Copy", "copy").on_click(cx.listener(
+                button("selection-copy", "拷贝", "copy").on_click(cx.listener(
                     move |_, _, _, cx| {
                         cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()))
                     },
@@ -590,7 +590,7 @@ impl TranscriptView {
             )
             .when(quote, |d| {
                 d.child(
-                    button("selection-chat", "Add to chat", "comment-add").on_click(cx.listener(
+                    button("selection-chat", "添加到聊天", "comment-add").on_click(cx.listener(
                         move |this, _, window, cx| {
                             if this.mono {
                                 cx.emit(MonoResponseAction::Quote {
@@ -608,7 +608,7 @@ impl TranscriptView {
             })
             .when(quote, |d| {
                 d.child(
-                    button("selection-note", "Add to notes", "response-note").on_click(
+                    button("selection-note", "添加到笔记", "response-note").on_click(
                         cx.listener(move |this, _, _, cx| {
                             if this.note_pending.insert(turn) {
                                 cx.emit(ResponseRequest::SaveNote {
@@ -636,7 +636,7 @@ impl TranscriptView {
                             .py_1()
                             .text_size(px(11.))
                             .text_color(rgb(0xf87171))
-                            .child(format!("Could not save note: {error}")),
+                            .child(format!("无法保存笔记：{error}")),
                     )
                 },
             );

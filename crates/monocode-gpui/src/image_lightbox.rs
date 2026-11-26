@@ -265,7 +265,7 @@ impl Render for ImageLightbox {
             .id("image-lightbox")
             .debug_selector(|| "image-lightbox".into())
             .role(Role::Dialog)
-            .aria_label(format!("Image preview: {}", self.alt))
+            .aria_label(format!("图片预览：{}", self.alt))
             .key_context("ImageLightbox")
             .absolute()
             .top_0()
@@ -411,7 +411,7 @@ impl Render for ImageLightbox {
                         .items_center()
                         .justify_center()
                         .text_color(white(0.8))
-                        .child("Couldn’t load image"),
+                        .child("无法加载图片"),
                 )
             })
             .child(
@@ -420,7 +420,7 @@ impl Render for ImageLightbox {
                     .group("image-preview-close")
                     .debug_selector(|| "close-image-preview".into())
                     .role(Role::Button)
-                    .aria_label("Close image preview")
+                    .aria_label("关闭图片预览")
                     .track_focus(&self.focus)
                     .absolute()
                     .top(px(16.))

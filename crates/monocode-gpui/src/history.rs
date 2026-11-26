@@ -66,7 +66,7 @@ pub(crate) struct History {
 impl History {
     pub(crate) fn new(git: Entity<ProjectGit>, _: &mut Window, cx: &mut Context<Self>) -> Self {
         let search = cx.new(|cx| {
-            let mut input = Input::field("Search commits", "Search history…", content(0.35), cx);
+            let mut input = Input::field("搜索提交", "搜索历史…", content(0.35), cx);
             input.set_font_size(12.);
             input
         });
@@ -265,12 +265,12 @@ impl History {
         let label: SharedString = branch
             .clone()
             .or_else(|| head.map(|h| h.commit.short_sha.clone()))
-            .unwrap_or_else(|| "History".into())
+            .unwrap_or_else(|| "历史".into())
             .into();
         let can_refresh = self.available() && !self.loading;
         div()
             .flex_shrink_0()
-            .child(pane_header("history-toolbar", "History").map(|d| {
+            .child(pane_header("history-toolbar", "历史").map(|d| {
                 if self.search_open {
                     d.key_context("HistorySearch")
                         .on_action(cx.listener(|this, _: &CloseSearch, window, cx| {
@@ -288,7 +288,7 @@ impl History {
                         .child(
                             header_action(
                                 "history-close-search",
-                                "Close history search",
+                                "关闭历史搜索",
                                 "x",
                                 12.,
                                 true,
@@ -318,7 +318,7 @@ impl History {
                             .child(
                                 header_action(
                                     "history-search",
-                                    "Search history",
+                                    "搜索历史",
                                     "search",
                                     14.,
                                     true,
@@ -331,7 +331,7 @@ impl History {
                             .child(
                                 header_action(
                                     "history-refresh",
-                                    "Refresh history",
+                                    "刷新历史",
                                     "refresh-cw",
                                     14.,
                                     can_refresh,
@@ -558,9 +558,9 @@ fn short_date(timestamp: i64) -> Option<String> {
     use chrono::{Datelike, Local, TimeZone};
     let date = Local.timestamp_opt(timestamp, 0).single()?;
     const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+        "1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月",
     ];
-    Some(format!("{} {}", MONTHS[date.month0() as usize], date.day()))
+    Some(format!("{}{}日", MONTHS[date.month0() as usize], date.day()))
 }
 
 /// `color-mix(in oklab, color 70%, content)`: the detailed rows' softened ink.
@@ -691,20 +691,20 @@ impl Focusable for History {
 impl Render for History {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let empty: Option<(&'static str, bool)> = if !self.available() {
-            Some(("No project folder", false))
+            Some(("没有项目文件夹", false))
         } else if self.error.is_some() && self.items.is_empty() {
             None
         } else if self.items.is_empty() {
             Some((
                 if self.loading {
-                    "Loading history…"
+                    "正在加载历史…"
                 } else {
-                    "No commits yet"
+                    "还没有提交"
                 },
                 false,
             ))
         } else if self.visible.is_empty() {
-            Some(("No matching commits", true))
+            Some(("没有匹配的提交", true))
         } else {
             None
         };
@@ -713,7 +713,7 @@ impl Render for History {
         div()
             .id("history")
             .role(Role::TabPanel)
-            .aria_label("History")
+            .aria_label("历史")
             .track_focus(&self.focus)
             .size_full()
             .min_h_0()

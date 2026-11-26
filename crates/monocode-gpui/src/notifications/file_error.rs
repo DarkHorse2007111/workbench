@@ -34,7 +34,7 @@ impl Render for FileActionError {
             message.clone(),
             icon_button(
                 "dismiss-file-action-error",
-                "Dismiss file action error",
+                "忽略文件操作错误",
                 "close",
             )
             .debug_selector(|| "dismiss-file-action-error".into())

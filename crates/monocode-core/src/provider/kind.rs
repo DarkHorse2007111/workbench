@@ -54,7 +54,7 @@ impl Kind {
             Self::Omp => "omp",
             Self::Fx => "fx",
             Self::Hermes => "Hermes Agent",
-            Self::Devin => "Devin",
+            Self::Devin => "DSH",
         }
     }
     pub fn parse(id: &str) -> Option<Self> {

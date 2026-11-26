@@ -84,7 +84,7 @@ pub fn remote_models(cwd: &str, provider: &str) -> Result<Vec<Model>, String> {
     let mut catalog = remote_catalog(cwd)?;
     if !catalog.providers.contains(&kind) {
         return Err(format!(
-            "{} CLI is not installed on this machine",
+            "这台机器上没有安装 {} CLI",
             kind.label()
         ));
     }
@@ -339,7 +339,7 @@ pub fn models_for(kind: Kind, account: &crate::accounts::Profile) -> Result<Vec<
                             id.to_owned(),
                             t["name"]
                                 .as_str()
-                                .unwrap_or(if id == "fast" { "Fast" } else { id })
+                                .unwrap_or(if id == "fast" { "快速" } else { id })
                                 .to_owned(),
                         ))
                     })
@@ -551,7 +551,7 @@ fn acp_models(value: &Value) -> Vec<Model> {
                     let mut choices = Vec::new();
                     leaves(&option["options"], &mut choices);
                     let choices: Vec<_> = if option["type"] == "boolean" {
-                        vec![("false".into(), "Off".into()), ("true".into(), "On".into())]
+                        vec![("false".into(), "关".into()), ("true".into(), "开".into())]
                     } else {
                         choices
                             .into_iter()

@@ -24,21 +24,21 @@ struct LiveAgent {
 fn live_elapsed(ms: u64) -> String {
     let seconds = ((ms + 500) / 1000).max(1);
     if seconds < 60 {
-        return format!("{seconds}s");
+        return format!("{seconds} 秒");
     }
     let (minutes, rest) = (seconds / 60, seconds % 60);
     if minutes < 60 {
         return if rest > 0 {
-            format!("{minutes}m {rest}s")
+            format!("{minutes} 分 {rest} 秒")
         } else {
-            format!("{minutes}m")
+            format!("{minutes} 分钟")
         };
     }
     let (hours, rest) = (minutes / 60, minutes % 60);
     if rest > 0 {
-        format!("{hours}h {rest}m")
+        format!("{hours} 小时 {rest} 分")
     } else {
-        format!("{hours}h")
+        format!("{hours} 小时")
     }
 }
 
@@ -71,11 +71,11 @@ impl Shell {
                     provider: view.summary.provider.clone(),
                     title: view.display_title(),
                     activity: if needs_approval {
-                        "Need approval".into()
+                        "需要批准".into()
                     } else if done {
-                        "Done".into()
+                        "已完成".into()
                     } else {
-                        tool.unwrap_or_else(|| "Working".into())
+                        tool.unwrap_or_else(|| "工作中".into())
                     },
                     started_at,
                     duration_ms: duration_ms.filter(|_| done),
@@ -150,7 +150,7 @@ impl Shell {
                 .id("live-agents")
                 .debug_selector(|| "sidebar-activity-card".into())
                 .role(Role::Group)
-                .aria_label(format!("{count} working agents"))
+                .aria_label(format!("{count} 个智能体正在工作"))
                 .flex_shrink_0()
                 .px_2()
                 .when(self.workspace.boxy_layout(), |d| d.pb_2())
@@ -184,7 +184,7 @@ impl Shell {
                                         .truncate()
                                         .text_size(px(12.))
                                         .text_color(content(0.5))
-                                        .child("Working"),
+                                        .child("工作中"),
                                 )
                                 .child(
                                     div()
@@ -237,9 +237,9 @@ impl Shell {
                                         }),
                                     )
                                     .child(if expanded {
-                                        "Show less".to_owned()
+                                        "收起".to_owned()
                                     } else {
-                                        format!("{extra} more")
+                                        format!("另外 {extra} 个")
                                     })
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         this.live_agents_expanded = !this.live_agents_expanded;

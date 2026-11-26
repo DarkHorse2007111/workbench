@@ -96,20 +96,20 @@ impl Conversation {
     ) {
         let from = self.response_provider(turn, cx);
         let label = if kind == TransferKind::Handoff {
-            "Hand this session to another agent"
+            "将此会话交给另一智能体"
         } else {
-            "Send this turn to another agent"
+            "将本轮发送给另一智能体"
         };
         let mut items = vec![MenuItem::Note(
             if kind == TransferKind::Handoff {
-                "Hand this session to another agent to continue the work."
+                "将此会话交给另一智能体继续工作。"
             } else {
-                "Send this turn to another agent to review the work."
+                "将本轮发送给另一智能体审查工作。"
             }
             .into(),
         )];
         if catalogs.is_none() {
-            items.push(MenuItem::Note("Loading providers…".into()));
+            items.push(MenuItem::Note("正在加载服务商…".into()));
         }
         let mut events = Vec::new();
         let mut regions = Vec::new();
@@ -138,7 +138,7 @@ impl Conversation {
             });
             let options = cached
                 .map(|result| self.response_model_items(turn, kind, provider, result, cx))
-                .unwrap_or_else(|| vec![MenuItem::Note("Loading models…".into())]);
+                .unwrap_or_else(|| vec![MenuItem::Note("正在加载模型…".into())]);
             let models = cx.new(|cx| {
                 Menu::embedded(provider.label(), options, cx)
                     .width(240.)
@@ -176,7 +176,7 @@ impl Conversation {
             );
         }
         if items.len() == 1 {
-            items.push(MenuItem::Note("No other providers are available.".into()));
+            items.push(MenuItem::Note("没有其他可用的服务商。".into()));
         }
         let menu = cx.new(|cx| {
             Menu::new(label, items, window, cx)
@@ -280,7 +280,7 @@ impl Conversation {
             Ok(models) => models,
             Err(error) => {
                 return vec![MenuItem::Note(
-                    format!("Couldn't load models: {error}").into(),
+                    format!("无法加载模型：{error}").into(),
                 )];
             }
         };
@@ -330,7 +330,7 @@ impl Conversation {
                 model_display_name(provider, &model.id, &model.name),
             );
             if !model.efforts.is_empty() {
-                let mut efforts = vec![MenuAction::new(target(None), "Default")];
+                let mut efforts = vec![MenuAction::new(target(None), "默认")];
                 efforts.extend(model.efforts.iter().map(|effort| {
                     MenuAction::new(target(Some(effort.clone())), effort_name(effort))
                 }));
@@ -339,7 +339,7 @@ impl Conversation {
             options.push(option.into());
         }
         if options.is_empty() {
-            options.push(MenuItem::Note("No different models are available.".into()));
+            options.push(MenuItem::Note("没有其他可用的模型。".into()));
         }
         options
     }

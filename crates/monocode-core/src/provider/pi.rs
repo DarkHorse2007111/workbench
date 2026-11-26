@@ -429,7 +429,9 @@ impl Protocol {
                 }
                 "native-abort" => events.extend(self.pi_finish()?),
                 "native-prompt"
-                    if self.request.kind == Kind::Omp && v["data"]["agentInvoked"] == false =>
+                    if (self.request.kind == Kind::Omp && v["data"]["agentInvoked"] == false)
+                        || (self.request.kind == Kind::Pi
+                            && v["data"]["disposition"] == "handled") =>
                 {
                     events.extend(self.pi_finish()?)
                 }
@@ -836,5 +838,24 @@ mod tests {
             )
             .unwrap_err()
             .contains("Unauthorized"));
+    }
+    #[test]
+    fn handled_prompt_disposition_finishes_without_waiting_for_agent_end() {
+        let mut p = protocol(Kind::Pi);
+        let mut out = Vec::new();
+        p.pi_start(&mut out).unwrap();
+        p.frame(
+            json!({"type":"response","id":"native-state","success":true,"data":{"sessionId":"saved","model":{"provider":"openai","id":"model","contextWindow":200000}}}),
+            &mut out,
+        )
+        .unwrap();
+        let events = p
+            .frame(
+                json!({"type":"response","id":"native-prompt","command":"prompt","success":true,"data":{"disposition":"handled"}}),
+                &mut out,
+            )
+            .unwrap();
+        assert!(p.done);
+        assert_eq!(events, vec![Event::Done]);
     }
 }

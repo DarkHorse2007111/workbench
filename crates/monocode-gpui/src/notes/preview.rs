@@ -89,7 +89,7 @@ impl Render for Preview {
                     div()
                         .text_size(px(13.))
                         .text_color(content(0.45))
-                        .child("No description"),
+                        .child("无说明"),
                 )
             })
             .children(self.rows.iter().enumerate().map(|(ix, row)| {
