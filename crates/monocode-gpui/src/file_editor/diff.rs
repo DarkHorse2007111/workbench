@@ -26,7 +26,7 @@ impl FileEditor {
             .border_b_1()
             .border_color(stroke())
             .role(Role::Toolbar)
-            .aria_label("Jump between changes")
+            .aria_label(crate::i18n::t("docs.jump_changes"))
             .text_size(px(11.))
             .when(additions > 0, |d| {
                 d.child(
@@ -46,7 +46,7 @@ impl FileEditor {
             .child(
                 icon_action(
                     "previous-change",
-                    "Previous change",
+                    crate::i18n::t("docs.prev_change"),
                     "chevron-up",
                     total > 0 && self.change_index > 0,
                 )
@@ -69,7 +69,7 @@ impl FileEditor {
             .child(
                 icon_action(
                     "next-change",
-                    "Next change",
+                    crate::i18n::t("docs.next_change"),
                     "chevron-down",
                     self.change_index + 1 < total,
                 )

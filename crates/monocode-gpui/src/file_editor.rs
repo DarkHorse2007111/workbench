@@ -196,12 +196,12 @@ impl FileEditor {
     ) -> Self {
         let input = cx.new(Input::editor);
         let search = cx.new(|cx| {
-            let mut field = Input::field("Find", "Find", content(0.35), cx);
+            let mut field = Input::field(crate::i18n::t("docs.find"), crate::i18n::t("docs.find"), content(0.35), cx);
             field.set_font_size(12.);
             field
         });
         let replacement = cx.new(|cx| {
-            let mut field = Input::field("Replace", "Replace", content(0.35), cx);
+            let mut field = Input::field(crate::i18n::t("docs.replace"), crate::i18n::t("docs.replace"), content(0.35), cx);
             field.set_font_size(12.);
             field
         });
@@ -790,9 +790,9 @@ impl FileEditor {
         }
         let answer = window.prompt(
             PromptLevel::Warning,
-            "Discard your edits and reload this file?",
+            crate::i18n::t("docs.reload_confirm"),
             None,
-            &["Reload", "Cancel"],
+            &[crate::i18n::t("docs.reload"), crate::i18n::t("common.cancel")],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -1037,7 +1037,7 @@ impl gpui::Render for FileEditor {
                             div()
                                 .text_size(px(12.))
                                 .text_color(content(0.5))
-                                .child("Couldn’t decode this image")
+                                .child(crate::i18n::t("docs.decode_image_failed"))
                                 .into_any_element()
                         }),
                 )
@@ -1066,19 +1066,19 @@ impl gpui::Render for FileEditor {
                     self.unsupported
                         .clone()
                         .or(self.error.clone())
-                        .unwrap_or_else(|| "Opening file…".into()),
+                        .unwrap_or_else(|| crate::i18n::t("docs.opening_file").into()),
                 )
                 .when(!self.loading, |d| {
                     d.child(
                         div()
                             .id("open-file-externally")
                             .role(Role::Button)
-                            .aria_label("Open externally")
+                            .aria_label(crate::i18n::t("docs.open_externally"))
                             .px_3()
                             .py_1()
                             .rounded_md()
                             .hover(|s| s.bg(content(0.1)))
-                            .child("Open externally")
+                            .child(crate::i18n::t("docs.open_externally"))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 cx.open_url(&format!(
                                     "file://{}",
@@ -1101,24 +1101,24 @@ impl gpui::Render for FileEditor {
                                 div()
                                     .id("retry-file")
                                     .role(Role::Button)
-                                    .aria_label("Retry")
+                                    .aria_label(crate::i18n::t("common.retry"))
                                     .px_3()
                                     .py_1()
                                     .rounded_md()
                                     .bg(content(0.1))
-                                    .child("Retry")
+                                    .child(crate::i18n::t("common.retry"))
                                     .on_click(cx.listener(|this, _, _, cx| this.load(true, cx))),
                             )
                             .child(
                                 div()
                                     .id("reveal-file")
                                     .role(Role::Button)
-                                    .aria_label("Reveal")
+                                    .aria_label(crate::i18n::t("docs.reveal"))
                                     .px_3()
                                     .py_1()
                                     .rounded_md()
                                     .bg(content(0.1))
-                                    .child("Reveal")
+                                    .child(crate::i18n::t("docs.reveal"))
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         let path = PathBuf::from(&this.path);
                                         cx.background_executor()
@@ -1132,12 +1132,12 @@ impl gpui::Render for FileEditor {
                                 div()
                                     .id("copy-file-path")
                                     .role(Role::Button)
-                                    .aria_label("Copy path")
+                                    .aria_label(crate::i18n::t("docs.copy_path"))
                                     .px_3()
                                     .py_1()
                                     .rounded_md()
                                     .bg(content(0.1))
-                                    .child("Copy path")
+                                    .child(crate::i18n::t("docs.copy_path"))
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         cx.write_to_clipboard(gpui::ClipboardItem::new_string(
                                             this.path.clone(),
@@ -1228,7 +1228,7 @@ impl gpui::Render for FileEditor {
             .when_some(
                 self.error.clone().filter(|_| ready).or_else(|| {
                     self.disk_changed
-                        .then(|| "File changed on disk. Reload to use the new version.".into())
+                        .then(|| crate::i18n::t("docs.changed_on_disk").into())
                 }),
                 |d, error| {
                     d.child(

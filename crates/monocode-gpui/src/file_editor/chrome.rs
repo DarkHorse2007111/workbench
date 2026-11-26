@@ -49,7 +49,7 @@ impl FileEditor {
             .id("file-breadcrumbs")
             .debug_selector(|| "file-breadcrumbs".into())
             .role(Role::Navigation)
-            .aria_label("File path")
+            .aria_label(crate::i18n::t("docs.file_path"))
             .aria_description(self.path.clone())
             .h(px(HEADER_HEIGHT))
             .flex_shrink_0()
@@ -100,8 +100,8 @@ impl FileEditor {
             .id("file-word-wrap")
             .debug_selector(|| "file-word-wrap".into())
             .role(Role::Button)
-            .aria_label("Word wrap")
-            .aria_description("Toggle word wrap (Alt+Z)")
+            .aria_label(crate::i18n::t("docs.word_wrap"))
+            .aria_description(crate::i18n::t("docs.toggle_word_wrap"))
             .aria_toggled(if wrap {
                 gpui::Toggled::True
             } else {
@@ -119,7 +119,7 @@ impl FileEditor {
             .text_color(content(if wrap { 1. } else { 0.45 }))
             .when(wrap, |d| d.bg(content(0.15)))
             .hover(|s| s.bg(content(0.1)).text_color(content(1.)))
-            .child("Wrap")
+            .child(crate::i18n::t("docs.wrap"))
             .on_click(cx.listener(|this, _, _, cx| this.toggle_word_wrap(cx)))
             .into_any_element()
     }
@@ -128,7 +128,7 @@ impl FileEditor {
         div()
             .id("file-mode")
             .role(Role::TabList)
-            .aria_label("File view")
+            .aria_label(crate::i18n::t("docs.file_view"))
             .h(px(CONTROL_HEIGHT))
             .flex_shrink_0()
             .flex()
@@ -143,7 +143,7 @@ impl FileEditor {
                         div()
                             .id(label)
                             .role(Role::Tab)
-                            .aria_label(label)
+                            .aria_label(crate::i18n::t(if preview { "docs.preview" } else { "docs.source" }))
                             .aria_selected(self.preview == preview)
                             .cursor_pointer()
                             .h_full()
@@ -156,7 +156,7 @@ impl FileEditor {
                             .text_color(content(if self.preview == preview { 1. } else { 0.45 }))
                             .when(self.preview == preview, |d| d.bg(content(0.15)))
                             .hover(|s| s.bg(content(0.1)).text_color(content(1.)))
-                            .child(label)
+                            .child(crate::i18n::t(if preview { "docs.preview" } else { "docs.source" }))
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 if this.preview != preview {
                                     this.toggle_preview(window, cx);
@@ -182,10 +182,13 @@ impl FileEditor {
         } else {
             "UTF-8"
         };
-        let position = format!("Ln {line}, Col {column}");
+        let position = crate::i18n::tf("docs.cursor_position", &[("line", &line.to_string()), ("column", &column.to_string())]);
         let details = format!(
-            "{lines} {} · {encoding} · {ending}",
-            if lines == 1 { "line" } else { "lines" }
+            "{} · {encoding} · {ending}",
+            crate::i18n::tf(
+                if lines == 1 { "docs.line_one" } else { "docs.line_many" },
+                &[("count", &lines.to_string())],
+            )
         );
         div()
             .id("file-editor-status")

@@ -93,9 +93,9 @@ impl SearchView {
     ) -> Self {
         let input = cx.new(|cx| {
             if sources.panel {
-                Input::command_field("Search", "Search conversations, files, projects…", cx)
+                Input::command_field(crate::i18n::t("docs.search"), crate::i18n::t("docs.search_placeholder"), cx)
             } else {
-                Input::field("Search", "Search everything...", content(0.4), cx)
+                Input::field(crate::i18n::t("docs.search"), crate::i18n::t("docs.search_everything"), content(0.4), cx)
             }
         });
         let changed = cx.subscribe(&input, |this, _, _: &input::Changed, cx| {
@@ -492,7 +492,7 @@ fn empty_state() -> AnyElement {
                         .max_w(px(320.))
                         .text_center()
                         .text_color(content(0.45))
-                        .child("Find files, conversations, messages, and projects."),
+                        .child(crate::i18n::t("docs.search_intro")),
                 ),
         )
         .into_any_element()
@@ -500,13 +500,13 @@ fn empty_state() -> AnyElement {
 /// The heading a result sits under; consecutive hits share one.
 fn section(target: &Target, suggesting: bool) -> &'static str {
     match (target, suggesting) {
-        (Target::Conversation(_), true) => "Recent conversations",
-        (Target::Conversation(_), false) => "Conversations",
-        (Target::Message { .. }, _) => "Messages",
-        (Target::File { location: None, .. }, true) => "Recent files",
-        (Target::File { location: None, .. }, false) => "Files",
-        (Target::File { .. }, _) => "In file contents",
-        (Target::Project(_), _) => "Projects",
+        (Target::Conversation(_), true) => crate::i18n::t("docs.recent_conversations"),
+        (Target::Conversation(_), false) => crate::i18n::t("docs.conversations"),
+        (Target::Message { .. }, _) => crate::i18n::t("docs.messages"),
+        (Target::File { location: None, .. }, true) => crate::i18n::t("docs.recent_files"),
+        (Target::File { location: None, .. }, false) => crate::i18n::t("docs.files"),
+        (Target::File { .. }, _) => crate::i18n::t("docs.in_file_contents"),
+        (Target::Project(_), _) => crate::i18n::t("docs.projects"),
     }
 }
 fn keycap(text: impl Into<gpui::SharedString>) -> gpui::Div {
@@ -868,7 +868,7 @@ impl SearchView {
             .id("app-search")
             .key_context("Workspace")
             .debug_selector(|| "app-search".into())
-            .aria_label("Search")
+            .aria_label(crate::i18n::t("docs.search"))
             .size_full()
             .min_h_0()
             .min_w_0()
@@ -974,7 +974,7 @@ impl SearchView {
                 div()
                     .id("app-search-results")
                     .role(Role::ListBox)
-                    .aria_label("Search results")
+                    .aria_label(crate::i18n::t("docs.search_results"))
                     .flex_1()
                     .min_h_0()
                     .p_1p5()
@@ -987,7 +987,7 @@ impl SearchView {
                                 .py_1()
                                 .text_size(px(11.))
                                 .text_color(content(0.45))
-                                .child("Results limited to the first matches"),
+                                .child(crate::i18n::t("docs.results_limited")),
                         )
                     })
                     .children(rows)
@@ -998,7 +998,7 @@ impl SearchView {
                                 .py_1p5()
                                 .text_size(px(12.))
                                 .text_color(content(0.5))
-                                .child(self.error.clone().unwrap_or_else(|| "No results".into())),
+                                .child(self.error.clone().unwrap_or_else(|| crate::i18n::t("docs.no_results").into())),
                         )
                     })
                     .into_any_element()
@@ -1014,7 +1014,7 @@ impl SearchView {
                     .pt_1()
                     .text_size(px(11.))
                     .text_color(content(0.4))
-                    .child("Showing the first matches")
+                    .child(crate::i18n::t("docs.first_matches"))
                     .into_any_element(),
             );
         }
@@ -1047,7 +1047,7 @@ impl SearchView {
             .key_context("Workspace")
             .debug_selector(|| "app-search".into())
             .role(Role::Dialog)
-            .aria_label("Search")
+            .aria_label(crate::i18n::t("docs.search"))
             .w_full()
             .flex()
             .flex_col()
@@ -1171,7 +1171,7 @@ impl SearchView {
                 div()
                     .id("app-search-results")
                     .role(Role::ListBox)
-                    .aria_label("Search results")
+                    .aria_label(crate::i18n::t("docs.search_results"))
                     .h(px(400.))
                     .px(px(8.))
                     .py(px(6.))
@@ -1183,13 +1183,13 @@ impl SearchView {
                     .when(self.hits.is_empty() && !(loading && !suggesting), |d| {
                         d.child(empty_message(if suggesting {
                             match self.scope {
-                                Scope::Projects => "No projects yet".into(),
-                                _ => "Type to search conversations, files and projects".into(),
+                                Scope::Projects => crate::i18n::t("docs.no_projects").into(),
+                                _ => crate::i18n::t("docs.type_to_search").into(),
                             }
                         } else {
                             self.error
                                 .clone()
-                                .unwrap_or_else(|| format!("No results for “{}”", self.query))
+                                .unwrap_or_else(|| crate::i18n::tf("docs.no_results_for", &[("query", &self.query)]))
                         }))
                     }),
             )
@@ -1207,7 +1207,7 @@ impl SearchView {
                     .text_color(content(0.45))
                     .child(hint(&["↑", "↓"], "Navigate"))
                     .child(hint(&["↵"], "Open"))
-                    .child(hint(&["⇥"], "Switch scope"))
+                    .child(hint(&["⇥"], crate::i18n::t("docs.switch_scope")))
                     .child(div().flex_1())
                     .when(!suggesting && count > 0, |d| {
                         d.child(format!(
