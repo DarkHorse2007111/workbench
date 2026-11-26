@@ -642,6 +642,8 @@
   "run.queue_cancel": "取消编辑排队消息",
   "run.queue_save": "保存排队消息",
   "run.queue_steer": "引导排队中的消息",
+  "run.queued_held_hint": "已排队 · 队列已暂停，暂不会自动发送",
+  "run.queued_hint": "已排队 · 当前回合结束后发送",
   "run.queued_label": "排队中的消息：{message}",
   "run.ready": "就绪",
   "run.remove": "移除",

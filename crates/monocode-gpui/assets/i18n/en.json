@@ -642,6 +642,8 @@
   "run.queue_cancel": "Cancel queued message edit",
   "run.queue_save": "Save queued message",
   "run.queue_steer": "Steer queued message",
+  "run.queued_held_hint": "Queued · queue paused, won't send automatically",
+  "run.queued_hint": "Queued · sends after the current turn",
   "run.queued_label": "Queued message: {message}",
   "run.ready": "Ready",
   "run.remove": "Remove",
