@@ -62,13 +62,13 @@ pub(crate) struct DiffFile {
 impl DiffFile {
     fn message(&self) -> Option<String> {
         if self.binary {
-            Some("Binary file changed".into())
+            Some(crate::i18n::t("docs.binary_changed").into())
         } else if self.too_large {
-            Some("Diff is too large to display".into())
+            Some(crate::i18n::t("docs.diff_too_large").into())
         } else if let Some(message) = &self.empty_message {
             Some(message.clone())
         } else if self.blocks.is_empty() {
-            Some("No textual diff".into())
+            Some(crate::i18n::t("docs.no_textual_diff").into())
         } else {
             None
         }
@@ -516,7 +516,7 @@ impl DiffView {
             item_ix: row,
             offset_in_item: px(0.),
         });
-        if self.files[file].empty_message.as_deref() != Some("Loading…") {
+        if self.files[file].empty_message.as_deref() != Some(crate::i18n::t("docs.loading")) {
             self.pending = None;
         }
         cx.notify();
@@ -804,7 +804,7 @@ impl DiffView {
         let anchor = self.action_slots.get(&row).cloned().unwrap_or_default();
         let input = cx.new(|cx| {
             let mut input = Input::commit_message(cx);
-            input.set_placeholder("Leave a comment…", cx);
+            input.set_placeholder(crate::i18n::t("docs.leave_comment"), cx);
             input
         });
         let focus = input.read(cx).focus_handle(cx);
@@ -869,7 +869,7 @@ impl DiffView {
         div()
             .id("diff-tools")
             .role(Role::Toolbar)
-            .aria_label("Diff tools")
+            .aria_label(crate::i18n::t("docs.diff_tools"))
             .h(px(32.))
             .flex_shrink_0()
             .min_w_0()
@@ -901,7 +901,7 @@ impl DiffView {
                     .items_center()
                     .gap(px(2.))
                     .child(
-                        tool_button("previous-hunk", "Previous hunk", "chevron-up", can_prev)
+                        tool_button("previous-hunk", crate::i18n::t("docs.prev_hunk"), "chevron-up", can_prev)
                             .when(can_prev, |d| {
                                 d.on_click(cx.listener(|this, _, _, cx| this.navigate(-1, cx)))
                             }),
@@ -917,14 +917,14 @@ impl DiffView {
                             .child(position),
                     )
                     .child(
-                        tool_button("next-hunk", "Next hunk", "chevron-down", can_next)
+                        tool_button("next-hunk", crate::i18n::t("docs.next_hunk"), "chevron-down", can_next)
                             .when(can_next, |d| {
                                 d.on_click(cx.listener(|this, _, _, cx| this.navigate(1, cx)))
                             }),
                     )
                     .child(div().mx_1().h(px(12.)).w(px(1.)).bg(stroke()))
                     .child(
-                        tool_button("expand-all", "Expand all files", "unfold-vertical", true)
+                        tool_button("expand-all", crate::i18n::t("docs.expand_all"), "unfold-vertical", true)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.open = this.files.iter().map(|f| f.id.clone()).collect();
                                 this.rebuild(cx);
@@ -933,7 +933,7 @@ impl DiffView {
                     .child(
                         tool_button(
                             "collapse-all",
-                            "Collapse all files",
+                            crate::i18n::t("docs.collapse_all_files"),
                             "fold-vertical",
                             !self.open.is_empty(),
                         )
@@ -1026,7 +1026,7 @@ impl DiffView {
             .child(diff_counts(f.additions, f.deletions))
             .when(f.can_discard, |d| {
                 d.child(
-                    tool_button(("discard-file", file), "Discard file", "undo", !busy).when(
+                    tool_button(("discard-file", file), crate::i18n::t("docs.discard_file"), "undo", !busy).when(
                         !busy,
                         |d| {
                             d.on_click(cx.listener(move |_, _, _, cx| {
@@ -1038,7 +1038,7 @@ impl DiffView {
             })
             .when(f.can_stage, |d| {
                 d.child(
-                    tool_button(("stage-file", file), "Stage file", "check", !busy).when(
+                    tool_button(("stage-file", file), crate::i18n::t("docs.stage_file"), "check", !busy).when(
                         !busy,
                         |d| {
                             d.on_click(cx.listener(move |_, _, _, cx| {
@@ -1211,9 +1211,9 @@ impl DiffView {
                                     div()
                                         .id(("diff-comment", ix))
                                         .role(Role::Button)
-                                        .aria_label(SharedString::from(format!(
-                                            "Comment on line {}",
-                                            number.map(|n| n.to_string()).unwrap_or_default()
+                                        .aria_label(SharedString::from(crate::i18n::tf(
+                                            "docs.comment_on_line",
+                                            &[("line", &number.map(|n| n.to_string()).unwrap_or_default())],
                                         )))
                                         .absolute()
                                         .top_0()
@@ -1242,7 +1242,7 @@ impl DiffView {
                                         div()
                                             .id(("diff-stage-hunk", ix))
                                             .role(Role::Button)
-                                            .aria_label("Stage hunk")
+                                            .aria_label(crate::i18n::t("docs.stage_hunk"))
                                             .absolute()
                                             .top_0()
                                             .bottom_0()
@@ -1345,7 +1345,7 @@ impl DiffView {
         div()
             .id("diff-horizontal-scroll")
             .role(Role::ScrollBar)
-            .aria_label("Scroll diff horizontally")
+            .aria_label(crate::i18n::t("docs.scroll_diff"))
             .h(px(14.))
             .flex_shrink_0()
             .relative()
@@ -1464,7 +1464,7 @@ impl Render for DiffView {
                 .py_6()
                 .text_size(px(13.))
                 .text_color(content(0.45))
-                .child("No file changes")
+                .child(crate::i18n::t("docs.no_file_changes"))
                 .into_any_element();
         }
         self.char_width(window);
@@ -1526,7 +1526,7 @@ impl Render for DiffView {
                                     .child(location),
                             )
                             .child(
-                                tool_button("cancel-comment", "Cancel comment", "x", true)
+                                tool_button("cancel-comment", crate::i18n::t("docs.cancel_comment"), "x", true)
                                     .size(px(20.))
                                     .on_click(cx.listener(|this, _, window, cx| {
                                         this.dismiss_comment(window, cx)
@@ -1564,7 +1564,7 @@ impl Render for DiffView {
                                 div()
                                     .id("add-comment")
                                     .role(Role::Button)
-                                    .aria_label("Add to chat")
+                                    .aria_label(crate::i18n::t("docs.add_to_chat"))
                                     .h(px(28.))
                                     .flex()
                                     .items_center()
@@ -1581,7 +1581,7 @@ impl Render for DiffView {
                                         icon("comment-add", 14.)
                                             .text_color(crate::theme::background_base()),
                                     )
-                                    .child("Add to chat")
+                                    .child(crate::i18n::t("docs.add_to_chat"))
                                     .when(can_add, |d| {
                                         d.on_click(cx.listener(|this, _, window, cx| {
                                             this.add_comment(window, cx)
@@ -1660,7 +1660,7 @@ impl Render for DiffView {
                 div()
                     .id("unified-diff")
                     .role(Role::Region)
-                    .aria_label("Unified diff")
+                    .aria_label(crate::i18n::t("docs.unified_diff"))
                     .relative()
                     .flex_1()
                     .min_h_0()

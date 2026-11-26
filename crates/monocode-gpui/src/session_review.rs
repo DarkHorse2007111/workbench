@@ -282,9 +282,9 @@ impl SessionReview {
         let additions = self.files.iter().map(|f| f.additions).sum();
         let deletions = self.files.iter().map(|f| f.deletions).sum();
         let count = self.files.len();
-        let title: SharedString = format!(
-            "Changed {count} {}",
-            if count == 1 { "file" } else { "files" }
+        let title: SharedString = crate::i18n::tf(
+            if count == 1 { "docs.changed_one" } else { "docs.changed_many" },
+            &[("count", &count.to_string())],
         )
         .into();
         let header = div()
@@ -331,13 +331,13 @@ impl SessionReview {
                     .items_center()
                     .gap(px(2.))
                     .child(
-                        text_button("session-review-undo", "Undo", !disabled && can_undo)
+                        text_button("session-review-undo", crate::i18n::t("docs.undo"), !disabled && can_undo)
                             .aria_label(if can_undo {
-                                "Undo the recorded changes"
+                                crate::i18n::t("docs.undo_aria")
                             } else if self.undo_locked {
-                                "Undo is unavailable while another session is running in this project"
+                                crate::i18n::t("docs.undo_locked")
                             } else {
-                                "Undo is unavailable because the workspace was shared, the branch moved, or a recorded file changed afterward"
+                                crate::i18n::t("docs.undo_unavailable")
                             })
                             .when(!disabled && can_undo, |d| {
                                 d.on_click(
@@ -346,8 +346,8 @@ impl SessionReview {
                             }),
                     )
                     .child(
-                        text_button("session-review-keep", "Keep", !disabled)
-                            .aria_label("Keep the recorded changes and dismiss this card")
+                        text_button("session-review-keep", crate::i18n::t("docs.keep"), !disabled)
+                            .aria_label(crate::i18n::t("docs.keep_aria"))
                             .when(!disabled, |d| {
                                 d.on_click(
                                     cx.listener(|this, _, _, cx| this.run(Action::Keep, cx)),
@@ -358,7 +358,7 @@ impl SessionReview {
                         div()
                             .id("session-review-open")
                             .role(Role::Button)
-                            .aria_label("Review changes")
+                            .aria_label(crate::i18n::t("docs.review_changes"))
                             .h(px(28.))
                             .px(px(10.))
                             .flex()
@@ -370,7 +370,7 @@ impl SessionReview {
                             .text_color(content(0.75))
                             .cursor_pointer()
                             .hover(|s| s.bg(content(0.12)).text_color(content(1.)))
-                            .child("Review")
+                            .child(crate::i18n::t("docs.review"))
                             .on_click(cx.listener(|_, _, _, cx| {
                                 cx.emit(SessionReviewEvent::Open { path: None })
                             })),
@@ -418,7 +418,7 @@ impl SessionReview {
                         .text_size(px(11.))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(content(0.45))
-                        .child("Diff unavailable")
+                        .child(crate::i18n::t("docs.diff_unavailable"))
                         .into_any_element()
                 })
                 .on_click(cx.listener(move |_, _, _, cx| {
@@ -472,11 +472,11 @@ impl SessionReview {
                             .group_hover("session-review-more", |s| s.text_color(content(0.7))),
                         )
                         .child(if expanded {
-                            "Show fewer files".to_string()
+                            crate::i18n::t("docs.show_fewer").to_string()
                         } else {
-                            format!(
-                                "Show {hidden} more {}",
-                                if hidden == 1 { "file" } else { "files" }
+                            crate::i18n::tf(
+                                if hidden == 1 { "docs.show_more_one" } else { "docs.show_more_many" },
+                                &[("count", &hidden.to_string())],
                             )
                         })
                         .on_click(cx.listener(|this, _, _, cx| {
