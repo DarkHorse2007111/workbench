@@ -393,7 +393,7 @@ impl Shell {
             self.usage_footer.update(cx, |_, cx| cx.notify());
             self.resources.update(cx, |_, cx| cx.notify());
             for session in self.sessions.values() {
-                session.update(cx, |_, cx| cx.notify());
+                session.update(cx, |s, cx| s.refresh_language(cx));
             }
         }
         self.sync_right_panel(cx);

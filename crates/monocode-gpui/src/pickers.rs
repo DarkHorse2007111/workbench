@@ -89,9 +89,9 @@ pub(crate) fn remember_model(kind: Kind, model: Option<String>, cx: &mut gpui::A
 /// The accessible name of a row's favorite star.
 fn favorite_label(starred: bool, name: &str) -> String {
     if starred {
-        format!("Remove {name} from favorites")
+        crate::i18n::tf("picker.favorite.remove", &[("name", name)])
     } else {
-        format!("Add {name} to favorites")
+        crate::i18n::tf("picker.favorite.add", &[("name", name)])
     }
 }
 fn contains_account_id(value: &str) -> bool {
@@ -492,7 +492,12 @@ impl ModelList {
             })
             .unwrap_or_default();
         profiles.insert(provider, profile);
-        let search = search_field("Search models", "Search models", 0.4, cx);
+        let search = search_field(
+            crate::i18n::t("picker.models.search_label"),
+            crate::i18n::t("picker.models.search_placeholder"),
+            0.4,
+            cx,
+        );
         let changed = cx.subscribe(&search, |this, _, _: &input::Changed, cx| {
             this.highlighted = this.current_index(cx);
             cx.notify();
@@ -555,7 +560,7 @@ impl ModelList {
     pub(crate) fn quick(mut self, cx: &mut Context<Self>) -> Self {
         self.quick = true;
         self.search.update(cx, |search, cx| {
-            search.set_placeholder("Search models…", cx)
+            search.set_placeholder(crate::i18n::t("picker.models.search_ellipsis"), cx)
         });
         self
     }
@@ -757,7 +762,7 @@ impl ModelList {
         let mut entries = vec![ModelEntry {
             kind,
             id: None,
-            name: "Default".into(),
+            name: crate::i18n::t("picker.models.default").into(),
             enabled,
         }];
         if let Some(prefs) = cx.try_global::<crate::settings::Preferences>() {
@@ -900,7 +905,7 @@ impl ModelList {
     fn tab(&self, tab: ModelTab, cx: &mut Context<Self>) -> AnyElement {
         let selected = self.tab == tab;
         let (id, label): (&'static str, SharedString) = match tab {
-            ModelTab::Favorites => ("model-tab-favorites", "Favorites".into()),
+            ModelTab::Favorites => ("model-tab-favorites", crate::i18n::t("picker.models.favorites").into()),
             ModelTab::Harness(kind) => (
                 if kind == Kind::Claude {
                     "model-tab-claude"
@@ -962,8 +967,8 @@ impl Render for ModelList {
                 .map(|(_, error)| error.clone())
         });
         let empty = match (self.tab, self.query(cx).is_empty()) {
-            (ModelTab::Favorites, true) if entries.is_empty() => Some("No favorite models"),
-            _ if entries.is_empty() => Some("No matching models"),
+            (ModelTab::Favorites, true) if entries.is_empty() => Some(crate::i18n::t("picker.models.no_favorites")),
+            _ if entries.is_empty() => Some(crate::i18n::t("picker.models.no_matching")),
             _ => None,
         };
         let rows: Vec<AnyElement> = entries
@@ -1211,13 +1216,13 @@ impl ModelList {
         let query = !self.query(cx).is_empty();
         let empty = entries.is_empty().then(|| {
             if query {
-                "No matching models"
+                crate::i18n::t("picker.models.no_matching")
             } else if kind.is_none() {
-                "No favorite models"
+                crate::i18n::t("picker.models.no_favorites")
             } else if loading {
-                "Loading models…"
+                crate::i18n::t("picker.models.loading")
             } else {
-                "No models"
+                crate::i18n::t("picker.models.none")
             }
         });
         let favorites = kind.is_none();
@@ -1308,7 +1313,7 @@ impl ModelList {
         div()
             .id("quick-model-selector")
             .role(Role::Group)
-            .aria_label("Model selector")
+            .aria_label(crate::i18n::t("picker.models.selector_aria"))
             .w_full()
             .flex()
             .flex_col()
@@ -1328,7 +1333,7 @@ impl ModelList {
                 div()
                     .id("quick-model-providers")
                     .role(Role::TabList)
-                    .aria_label("Providers")
+                    .aria_label(crate::i18n::t("picker.models.providers_aria"))
                     .h(px(44.))
                     .flex_shrink_0()
                     .flex()
@@ -1344,7 +1349,7 @@ impl ModelList {
                             ModelTab::Harness(kind) => format!("quick-tab-{}", kind.id()).into(),
                         };
                         let label = match tab {
-                            ModelTab::Favorites => "Favorites",
+                            ModelTab::Favorites => crate::i18n::t("picker.models.favorites"),
                             ModelTab::Harness(kind) => kind.label(),
                         };
                         div()
@@ -1455,7 +1460,12 @@ pub(crate) struct ProjectPicker {
 impl EventEmitter<ProjectPicked> for ProjectPicker {}
 impl ProjectPicker {
     pub(crate) fn new(projects: &[String], current: &str, cx: &mut Context<Self>) -> Self {
-        let search = search_field("Search projects", "Search projects...", 0.35, cx);
+        let search = search_field(
+            crate::i18n::t("picker.projects.search_label"),
+            crate::i18n::t("picker.projects.search_placeholder"),
+            0.35,
+            cx,
+        );
         let changed = cx.subscribe(&search, |this, _, _: &input::Changed, cx| {
             this.active = 0;
             cx.notify();
@@ -1503,7 +1513,7 @@ impl ProjectPicker {
         self.active_mono = active.filter(|id| monos.iter().any(|mono| &mono.id == id));
         if !monos.is_empty() {
             self.search.update(cx, |search, cx| {
-                search.set_placeholder("Search monos and projects...", cx)
+                search.set_placeholder(crate::i18n::t("picker.projects.search_monos"), cx)
             });
         }
         self.monos = monos;
