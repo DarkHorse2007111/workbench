@@ -81,8 +81,8 @@ impl QuickOpen {
     pub(crate) fn new(cwd: String, palette: bool, cx: &mut Context<Self>) -> Self {
         let search = cx.new(|cx| {
             input::Input::field(
-                "Go to file or run a command",
-                "Search files by name…  (> for commands)",
+                crate::i18n::t("docs.go_to_file"),
+                crate::i18n::t("docs.search_files_by_name"),
                 content(0.35),
                 cx,
             )
@@ -236,7 +236,7 @@ impl Render for QuickOpen {
         div()
             .id("quick-open")
             .role(Role::Dialog)
-            .aria_label("Go to file or run a command")
+            .aria_label(crate::i18n::t("docs.go_to_file"))
             .w_full()
             .flex()
             .flex_col()
@@ -286,9 +286,11 @@ impl Render for QuickOpen {
                                 .text_size(px(13.))
                                 .text_color(content(0.45))
                                 .child(if self.loading {
-                                    "Loading project files…".to_owned()
+                                    crate::i18n::t("docs.loading_files").to_owned()
                                 } else {
-                                    self.error.clone().unwrap_or_else(|| "No results".into())
+                                    self.error
+                                        .clone()
+                                        .unwrap_or_else(|| crate::i18n::t("docs.no_results").into())
                                 }),
                         )
                     }),
@@ -301,7 +303,7 @@ impl Render for QuickOpen {
                     .border_color(content(0.07))
                     .text_size(px(10.))
                     .text_color(content(0.35))
-                    .child("↑ ↓ navigate    ↵ open    Esc close    > commands"),
+                    .child(crate::i18n::t("docs.quick_open_hint")),
             )
     }
 }

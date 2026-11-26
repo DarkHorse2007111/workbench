@@ -159,7 +159,7 @@ impl TranscriptView {
                                             .text_size(px(12.))
                                             .text_color(content(0.5))
                                             .child(icon("circle-dashed-hi", 14.))
-                                            .child("Draft"),
+                                            .child(crate::i18n::t("run.draft")),
                                     )
                                     .child(
                                         div()
@@ -169,28 +169,29 @@ impl TranscriptView {
                                             .child(
                                                 draft_button(
                                                     "remove-message-draft",
-                                                    "Remove draft",
+                                                    crate::i18n::t("run.remove_draft"),
                                                 )
                                                 .px_2()
                                                 .text_color(content(0.55))
                                                 .child(icon("trash", 14.))
-                                                .child("Remove")
+                                                .child(crate::i18n::t("run.remove"))
                                                 .on_click(cx.listener(|_, _, _, cx| {
                                                     cx.emit(ResponseRequest::Draft { send: false })
                                                 })),
                                             )
                                             .child(
-                                                draft_button("send-message-draft", "Send draft")
-                                                    .px(px(10.))
-                                                    .bg(white(1.))
-                                                    .text_color(black(1.))
-                                                    .child("Send")
-                                                    .child(icon("send", 14.).text_color(black(1.)))
-                                                    .on_click(cx.listener(|_, _, _, cx| {
-                                                        cx.emit(ResponseRequest::Draft {
-                                                            send: true,
-                                                        })
-                                                    })),
+                                                draft_button(
+                                                    "send-message-draft",
+                                                    crate::i18n::t("run.send_draft"),
+                                                )
+                                                .px(px(10.))
+                                                .bg(white(1.))
+                                                .text_color(black(1.))
+                                                .child(crate::i18n::t("run.send"))
+                                                .child(icon("send", 14.).text_color(black(1.)))
+                                                .on_click(cx.listener(|_, _, _, cx| {
+                                                    cx.emit(ResponseRequest::Draft { send: true })
+                                                })),
                                             ),
                                     ),
                             ),

@@ -3,17 +3,25 @@ use super::*;
 impl FileEditor {
     pub(super) fn search_panel(&self, cx: &mut Context<Self>) -> AnyElement {
         let count = if self.search_invalid {
-            "Invalid regex".into()
+            crate::i18n::t("docs.invalid_regex").into()
         } else if self.search.read(cx).content.is_empty() {
             String::new()
         } else if self.matches.is_empty() {
-            "No results".into()
+            crate::i18n::t("docs.no_results").into()
         } else {
-            format!(
-                "{} of {}{}",
-                self.match_index + 1,
-                self.matches.len().min(999),
-                if self.matches.len() > 999 { "+" } else { "" }
+            crate::i18n::tf(
+                "docs.match_position",
+                &[
+                    ("index", &(self.match_index + 1).to_string()),
+                    (
+                        "total",
+                        &format!(
+                            "{}{}",
+                            self.matches.len().min(999),
+                            if self.matches.len() > 999 { "+" } else { "" }
+                        ),
+                    ),
+                ],
             )
         };
         let bad = self.search_invalid
@@ -81,7 +89,7 @@ impl FileEditor {
             .child(
                 icon_action(
                     "toggle-replace",
-                    "Toggle Replace",
+                    crate::i18n::t("docs.toggle_replace"),
                     if self.replace_open {
                         "chevron-down"
                     } else {
@@ -110,26 +118,46 @@ impl FileEditor {
                             .gap_1()
                             .child(query)
                             .child(
-                                toggle("match-case", "Aa", "Match Case", self.match_case).on_click(
-                                    cx.listener(|this, _, _, cx| {
+                                toggle(
+                                    "match-case",
+                                    "Aa",
+                                    crate::i18n::t("docs.match_case"),
+                                    self.match_case,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _, _, cx| {
                                         this.match_case = !this.match_case;
                                         this.find_matches(cx);
-                                    }),
-                                ),
+                                    },
+                                )),
                             )
                             .child(
-                                toggle("whole-word", "ab", "Match Whole Word", self.whole_word)
-                                    .on_click(cx.listener(|this, _, _, cx| {
+                                toggle(
+                                    "whole-word",
+                                    "ab",
+                                    crate::i18n::t("docs.whole_word"),
+                                    self.whole_word,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _, _, cx| {
                                         this.whole_word = !this.whole_word;
                                         this.find_matches(cx);
-                                    })),
+                                    },
+                                )),
                             )
                             .child(
-                                toggle("use-regex", ".*", "Use Regular Expression", self.regex)
-                                    .on_click(cx.listener(|this, _, _, cx| {
+                                toggle(
+                                    "use-regex",
+                                    ".*",
+                                    crate::i18n::t("docs.use_regex"),
+                                    self.regex,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _, _, cx| {
                                         this.regex = !this.regex;
                                         this.find_matches(cx);
-                                    })),
+                                    },
+                                )),
                             ),
                     )
                     .when(self.replace_open, |d| {
@@ -157,14 +185,14 @@ impl FileEditor {
                                     div()
                                         .id("replace-next")
                                         .role(Role::Button)
-                                        .aria_label("Replace")
+                                        .aria_label(crate::i18n::t("docs.replace"))
                                         .px_2()
                                         .py_1()
                                         .rounded_md()
                                         .text_size(px(11.))
                                         .text_color(content(0.6))
                                         .hover(|s| s.bg(content(0.1)))
-                                        .child("Replace")
+                                        .child(crate::i18n::t("docs.replace"))
                                         .on_click(cx.listener(|this, _, _, cx| {
                                             this.replace_matches(false, cx)
                                         })),
@@ -173,14 +201,14 @@ impl FileEditor {
                                     div()
                                         .id("replace-all")
                                         .role(Role::Button)
-                                        .aria_label("Replace All")
+                                        .aria_label(crate::i18n::t("docs.replace_all"))
                                         .px_2()
                                         .py_1()
                                         .rounded_md()
                                         .text_size(px(11.))
                                         .text_color(content(0.6))
                                         .hover(|s| s.bg(content(0.1)))
-                                        .child("All")
+                                        .child(crate::i18n::t("docs.all"))
                                         .on_click(cx.listener(|this, _, _, cx| {
                                             this.replace_matches(true, cx)
                                         })),
@@ -197,7 +225,7 @@ impl FileEditor {
                     .child(
                         icon_action(
                             "find-prev",
-                            "Previous Match",
+                            crate::i18n::t("docs.prev_match"),
                             "chevron-up",
                             !self.matches.is_empty(),
                         )
@@ -206,14 +234,14 @@ impl FileEditor {
                     .child(
                         icon_action(
                             "find-next",
-                            "Next Match",
+                            crate::i18n::t("docs.next_match"),
                             "chevron-down",
                             !self.matches.is_empty(),
                         )
                         .on_click(cx.listener(|this, _, _, cx| this.step_match(false, cx))),
                     )
                     .child(
-                        icon_action("close-find", "Close", "x", true)
+                        icon_action("close-find", crate::i18n::t("common.close"), "x", true)
                             .size(px(24.))
                             .on_click(cx.listener(|this, _, w, cx| this.dismiss_search(w, cx))),
                     ),

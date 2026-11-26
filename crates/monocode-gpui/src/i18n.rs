@@ -177,6 +177,79 @@ pub(crate) fn tf(key: &'static str, args: &[(&str, &str)]) -> String {
     out
 }
 
+/// Translates a fixed run-status or `monocode-core` error string at display
+/// time. State keeps the English text because logic compares it ("Ready",
+/// "Stopped") and the core crate has no catalog. Anything else, such as a
+/// provider's or git's own message, passes through unchanged.
+pub(crate) fn message_label(status: &str) -> &str {
+    let key = match status {
+        "Ready" => "run.ready",
+        "Stopped" => "run.stopped",
+        "Connecting…" => "run.connecting",
+        "Streaming…" => "run.streaming",
+        "Working…" => "run.working",
+        "Waiting for approval" => "run.waiting_approval",
+        "Waiting for your answer" => "run.waiting_answer",
+        "Preparing handoff…" => "run.preparing_handoff",
+        "Creating worktree…" => "run.creating_worktree",
+        "Worktree deleted" => "run.worktree_deleted",
+        "Compacting context…" => "run.compacting",
+        "Preparing edit…" => "run.preparing_edit",
+        "Rewinding last turn…" => "run.rewinding",
+        "Window closed" => "run.window_closed",
+        "Native session store unavailable" => "run.store_unavailable",
+        "Conversation was not loaded" => "run.not_loaded",
+        "Select a branch or worktree to continue this conversation." => "run.select_worktree",
+        "This provider account was removed. Choose another account to continue." => "run.account_removed",
+        "This provider account is no longer signed in. Choose another account to continue." => "run.account_signed_out",
+        "The provider is no longer waiting for this answer" => "run.not_waiting_answer",
+        "The provider is no longer waiting for this approval" => "run.not_waiting_approval",
+        "The provider disconnected before accepting this message" => "run.disconnected",
+        "Wait for the current turn and queued messages before /visualize." => "run.wait_visualize",
+        "Wait for the current turn and queued messages before compacting context." => "run.wait_compact",
+        "Send a message before compacting this chat." => "run.send_before_compact",
+        "Finish or cancel the current message edit to continue" => "run.finish_edit",
+        "Editing the last message is not supported by this remote host." => "run.edit_unsupported",
+        "Editing last message — send to replace its turn" => "run.editing_last",
+        "Composer or conversation changed; edit cancelled" => "run.edit_cancelled",
+        "Cancel message editing before running a local command" => "run.cancel_edit_command",
+        "Conversation changed; cancel the edit before sending" => "run.cancel_edit_send",
+        "Last turn rewound; the edited prompt was saved as a draft because the composer changed" => "run.rewound_draft",
+        "No completion result was received before the turn ended." => "run.no_completion",
+        "Not a git repository" => "error.not_git",
+        "File too large" => "error.file_too_large",
+        "Invalid commit" => "error.invalid_commit",
+        "Unknown commit" => "error.unknown_commit",
+        "git hash-object returned an invalid hash" => "error.bad_hash",
+        "A file or folder name cannot start with a slash." => "error.name_slash",
+        "A file or folder name must be provided." => "error.name_required",
+        "Invalid path" => "error.invalid_path",
+        "Cannot move a folder into itself." => "error.move_into_self",
+        "Cannot paste a folder into itself." => "error.paste_into_self",
+        "This isn’t available for projects on another machine yet." => "error.remote_unavailable",
+        "Could not reveal in Finder." => "error.reveal_failed",
+        "Could not open the containing folder." => "error.open_containing_failed",
+        "Not a regular file" => "error.not_regular_file",
+        "File is too large to preview (maximum 32 MB)." => "error.preview_limit_32",
+        "File is too large to preview (maximum 10 MB)." => "error.preview_limit_10",
+        "Text exceeds the editor size limit." => "error.editor_limit",
+        "The file changed on disk. Reload it before saving your edits." => "error.changed_on_disk",
+        "No commits yet" => "error.no_commits_yet",
+        "No changes to summarize" => "error.no_changes_summarize",
+        "No commits to include in a pull request" => "error.no_pr_commits",
+        "GitHub repository lookup is local only" => "error.repo_local_only",
+        "Pull request title cannot be empty" => "error.pr_title_empty",
+        "gh returned no pull request URL" => "error.gh_no_pr_url",
+        "Commit message cannot be empty" => "error.commit_empty",
+        "GitHub did not return a repository" => "error.no_repo",
+        "GitHub CLI (`gh`) is not installed." => "error.gh_missing",
+        "gh returned no output" => "error.gh_no_output",
+        "This mode is not available on remote projects." => "run.mode_remote",
+        _ => return status,
+    };
+    t(key)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

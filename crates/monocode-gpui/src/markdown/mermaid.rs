@@ -174,13 +174,13 @@ impl Preview {
 
 fn diagram_svg(source: &str, dark: bool) -> Result<(String, f32, f32), String> {
     if source.len() > MAX_SOURCE_BYTES || source.lines().count() > MAX_SOURCE_LINES {
-        return Err("Diagram is too large to preview. You can still copy its source.".into());
+        return Err(crate::i18n::t("error.diagram_too_large").into());
     }
     input::expansion_budget(source)?;
     let mut parsed = parse_mermaid_strict(source).map_err(|error| error.to_string())?;
     input::validate_styles(&parsed.graph)?;
     if parsed.graph.nodes.len() + parsed.graph.edges.len() > MAX_GRAPH_ITEMS {
-        return Err("Diagram has too many nodes or connections to preview.".into());
+        return Err(crate::i18n::t("error.diagram_too_complex").into());
     }
     if parsed.graph.kind == mermaid_rs_renderer::ir::DiagramKind::Sequence {
         for node in parsed.graph.nodes.values_mut() {
@@ -199,7 +199,7 @@ fn diagram_svg(source: &str, dark: bool) -> Result<(String, f32, f32), String> {
     let width = dimensions.width;
     let height = dimensions.height;
     if !width.is_finite() || !height.is_finite() || width <= 0. || height <= 0. {
-        return Err("Diagram has invalid dimensions.".into());
+        return Err(crate::i18n::t("error.diagram_invalid_size").into());
     }
     let mut svg = render_svg(&layout, &theme, &config);
     if layout.kind == mermaid_rs_renderer::ir::DiagramKind::Flowchart {
@@ -267,15 +267,17 @@ impl RenderOnce for Diagram {
                 size.width.0 as f32 / size.height.0 as f32
             });
         let mut status = match &preview.result {
-            None => Some("Rendering diagram…".to_owned()),
-            Some(Err(error)) => Some(format!("Unable to preview Mermaid: {error}")),
+            None => Some(crate::i18n::t("docs.rendering_diagram").to_owned()),
+            Some(Err(error)) => Some(crate::i18n::tf(
+                "error.mermaid_preview",
+                &[("error", &error.to_string())],
+            )),
             Some(Ok(_)) => None,
         };
         let media = if show_source {
             let fence = source_preview(&self.fence);
             if !Arc::ptr_eq(&fence, &self.fence) {
-                status =
-                    Some("Source preview is truncated. Copy includes the complete source.".into());
+                status = Some(crate::i18n::t("docs.source_truncated").into());
             }
             div()
                 .id("mermaid-source")
@@ -342,13 +344,17 @@ impl RenderOnce for Diagram {
                                 .debug_selector(|| "mermaid-toggle".into())
                                 .role(Role::Button)
                                 .aria_label(if show_source {
-                                    "Show diagram"
+                                    crate::i18n::t("docs.show_diagram")
                                 } else {
-                                    "Show source"
+                                    crate::i18n::t("docs.show_source")
                                 })
                                 .cursor_pointer()
                                 .hover(|s| s.text_color(content(1.)))
-                                .child(if show_source { "Diagram" } else { "Source" })
+                                .child(if show_source {
+                                    crate::i18n::t("docs.diagram")
+                                } else {
+                                    crate::i18n::t("docs.source")
+                                })
                                 .on_click(move |_, _, cx| {
                                     state.update(cx, |state, cx| {
                                         state.source = !state.source;
@@ -361,7 +367,11 @@ impl RenderOnce for Diagram {
                     .child(
                         icon_button(
                             "mermaid-copy",
-                            if is_copied { "Copied" } else { "Copy code" },
+                            if is_copied {
+                                crate::i18n::t("docs.copied")
+                            } else {
+                                crate::i18n::t("docs.copy_code")
+                            },
                             if is_copied { "check" } else { "copy" },
                         )
                         .debug_selector(|| "mermaid-copy".into())

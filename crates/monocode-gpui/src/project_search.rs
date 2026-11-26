@@ -83,17 +83,32 @@ impl Drop for ProjectSearch {
 impl ProjectSearch {
     pub(crate) fn new(cwd: String, active: bool, cx: &mut Context<Self>) -> Self {
         let query = cx.new(|cx| {
-            let mut input = Input::field("Search", "Search", content(0.35), cx);
+            let mut input = Input::field(
+                crate::i18n::t("docs.search"),
+                crate::i18n::t("docs.search"),
+                content(0.35),
+                cx,
+            );
             input.set_font_size(12.);
             input
         });
         let include = cx.new(|cx| {
-            let mut input = Input::field("files to include", "files to include", content(0.35), cx);
+            let mut input = Input::field(
+                crate::i18n::t("docs.include_files"),
+                crate::i18n::t("docs.include_files"),
+                content(0.35),
+                cx,
+            );
             input.set_font_size(11.);
             input
         });
         let exclude = cx.new(|cx| {
-            let mut input = Input::field("files to exclude", "files to exclude", content(0.35), cx);
+            let mut input = Input::field(
+                crate::i18n::t("docs.exclude_files"),
+                crate::i18n::t("docs.exclude_files"),
+                content(0.35),
+                cx,
+            );
             input.set_font_size(11.);
             input
         });
@@ -317,25 +332,38 @@ impl Render for ProjectSearch {
                 .py_2()
                 .text_size(px(12.))
                 .text_color(content(0.5))
-                .child("No project folder")
+                .child(crate::i18n::t("docs.no_project_folder"))
                 .into_any_element();
         }
         let status = if self.loading {
-            "Searching…".to_owned()
+            crate::i18n::t("docs.searching").to_owned()
         } else if let Some(error) = &self.error {
-            error.clone()
+            crate::i18n::message_label(error).to_owned()
         } else if self.query.read(cx).content.trim().is_empty() {
-            "Type to search across the project".to_owned()
+            crate::i18n::t("docs.type_to_search_project").to_owned()
         } else if self.count == 0 {
-            "No results".to_owned()
+            crate::i18n::t("docs.no_results").to_owned()
         } else {
-            format!(
-                "{} result{} in {} file{}{}",
-                self.count,
-                if self.count == 1 { "" } else { "s" },
-                self.groups.len(),
-                if self.groups.len() == 1 { "" } else { "s" },
-                if self.truncated { " (limited)" } else { "" }
+            crate::i18n::tf(
+                if self.count == 1 {
+                    "docs.search_summary_one_result"
+                } else if self.groups.len() == 1 {
+                    "docs.search_summary_one_file"
+                } else {
+                    "docs.search_summary"
+                },
+                &[
+                    ("results", &self.count.to_string()),
+                    ("files", &self.groups.len().to_string()),
+                    (
+                        "limited",
+                        if self.truncated {
+                            crate::i18n::t("docs.search_limited")
+                        } else {
+                            ""
+                        },
+                    ),
+                ],
             )
         };
         let groups = self
@@ -448,7 +476,7 @@ impl Render for ProjectSearch {
             .id("explorer-project-search")
             .debug_selector(|| "explorer-project-search".into())
             .role(Role::TabPanel)
-            .aria_label("Search in files")
+            .aria_label(crate::i18n::t("docs.search_in_files"))
             .size_full()
             .min_h_0()
             .min_w_0()
@@ -486,7 +514,7 @@ impl Render for ProjectSearch {
                         div()
                             .id("project-search-back")
                             .role(Role::Button)
-                            .aria_label("Back to files")
+                            .aria_label(crate::i18n::t("docs.back_to_files"))
                             .size(px(28.))
                             .flex_shrink_0()
                             .flex()
@@ -505,7 +533,7 @@ impl Render for ProjectSearch {
                             .truncate()
                             .text_size(px(12.))
                             .text_color(content(0.55))
-                            .child("Search in files"),
+                            .child(crate::i18n::t("docs.search_in_files")),
                     ),
             )
             .child(
@@ -540,7 +568,7 @@ impl Render for ProjectSearch {
                             .child(
                                 Self::toggle(
                                     "project-search-case",
-                                    "Match case",
+                                    crate::i18n::t("docs.match_case_label"),
                                     "case-sensitive",
                                     self.case_sensitive,
                                 )
@@ -554,7 +582,7 @@ impl Render for ProjectSearch {
                             .child(
                                 Self::toggle(
                                     "project-search-word",
-                                    "Match whole word",
+                                    crate::i18n::t("docs.whole_word_label"),
                                     "whole-word",
                                     self.whole_word,
                                 )
@@ -568,7 +596,7 @@ impl Render for ProjectSearch {
                             .child(
                                 Self::toggle(
                                     "project-search-regex",
-                                    "Use regular expression",
+                                    crate::i18n::t("docs.use_regex_label"),
                                     "regex",
                                     self.regex,
                                 )

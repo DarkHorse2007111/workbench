@@ -1570,7 +1570,7 @@ impl Shell {
                         }
                     }
                     Err(error) => {
-                        this.error = Some(format!("Could not update archive: {error}"));
+                        this.error = Some(crate::i18n::tf("error.update_archive", &[("error", &error.to_string())]));
                         this.invalidate_chrome(cx);
                         cx.notify();
                     }
@@ -3146,7 +3146,7 @@ impl Shell {
     /// opens if it was hidden.
     fn new_terminal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.workspace.project.starts_with("remote://") {
-            self.error = Some("Terminals are not available on remote projects.".into());
+            self.error = Some(crate::i18n::t("error.terminals_remote").into());
             cx.notify();
             return;
         }
@@ -3187,7 +3187,7 @@ impl Shell {
     /// Terminal: Toggle (cmd-j).
     fn toggle_terminal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.workspace.project.starts_with("remote://") {
-            self.error = Some("Terminals are not available on remote projects.".into());
+            self.error = Some(crate::i18n::t("error.terminals_remote").into());
             cx.notify();
             return;
         }
@@ -3256,9 +3256,9 @@ impl Shell {
             };
             let answer = window.prompt(
                 gpui::PromptLevel::Warning,
-                &format!("\"{process}\" is still running in {label}. Stop it and close the panel?"),
+                &crate::i18n::tf("dialog.terminal_stop_panel", &[("process", &process), ("label", &label)]),
                 None,
-                &["Stop", "Cancel"],
+                &[crate::i18n::t("dialog.stop"), crate::i18n::t("common.cancel")],
                 cx,
             );
             cx.spawn_in(window, async move |this, cx| {
@@ -3278,9 +3278,9 @@ impl Shell {
         };
         let answer = window.prompt(
             gpui::PromptLevel::Warning,
-            &format!("\"{process}\" is still running in {label}. Close this terminal anyway?"),
+            &crate::i18n::tf("dialog.terminal_close", &[("process", &process), ("label", &label)]),
             None,
-            &["Close", "Cancel"],
+            &[crate::i18n::t("common.close"), crate::i18n::t("common.cancel")],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -4161,7 +4161,7 @@ impl Shell {
         cx.spawn(async move |this, cx| {
             if let Err(error) = work.await {
                 let _ = this.update(cx, |this, cx| {
-                    this.error = Some(format!("Could not save workspace: {error}"));
+                    this.error = Some(crate::i18n::tf("error.save_workspace", &[("error", &error.to_string())]));
                     cx.notify();
                 });
             }
@@ -4588,7 +4588,7 @@ impl Shell {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Open project".into()),
+            prompt: Some(crate::i18n::t("project.open").into()),
         });
         cx.spawn(async move |this, cx| match picker.await {
             Ok(Ok(Some(paths))) => {
@@ -4603,7 +4603,7 @@ impl Shell {
             Ok(Ok(None)) => {}
             error => {
                 let _ = this.update(cx, |this, cx| {
-                    this.error = Some(format!("Could not open folder: {error:?}"));
+                    this.error = Some(crate::i18n::tf("error.open_folder", &[("error", &format!("{error:?}"))]));
                     cx.notify();
                 });
             }
@@ -6056,7 +6056,7 @@ impl Shell {
                     }
                 } else if action == "reveal" {
                     if path.starts_with("remote://") {
-                        self.error = Some("Remote folders stay on their host machine.".into());
+                        self.error = Some(crate::i18n::t("error.remote_folder").into());
                         cx.notify();
                     } else {
                         cx.reveal_path(std::path::Path::new(&path));

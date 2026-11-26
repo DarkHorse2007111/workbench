@@ -1747,7 +1747,7 @@ impl Render for ProjectPicker {
             .id("project-picker")
             .debug_selector(|| "project-picker".into())
             .role(Role::Dialog)
-            .aria_label("Project picker")
+            .aria_label(crate::i18n::t("project.picker"))
             .size_full()
             .min_h_0()
             .flex()
@@ -1788,9 +1788,9 @@ impl Render for ProjectPicker {
                     .id("project-list")
                     .role(Role::ListBox)
                     .aria_label(if self.monos.is_empty() {
-                        "Projects"
+                        crate::i18n::t("project.list")
                     } else {
-                        "Monos and projects"
+                        crate::i18n::t("project.monos_and_list")
                     })
                     .flex_1()
                     .min_h_0()
@@ -1808,9 +1808,9 @@ impl Render for ProjectPicker {
                                 .text_size(px(12.))
                                 .text_color(content(0.45))
                                 .child(if self.monos.is_empty() {
-                                    "No projects found"
+                                    crate::i18n::t("project.not_found")
                                 } else {
-                                    "No monos or projects found"
+                                    crate::i18n::t("project.monos_not_found")
                                 }),
                         )
                     })
@@ -1826,7 +1826,7 @@ impl Render for ProjectPicker {
                         div()
                             .id("project-new")
                             .role(Role::Button)
-                            .aria_label("New project")
+                            .aria_label(crate::i18n::t("project.new"))
                             .group("project-new")
                             .cursor_pointer()
                             .h(px(36.))
@@ -1843,7 +1843,7 @@ impl Render for ProjectPicker {
                                     .text_color(content(0.75))
                                     .group_hover("project-new", |s| s.text_color(content(1.))),
                             )
-                            .child("New project")
+                            .child(crate::i18n::t("project.new"))
                             .on_click(cx.listener(|_, _, _, cx| cx.emit(ProjectPicked::New))),
                     )
                     .when(self.allow_remote, |d| {
@@ -1851,7 +1851,7 @@ impl Render for ProjectPicker {
                             div()
                                 .id("project-remote")
                                 .role(Role::Button)
-                                .aria_label("Open folder on a machine")
+                                .aria_label(crate::i18n::t("project.open_remote"))
                                 .cursor_pointer()
                                 .h(px(36.))
                                 .px(px(10.))
@@ -1863,7 +1863,7 @@ impl Render for ProjectPicker {
                                 .text_color(content(0.75))
                                 .hover(|s| s.bg(content(0.08)).text_color(content(1.)))
                                 .child(icon("globe", 16.).text_color(content(0.75)))
-                                .child("Open folder on a machine…")
+                                .child(crate::i18n::t("project.open_remote_menu"))
                                 .on_click(
                                     cx.listener(|_, _, _, cx| cx.emit(ProjectPicked::Remote)),
                                 ),

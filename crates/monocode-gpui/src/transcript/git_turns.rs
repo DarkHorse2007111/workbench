@@ -190,12 +190,15 @@ impl TranscriptView {
         let has_counts = additions + deletions > 0;
         let title: SharedString = match (commit, push) {
             (Some(commit), _) => commit.subject.clone().into(),
-            (None, Some(push)) if push.up_to_date => "Already up to date".into(),
-            (None, Some(push)) if !push.ok => "Push didn’t go through".into(),
+            (None, Some(push)) if push.up_to_date => crate::i18n::t("docs.up_to_date").into(),
+            (None, Some(push)) if !push.ok => crate::i18n::t("docs.push_failed").into(),
             (None, Some(push)) => push
                 .branch
                 .as_ref()
-                .map_or_else(|| "Pushed".into(), |branch| format!("Pushed {branch}"))
+                .map_or_else(
+                    || crate::i18n::t("docs.pushed").into(),
+                    |branch| crate::i18n::tf("docs.pushed_branch", &[("branch", branch)]),
+                )
                 .into(),
             (None, None) => format!(
                 "Staged {}",
@@ -232,9 +235,9 @@ impl TranscriptView {
                     .id(("git-card-hash", message_start))
                     .role(Role::Button)
                     .aria_label(if copied {
-                        "Copied the commit hash".to_string()
+                        crate::i18n::t("docs.copied_hash").to_string()
                     } else {
-                        format!("Copy commit {}", commit.hash)
+                        crate::i18n::tf("docs.copy_commit", &[("hash", &commit.hash)])
                     })
                     .flex_shrink_0()
                     .flex()
@@ -256,7 +259,7 @@ impl TranscriptView {
                     } else {
                         div().child(commit.hash.clone()).into_any_element()
                     })
-                    .when(copied, |d| d.child("Copied"))
+                    .when(copied, |d| d.child(crate::i18n::t("docs.copied")))
                     .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
                     .on_click(cx.listener(move |this, _, _, cx| {
                         cx.write_to_clipboard(ClipboardItem::new_string(hash.clone()));
@@ -321,19 +324,22 @@ impl TranscriptView {
                         ),
                     )
                     .child(div().truncate().child(if push_failed {
-                        "Push rejected".to_string()
+                        crate::i18n::t("docs.push_rejected").to_string()
                     } else if commit.is_none() {
-                        push.repo.clone().unwrap_or_else(|| "Remote updated".into())
-                    } else {
                         push.repo
-                            .as_ref()
-                            .map_or_else(|| "Pushed".into(), |repo| format!("Pushed to {repo}"))
+                            .clone()
+                            .unwrap_or_else(|| crate::i18n::t("docs.remote_updated").into())
+                    } else {
+                        push.repo.as_ref().map_or_else(
+                            || crate::i18n::t("docs.pushed").into(),
+                            |repo| crate::i18n::tf("docs.pushed_to", &[("repo", repo)]),
+                        )
                     })),
             );
         }
         if commit.is_none() && push.is_none() {
             parts += 1;
-            subtitle = subtitle.child(div().child("Ready to commit"));
+            subtitle = subtitle.child(div().child(crate::i18n::t("docs.ready_to_commit")));
         }
         if has_counts {
             if parts > 0 {
@@ -465,7 +471,10 @@ impl TranscriptView {
             div()
                 .id(("git-card-file", message_start * 64 + ix))
                 .role(Role::Link)
-                .aria_label(SharedString::from(format!("Open {}", file.path)))
+                .aria_label(SharedString::from(crate::i18n::tf(
+                    "docs.open_file",
+                    &[("path", &file.path)],
+                )))
                 .h(px(30.))
                 .w_full()
                 .min_w_0()

@@ -75,9 +75,9 @@ impl ReviewTab {
                 .map_or_else(|| path.clone(), |p| p.to_string_lossy().into_owned()),
             Self::Changes { staged, .. } => {
                 if *staged == Some(true) {
-                    "Staged Changes".into()
+                    crate::i18n::t("docs.staged_changes").into()
                 } else {
-                    "Changes".into()
+                    crate::i18n::t("docs.changes").into()
                 }
             }
             Self::Commit {
@@ -90,7 +90,7 @@ impl ReviewTab {
                     subject.into()
                 }
             }
-            Self::Session { .. } => "Session Changes".into(),
+            Self::Session { .. } => crate::i18n::t("docs.session_changes").into(),
         }
     }
     /// `editorTabKey`: one Changes tab per checkout and side, one per commit.
@@ -328,7 +328,8 @@ fn entries(files: &[ChangedFile], staged: Option<bool>) -> Vec<(String, bool, Ch
 /// SessionChangesDiff's list: the recorded turn's files, as a commit lists them.
 type Listed = (Vec<ChangedFile>, Option<HashMap<String, FileDiffVersion>>);
 fn session_files(cwd: &str, session: i64) -> Result<Listed, String> {
-    let store = monocode_core::checkpoint::store().ok_or("Session changes are unavailable")?;
+    let store =
+        monocode_core::checkpoint::store().ok_or(crate::i18n::t("docs.session_unavailable"))?;
     let status = store.exclusive(|s| s.status(&session.to_string(), cwd))?;
     Ok((
         status
@@ -348,7 +349,8 @@ fn session_files(cwd: &str, session: i64) -> Result<Listed, String> {
     ))
 }
 fn session_file_diff(cwd: &str, session: i64, relative: &str) -> Result<FileDiff, String> {
-    let store = monocode_core::checkpoint::store().ok_or("Session changes are unavailable")?;
+    let store =
+        monocode_core::checkpoint::store().ok_or(crate::i18n::t("docs.session_unavailable"))?;
     store.exclusive(|s| s.file_diff(&session.to_string(), cwd, relative))
 }
 
@@ -688,9 +690,13 @@ impl ReviewPane {
             .join(", ");
         let answer = window.prompt(
             gpui::PromptLevel::Warning,
-            &format!("Save changes to {names}?"),
-            Some("Your unsaved edits will be lost if you discard them."),
-            &["Save", "Discard", "Cancel"],
+            &crate::i18n::tf("docs.save_changes_confirm", &[("names", &names)]),
+            Some(crate::i18n::t("docs.unsaved_lost")),
+            &[
+                crate::i18n::t("common.save"),
+                crate::i18n::t("docs.discard"),
+                crate::i18n::t("common.cancel"),
+            ],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -1242,16 +1248,21 @@ impl ReviewPane {
                         binary: loaded.is_some_and(|l| l.diff.binary),
                         too_large: loaded.is_some_and(|l| l.diff.too_large),
                         empty_message: match loaded {
-                            None => Some("Loading…".into()),
-                            Some(l) if l.error.is_some() => Some(format!(
-                                "Couldn’t load diff: {}",
-                                l.error.clone().unwrap_or_default()
+                            None => Some(crate::i18n::t("docs.loading").into()),
+                            Some(l) if l.error.is_some() => Some(crate::i18n::tf(
+                                "error.load_diff",
+                                &[(
+                                    "error",
+                                    crate::i18n::message_label(
+                                        l.error.as_deref().unwrap_or_default(),
+                                    ),
+                                )],
                             )),
                             _ if unchanged => Some(
                                 if kind {
-                                    "No staged changes"
+                                    crate::i18n::t("docs.no_staged")
                                 } else {
-                                    "No unstaged changes"
+                                    crate::i18n::t("docs.no_unstaged")
                                 }
                                 .into(),
                             ),
@@ -1299,10 +1310,15 @@ impl ReviewPane {
                         binary: loaded.is_some_and(|l| l.diff.binary),
                         too_large: loaded.is_some_and(|l| l.diff.too_large),
                         empty_message: match loaded {
-                            None => Some("Loading…".into()),
-                            Some(l) if l.error.is_some() => Some(format!(
-                                "Couldn’t load diff: {}",
-                                l.error.clone().unwrap_or_default()
+                            None => Some(crate::i18n::t("docs.loading").into()),
+                            Some(l) if l.error.is_some() => Some(crate::i18n::tf(
+                                "error.load_diff",
+                                &[(
+                                    "error",
+                                    crate::i18n::message_label(
+                                        l.error.as_deref().unwrap_or_default(),
+                                    ),
+                                )],
                             )),
                             Some(l)
                                 if l.unified.is_some()
@@ -1310,7 +1326,7 @@ impl ReviewPane {
                                     && l.deletions == 0
                                     && !l.diff.binary =>
                             {
-                                Some("No textual diff".into())
+                                Some(crate::i18n::t("docs.no_textual_diff").into())
                             }
                             _ => None,
                         },
@@ -1452,11 +1468,11 @@ impl ReviewPane {
     ) {
         let items = vec![
             MenuAction::new("close", "Close").into(),
-            MenuAction::new("close-others", "Close Others")
+            MenuAction::new("close-others", crate::i18n::t("docs.close_others"))
                 .disabled(self.sources.len() < 2)
                 .into(),
         ];
-        let menu = cx.new(|cx| Menu::new("File tab actions", items, window, cx));
+        let menu = cx.new(|cx| Menu::new(crate::i18n::t("docs.tab_actions"), items, window, cx));
         let events = cx.subscribe(&menu, move |this, _, event: &MenuEvent, cx| {
             this.menu = None;
             if let MenuEvent::Picked(id, _) = event {
@@ -1570,7 +1586,7 @@ impl ReviewPane {
                         .id("drag-file-pane")
                         .debug_selector(|| "drag-file-pane".into())
                         .role(Role::Button)
-                        .aria_label("Drag to reorder pane")
+                        .aria_label(crate::i18n::t("docs.drag_pane"))
                         .w(px(20.))
                         .h(px(TAB_PLATE_HEIGHT))
                         .ml(px(6.))
@@ -1819,11 +1835,13 @@ impl Render for ReviewPane {
                         .child(icon("circle-alert", 20.).mb_3().text_color(rgb(RED_400)))
                         .child(div().text_size(px(13.)).text_color(content(1.)).child(
                             match source.tab {
-                                ReviewTab::File { .. } => "Couldn’t open file",
+                                ReviewTab::File { .. } => crate::i18n::t("docs.open_file_failed"),
                                 ReviewTab::Changes { .. } | ReviewTab::Session { .. } => {
-                                    "Couldn’t load changes"
+                                    crate::i18n::t("docs.load_changes_failed")
                                 }
-                                ReviewTab::Commit { .. } => "Couldn’t load commit",
+                                ReviewTab::Commit { .. } => {
+                                    crate::i18n::t("docs.load_commit_failed")
+                                }
                             },
                         ))
                         .child(
@@ -1831,7 +1849,7 @@ impl Render for ReviewPane {
                                 .mt_1()
                                 .text_size(px(12.))
                                 .text_color(content(0.5))
-                                .child(error.clone()),
+                                .child(crate::i18n::message_label(&error).to_owned()),
                         )
                         .into_any_element()
                 } else if source.files.is_none() {

@@ -93,10 +93,8 @@ impl Conversation {
         }
         let kind = Kind::from_id(&self.summary.provider);
         if !provider::supports_compact(kind) {
-            self.status = format!(
-                "Context compaction is not supported by the native {} transport.",
-                kind.label()
-            );
+            self.status =
+                crate::i18n::tf("error.compact_unsupported", &[("provider", kind.label())]);
             cx.notify();
             return;
         }

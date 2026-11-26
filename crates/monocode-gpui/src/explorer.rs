@@ -35,11 +35,11 @@ const SHIFT: &str = if cfg!(target_os = "macos") {
     "Shift+"
 };
 const REVEAL_LABEL: &str = if cfg!(target_os = "macos") {
-    "Reveal in Finder"
+    "docs.reveal.finder"
 } else if cfg!(target_os = "windows") {
-    "Reveal in File Explorer"
+    "docs.reveal.explorer"
 } else {
-    "Open Containing Folder"
+    "docs.reveal.folder"
 };
 const ROW: f32 = 30.;
 const ENTRY_FONT_SIZE: f32 = 13.;
@@ -244,7 +244,7 @@ impl Explorer {
     ) -> Self {
         let name_input = cx.new(|cx| {
             let mut input = Input::field(
-                "Type file name. Press Enter to confirm or Escape to cancel.",
+                crate::i18n::t("docs.name_placeholder"),
                 "",
                 content(0.35),
                 cx,
@@ -577,39 +577,28 @@ impl Explorer {
             return;
         }
         let text: Vec<(String, bool)> = if let Some(error) = &self.name_error {
-            vec![(error.clone(), false)]
+            vec![(crate::i18n::message_label(error).to_owned(), false)]
         } else if let Some(issue) = &issue {
             match issue.kind {
                 NameIssueKind::Empty => {
-                    vec![("A file or folder name must be provided.".into(), false)]
+                    vec![(crate::i18n::t("error.name_required").into(), false)]
                 }
                 NameIssueKind::Slash => {
-                    vec![(
-                        "A file or folder name cannot start with a slash.".into(),
-                        false,
-                    )]
+                    vec![(crate::i18n::t("error.name_slash").into(), false)]
                 }
                 NameIssueKind::Exists => vec![
-                    ("A file or folder ".into(), false),
+                    (crate::i18n::t("error.name_exists_prefix").into(), false),
                     (issue.name.clone(), true),
-                    (
-                        " already exists at this location. Please choose a different name.".into(),
-                        false,
-                    ),
+                    (crate::i18n::t("error.name_exists_suffix").into(), false),
                 ],
                 NameIssueKind::Invalid => vec![
-                    ("The name ".into(), false),
+                    (crate::i18n::t("error.name_invalid_prefix").into(), false),
                     (issue.name.clone(), true),
-                    (
-                        " is not valid as a file or folder name. Please choose a different name."
-                            .into(),
-                        false,
-                    ),
+                    (crate::i18n::t("error.name_invalid_suffix").into(), false),
                 ],
-                NameIssueKind::Whitespace => vec![(
-                    "Leading or trailing whitespace detected in file or folder name.".into(),
-                    false,
-                )],
+                NameIssueKind::Whitespace => {
+                    vec![(crate::i18n::t("error.name_whitespace").into(), false)]
+                }
             }
         } else {
             return;
@@ -826,6 +815,7 @@ impl Explorer {
         }
     }
     fn set_operation_error(&mut self, error: Option<String>, cx: &mut Context<Self>) {
+        let error = error.map(|e| crate::i18n::message_label(&e).to_owned());
         self.op_error = error.clone();
         cx.emit(FileActionError(error));
     }
@@ -874,12 +864,12 @@ impl Explorer {
         let answer = window.prompt(
             PromptLevel::Warning,
             &if is_dir {
-                format!("Delete folder “{label}” and everything inside it?")
+                crate::i18n::tf("docs.delete_folder_confirm", &[("name", &label)])
             } else {
-                format!("Delete “{label}”?")
+                crate::i18n::tf("dialog.delete_quoted", &[("name", &label)])
             },
             None,
-            &["OK", "Cancel"],
+            &[crate::i18n::t("common.ok"), crate::i18n::t("common.cancel")],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -934,7 +924,7 @@ impl Explorer {
             return;
         };
         if clip.is_dir && (dest == clip.path || dest.starts_with(&format!("{}/", clip.path))) {
-            self.fail("Cannot paste a folder into itself.".into(), cx);
+            self.fail(crate::i18n::t("error.paste_into_self").into(), cx);
             return;
         }
         let from = clip.path.clone();
@@ -1044,44 +1034,48 @@ impl Explorer {
         });
         let root = target.root;
         let items: Vec<MenuItem> = vec![
-            MenuAction::new("new-file", "New File").into(),
-            MenuAction::new("new-folder", "New Folder").into(),
+            MenuAction::new("new-file", crate::i18n::t("docs.new_file")).into(),
+            MenuAction::new("new-folder", crate::i18n::t("docs.new_folder")).into(),
             MenuItem::Separator,
-            MenuAction::new("cut", "Cut")
+            MenuAction::new("cut", crate::i18n::t("docs.cut"))
                 .shortcut(format!("{MOD}X"))
                 .disabled(root)
                 .into(),
-            MenuAction::new("copy", "Copy")
+            MenuAction::new("copy", crate::i18n::t("docs.copy"))
                 .shortcut(format!("{MOD}C"))
                 .disabled(root)
                 .into(),
-            MenuAction::new("paste", "Paste")
+            MenuAction::new("paste", crate::i18n::t("docs.paste"))
                 .shortcut(format!("{MOD}V"))
                 .disabled(paste_blocked)
                 .into(),
-            MenuAction::new("duplicate", "Duplicate")
+            MenuAction::new("duplicate", crate::i18n::t("docs.duplicate"))
                 .disabled(root)
                 .into(),
             MenuItem::Separator,
-            MenuAction::new("copy-path", "Copy Path")
+            MenuAction::new("copy-path", crate::i18n::t("docs.copy_path_menu"))
                 .shortcut(format!("{MOD}{SHIFT}C"))
                 .into(),
-            MenuAction::new("copy-relative-path", "Copy Relative Path").into(),
+            MenuAction::new(
+                "copy-relative-path",
+                crate::i18n::t("docs.copy_relative_path"),
+            )
+            .into(),
             MenuItem::Separator,
-            MenuAction::new("rename", "Rename")
+            MenuAction::new("rename", crate::i18n::t("docs.rename"))
                 .shortcut("F2")
                 .disabled(root)
                 .into(),
-            MenuAction::new("delete", "Delete")
+            MenuAction::new("delete", crate::i18n::t("docs.delete"))
                 .shortcut("⌫")
                 .disabled(root)
                 .danger()
                 .into(),
             MenuItem::Separator,
-            MenuAction::new("reveal", REVEAL_LABEL).into(),
+            MenuAction::new("reveal", crate::i18n::t(REVEAL_LABEL)).into(),
         ];
         self.menu = None;
-        let menu = cx.new(|cx| Menu::new("File actions", items, window, cx));
+        let menu = cx.new(|cx| Menu::new(crate::i18n::t("docs.file_actions"), items, window, cx));
         let events = cx.subscribe_in(&menu, window, |this, _, event: &MenuEvent, window, cx| {
             let Some(open) = this.menu.take() else {
                 return;
@@ -1494,7 +1488,7 @@ impl Render for Explorer {
                 .py_2()
                 .text_size(px(12.))
                 .text_color(content(0.5))
-                .child("No project folder")
+                .child(crate::i18n::t("docs.no_project_folder"))
                 .into_any_element();
         }
         let root_open = self.expanded.contains(&self.cwd);
@@ -1510,7 +1504,7 @@ impl Render for Explorer {
         div()
             .id("explorer")
             .role(Role::TabPanel)
-            .aria_label("Explorer")
+            .aria_label(crate::i18n::t("docs.explorer"))
             .key_context("Explorer")
             .track_focus(&self.focus)
             .size_full()
@@ -1620,18 +1614,23 @@ impl Render for Explorer {
                 }),
             )
             .child(
-                pane_header("explorer-header", "Explorer")
+                pane_header("explorer-header", crate::i18n::t("docs.explorer"))
                     .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
                     .child(
-                        Self::header_icon("explorer-new-file", "New File".into(), "file-add", true)
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.start_create(false, None, window, cx)
-                            })),
+                        Self::header_icon(
+                            "explorer-new-file",
+                            crate::i18n::t("docs.new_file").into(),
+                            "file-add",
+                            true,
+                        )
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.start_create(false, None, window, cx)
+                        })),
                     )
                     .child(
                         Self::header_icon(
                             "explorer-new-folder",
-                            "New Folder".into(),
+                            crate::i18n::t("docs.new_folder").into(),
                             "folder-add",
                             true,
                         )
@@ -1642,7 +1641,7 @@ impl Render for Explorer {
                     .child(
                         Self::header_icon(
                             "explorer-collapse",
-                            "Collapse All".into(),
+                            crate::i18n::t("docs.collapse_all").into(),
                             "fold-vertical",
                             true,
                         )
@@ -1651,7 +1650,8 @@ impl Render for Explorer {
                     .child(
                         Self::header_icon(
                             "explorer-search",
-                            format!("Search in files ({MOD}Shift+F)").into(),
+                            crate::i18n::tf("docs.search_in_files_shortcut", &[("mod", MOD)])
+                                .into(),
                             "search",
                             true,
                         )

@@ -450,7 +450,10 @@ impl TranscriptView {
                         })
                         .when(author.is_some() && !updated.is_empty(), |d| d.child("·"))
                         .when(!updated.is_empty(), |d| {
-                            d.child(div().flex_shrink_0().child(format!("Updated {updated}")))
+                            d.child(div().flex_shrink_0().child(crate::i18n::tf(
+                                "run.updated",
+                                &[("when", &updated.to_string())],
+                            )))
                         }),
                 )
             })
@@ -548,7 +551,7 @@ impl TranscriptView {
                     .text_size(px(10.))
                     .text_color(content(0.35))
                     .child(icon("external-link", 12.).text_color(content(0.35)))
-                    .child("Click the chip to open on GitHub"),
+                    .child(crate::i18n::t("run.click_chip")),
             );
         let dismiss = cx.weak_entity();
         Some(

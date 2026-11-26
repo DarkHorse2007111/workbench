@@ -109,7 +109,9 @@ impl Conversation {
             .into(),
         )];
         if catalogs.is_none() {
-            items.push(MenuItem::Note("Loading providers…".into()));
+            items.push(MenuItem::Note(
+                crate::i18n::t("run.loading_providers").into(),
+            ));
         }
         let mut events = Vec::new();
         let mut regions = Vec::new();
@@ -176,7 +178,7 @@ impl Conversation {
             );
         }
         if items.len() == 1 {
-            items.push(MenuItem::Note("No other providers are available.".into()));
+            items.push(MenuItem::Note(crate::i18n::t("run.no_providers").into()));
         }
         let menu = cx.new(|cx| {
             Menu::new(label, items, window, cx)
@@ -280,7 +282,7 @@ impl Conversation {
             Ok(models) => models,
             Err(error) => {
                 return vec![MenuItem::Note(
-                    format!("Couldn't load models: {error}").into(),
+                    crate::i18n::tf("error.load_models", &[("error", &error.to_string())]).into(),
                 )];
             }
         };
@@ -339,7 +341,7 @@ impl Conversation {
             options.push(option.into());
         }
         if options.is_empty() {
-            options.push(MenuItem::Note("No different models are available.".into()));
+            options.push(MenuItem::Note(crate::i18n::t("run.no_models").into()));
         }
         options
     }

@@ -3299,12 +3299,12 @@ impl Conversation {
                                     .id("provider-status")
                                     .debug_selector(|| "provider-status".into())
                                     .role(Role::Status)
-                                    .aria_label(self.status.clone())
+                                    .aria_label(crate::i18n::message_label(&self.status).to_owned())
                                     .max_w(px(220.))
                                     .truncate()
                                     .text_size(px(11.))
                                     .text_color(content(0.45))
-                                    .child(self.status.clone()),
+                                    .child(crate::i18n::message_label(&self.status).to_owned()),
                             )
                         },
                     )
