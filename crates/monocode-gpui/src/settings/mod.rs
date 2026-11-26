@@ -157,13 +157,14 @@ impl SliderKind {
         }
     }
     fn label(self) -> &'static str {
+        use crate::i18n::t;
         match self {
-            SliderKind::Hue => "Hue",
-            SliderKind::Saturation => "Saturation",
-            SliderKind::DarkLightness => "Dark-mode lightness",
-            SliderKind::SidebarOpacity => "Sidebar opacity",
-            SliderKind::BackgroundEmpty => "Empty chat background visibility",
-            SliderKind::BackgroundSession => "Session background visibility",
+            SliderKind::Hue => t("settings.slider.hue"),
+            SliderKind::Saturation => t("settings.slider.saturation"),
+            SliderKind::DarkLightness => t("settings.slider.dark_lightness"),
+            SliderKind::SidebarOpacity => t("settings.slider.sidebar_opacity"),
+            SliderKind::BackgroundEmpty => t("settings.slider.bg_empty"),
+            SliderKind::BackgroundSession => t("settings.slider.bg_session"),
         }
     }
     fn range(self) -> (u32, u32) {
@@ -279,27 +280,52 @@ impl SettingsView {
             center.update(cx, |center, _| center.hide_emails());
         }
         let search = cx.new(|cx| {
-            let mut input = Input::field("Search settings", "Search settings", content(0.35), cx);
+            let mut input = Input::field(
+                crate::i18n::t("settings.search.placeholder"),
+                crate::i18n::t("settings.search.placeholder"),
+                content(0.35),
+                cx,
+            );
             input.set_font_size(12.);
             input
         });
         let keybinding_filter = cx.new(|cx| {
-            let mut input = Input::field("Filter keybindings", "Filter", content(0.35), cx);
+            let mut input = Input::field(
+                crate::i18n::t("settings.keybindings.filter_label"),
+                crate::i18n::t("settings.filter.placeholder"),
+                content(0.35),
+                cx,
+            );
             input.set_font_size(12.);
             input
         });
         let accent_custom = cx.new(|cx| {
-            let mut input = Input::field("Custom accent color", "#4da3f5", content(0.35), cx);
+            let mut input = Input::field(
+                crate::i18n::t("settings.accent.custom_label"),
+                "#4da3f5",
+                content(0.35),
+                cx,
+            );
             input.set_font_size(12.);
             input
         });
         let skill_filter = cx.new(|cx| {
-            let mut input = Input::field("Filter skills", "Filter", content(0.35), cx);
+            let mut input = Input::field(
+                crate::i18n::t("settings.skills.filter_label"),
+                crate::i18n::t("settings.filter.placeholder"),
+                content(0.35),
+                cx,
+            );
             input.set_font_size(12.);
             input
         });
         let select_filter = cx.new(|cx| {
-            let mut input = Input::field("Filter options", "Search", content(0.35), cx);
+            let mut input = Input::field(
+                crate::i18n::t("settings.select.filter_label"),
+                crate::i18n::t("input.search.placeholder"),
+                content(0.35),
+                cx,
+            );
             input.set_font_size(12.);
             input
         });
@@ -538,6 +564,30 @@ impl SettingsView {
         }
         false
     }
+    pub(crate) fn refresh_language(&mut self, cx: &mut Context<Self>) {
+        use crate::i18n::t;
+        self.search.update(cx, |input, cx| {
+            input.set_label(t("settings.search.placeholder"), cx);
+            input.set_placeholder(t("settings.search.placeholder"), cx);
+        });
+        self.keybinding_filter.update(cx, |input, cx| {
+            input.set_label(t("settings.keybindings.filter_label"), cx);
+            input.set_placeholder(t("settings.filter.placeholder"), cx);
+        });
+        self.accent_custom.update(cx, |input, cx| {
+            input.set_label(t("settings.accent.custom_label"), cx);
+        });
+        self.skill_filter.update(cx, |input, cx| {
+            input.set_label(t("settings.skills.filter_label"), cx);
+            input.set_placeholder(t("settings.filter.placeholder"), cx);
+        });
+        self.select_filter.update(cx, |input, cx| {
+            input.set_label(t("settings.select.filter_label"), cx);
+            input.set_placeholder(t("input.search.placeholder"), cx);
+        });
+        cx.notify();
+    }
+
     /// Change preferences and tell the shell to keep them.
     fn update(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Preferences)) {
         change(&mut self.prefs);
@@ -630,7 +680,7 @@ impl SettingsView {
                         div()
                             .flex_shrink_0()
                             .text_color(content(0.45))
-                            .child("Settings"),
+                            .child(crate::i18n::t("rail.settings")),
                     )
                     .child(div().flex_shrink_0().text_color(content(0.25)).child("/"))
                     .child(
@@ -653,7 +703,7 @@ impl SettingsView {
                             div()
                                 .id("restore-defaults")
                                 .role(Role::Button)
-                                .aria_label("Restore defaults")
+                                .aria_label(crate::i18n::t("settings.restore_defaults"))
                                 .flex()
                                 .flex_shrink_0()
                                 .items_center()
@@ -671,7 +721,7 @@ impl SettingsView {
                                         .text_color(gpui::transparent_black())
                                         .map(|i| i.text_color(content(0.5))),
                                 )
-                                .child("Restore defaults")
+                                .child(crate::i18n::t("settings.restore_defaults"))
                                 .on_click(cx.listener(|this, _, _, cx| this.restore_defaults(cx))),
                         )
                     })
@@ -823,7 +873,7 @@ impl SettingsView {
                         div()
                             .id("settings-search-list")
                             .role(Role::ListBox)
-                            .aria_label("Settings search results")
+                            .aria_label(crate::i18n::t("settings.search.results_aria"))
                             .flex()
                             .flex_col()
                             .when(results.is_empty(), |d| {
@@ -834,14 +884,14 @@ impl SettingsView {
                                         .text_size(px(12.))
                                         .line_height(px(16.))
                                         .text_color(content(0.45))
-                                        .child("No matching settings"),
+                                        .child(crate::i18n::t("settings.search.empty")),
                                 )
                             })
                             .children(results.into_iter().enumerate().map(|(ix, result)| {
                                 let tag = if result.setting.is_some() {
                                     result.section.label()
                                 } else {
-                                    "Page"
+                                    crate::i18n::t("settings.search.page_tag")
                                 };
                                 let label = result.label;
                                 div()
@@ -946,7 +996,7 @@ pub(crate) fn nav(
         .id("settings-nav")
         .debug_selector(|| "settings-nav".into())
         .role(Role::Navigation)
-        .aria_label("Settings")
+        .aria_label(crate::i18n::t("rail.settings"))
         .size_full()
         .flex()
         .flex_col()
@@ -985,7 +1035,7 @@ pub(crate) fn nav(
                                 .line_height(px(16.))
                                 .font_weight(gpui::FontWeight::SEMIBOLD)
                                 .text_color(content(0.35))
-                                .child(*group),
+                                .child(model::group_label(group)),
                         )
                         .children(sections.iter().map(|&item| {
                             let select = select.clone();
@@ -1015,7 +1065,7 @@ pub(crate) fn nav(
                         .debug_selector(|| "settings-nav-back".into())
                         .group("settings-nav-back")
                         .role(Role::Button)
-                        .aria_label("Back to app")
+                        .aria_label(crate::i18n::t("settings.nav.back_to_app"))
                         .flex()
                         .items_center()
                         // The nav rows' inset, icon column and gap, so the
@@ -1048,7 +1098,7 @@ pub(crate) fn nav(
                                 .text_size(px(13.))
                                 .line_height(px(16.))
                                 .font_weight(gpui::FontWeight::MEDIUM)
-                                .child("Back to app"),
+                                .child(crate::i18n::t("settings.nav.back_to_app")),
                         )
                         .on_click(move |_, window, cx| back(window, cx)),
                 ),
@@ -1081,7 +1131,7 @@ impl Render for SettingsView {
             .id("settings-view")
             .debug_selector(|| "settings-view".into())
             .role(Role::Region)
-            .aria_label("Settings")
+            .aria_label(crate::i18n::t("rail.settings"))
             .track_focus(if self.recording.is_some() {
                 &self.recorder_focus
             } else {

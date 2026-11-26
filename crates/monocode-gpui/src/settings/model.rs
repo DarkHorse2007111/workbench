@@ -46,6 +46,16 @@ pub(crate) const GROUPS: [(&str, &[Section]); 3] = [
     ),
 ];
 
+pub(crate) fn group_label(group: &str) -> &'static str {
+    use crate::i18n::t;
+    match group {
+        "App" => t("settings.group.app"),
+        "Agents" => t("settings.group.agents"),
+        "Workspace" => t("settings.group.workspace"),
+        _ => "",
+    }
+}
+
 impl Section {
     pub(crate) const ALL: [Section; 12] = [
         Section::General,
@@ -77,7 +87,7 @@ impl Section {
             Section::Worktrees => "worktrees",
         }
     }
-    pub(crate) fn label(self) -> &'static str {
+    pub(crate) fn en_label(self) -> &'static str {
         match self {
             Section::General => "General",
             Section::Connections => "Connections",
@@ -93,34 +103,38 @@ impl Section {
             Section::Worktrees => "Worktrees",
         }
     }
-    pub(crate) fn description(self) -> &'static str {
+    pub(crate) fn label(self) -> &'static str {
+        use crate::i18n::t;
         match self {
-            Section::General => {
-                "The build you are running, how MonoCode reaches you, and the panels it shows."
-            }
-            Section::Connections => "Connect your machines and run agents remotely through SSH.",
-            Section::Appearance => {
-                "Theme, tint, translucency, workspace layout, and conversation backgrounds."
-            }
-            Section::Keybindings => {
-                "Every shortcut the workspace handles, from the app menu and the key handler."
-            }
-            Section::Chat => {
-                "How transcripts read, what the composer does with a follow-up, how files save, and how diffs open."
-            }
-            Section::Providers => {
-                "Provider accounts, agent CLIs MonoCode can drive, and the model new sessions start with."
-            }
-            Section::Mcp => "Find MCP servers across providers and manage their connections.",
-            Section::Skills => {
-                "Discover and manage file skills from project, personal, and harness folders."
-            }
-            Section::Monos => "The resident agent beside your tabs, and which projects have one.",
-            Section::Inbox => {
-                "Manage Inbox services and notification preferences for each project."
-            }
-            Section::Archive => "Projects and conversations you have archived.",
-            Section::Worktrees => "Manage additional worktrees for each project.",
+            Section::General => t("settings.section.general"),
+            Section::Connections => t("settings.section.connections"),
+            Section::Appearance => t("settings.section.appearance"),
+            Section::Keybindings => t("settings.section.keybindings"),
+            Section::Chat => t("settings.section.chat"),
+            Section::Providers => t("settings.section.providers"),
+            Section::Mcp => t("settings.section.mcp"),
+            Section::Skills => t("settings.section.skills"),
+            Section::Monos => t("settings.section.monos"),
+            Section::Inbox => t("settings.section.inbox"),
+            Section::Archive => t("settings.section.archive"),
+            Section::Worktrees => t("settings.section.worktrees"),
+        }
+    }
+    pub(crate) fn description(self) -> &'static str {
+        use crate::i18n::t;
+        match self {
+            Section::General => t("settings.section.general.desc"),
+            Section::Connections => t("settings.section.connections.desc"),
+            Section::Appearance => t("settings.section.appearance.desc"),
+            Section::Keybindings => t("settings.section.keybindings.desc"),
+            Section::Chat => t("settings.section.chat.desc"),
+            Section::Providers => t("settings.section.providers.desc"),
+            Section::Mcp => t("settings.section.mcp.desc"),
+            Section::Skills => t("settings.section.skills.desc"),
+            Section::Monos => t("settings.section.monos.desc"),
+            Section::Inbox => t("settings.section.inbox.desc"),
+            Section::Archive => t("settings.section.archive.desc"),
+            Section::Worktrees => t("settings.section.worktrees.desc"),
         }
     }
     fn keywords(self) -> &'static str {
@@ -217,6 +231,12 @@ pub(crate) const INDEX: &[(&str, Section, &str, &str)] = &[
         Section::Worktrees,
         "Project worktrees",
         "git branch working copy create delete manage",
+    ),
+    (
+        "language",
+        Section::General,
+        "Language",
+        "language locale chinese english 语言 中文 英文 跟随系统",
     ),
     (
         "update",
@@ -553,6 +573,29 @@ fn score(needle: &str, label: &str, keywords: &str) -> Option<f32> {
     }
 }
 
+fn setting_label(id: &str, fallback: &'static str) -> &'static str {
+    use crate::i18n::t;
+    match id {
+        "language" => t("settings.general.language.title"),
+        "update" => t("settings.general.version.title"),
+        "sounds" => t("settings.general.sounds.title"),
+        "notifications" => t("settings.general.notifications.title"),
+        "notes" => t("settings.general.notes.title"),
+        "quick-composer" => t("settings.general.quick_composer.title"),
+        "working-agents" => t("settings.general.working_agents.title"),
+        "action-opens-terminal" => t("settings.general.action_terminal.title"),
+        "terminal-placement" => t("settings.general.terminal.title"),
+        "file-tabs" => t("settings.general.file_tabs.title"),
+        "file-word-wrap" => t("settings.general.word_wrap.title"),
+        "tab-animations" => t("settings.general.tab_animations.title"),
+        "hue" => t("settings.slider.hue"),
+        "saturation" => t("settings.slider.saturation"),
+        "dark-lightness" => t("settings.slider.dark_lightness"),
+        "sidebar-opacity" => t("settings.slider.sidebar_opacity"),
+        _ => fallback,
+    }
+}
+
 /// searchSettings: individual settings first, then whole sections.
 pub(crate) fn search(query: &str, compositor: &str) -> Vec<SearchResult> {
     let needle = query.trim().to_lowercase();
@@ -560,11 +603,16 @@ pub(crate) fn search(query: &str, compositor: &str) -> Vec<SearchResult> {
         return Vec::new();
     }
     let mut scored: Vec<(f32, SearchResult)> = Vec::new();
-    for &(id, section, label, keywords) in INDEX {
+    for &(id, section, en_label, keywords) in INDEX {
         if id == "wayland-window-decorations" && compositor != "Wayland" {
             continue;
         }
-        if let Some(s) = score(&needle, label, keywords) {
+        let label = setting_label(id, en_label);
+        let best = score(&needle, label, keywords)
+            .into_iter()
+            .chain(score(&needle, en_label, keywords))
+            .min_by(|a, b| a.total_cmp(b));
+        if let Some(s) = best {
             scored.push((
                 s,
                 SearchResult {
@@ -577,13 +625,18 @@ pub(crate) fn search(query: &str, compositor: &str) -> Vec<SearchResult> {
     }
     for section in Section::ALL {
         let keywords = format!("{} {}", section.description(), section.keywords());
-        if let Some(s) = score(&needle, section.label(), &keywords) {
+        let label = section.label();
+        let best = score(&needle, label, &keywords)
+            .into_iter()
+            .chain(score(&needle, section.en_label(), &keywords))
+            .min_by(|a, b| a.total_cmp(b));
+        if let Some(s) = best {
             scored.push((
                 s + 0.5,
                 SearchResult {
                     section,
                     setting: None,
-                    label: section.label(),
+                    label,
                 },
             ));
         }

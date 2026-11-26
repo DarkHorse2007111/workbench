@@ -376,7 +376,7 @@ impl Shell {
         cx.set_global(self.workspace.preferences.clone());
         if language_changed {
             if let Some(settings) = &self.settings {
-                settings.update(cx, |_, cx| cx.notify());
+                settings.update(cx, |s, cx| s.refresh_language(cx));
             }
             if let Some(notes) = &self.notes {
                 notes.update(cx, |_, cx| cx.notify());
