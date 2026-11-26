@@ -203,6 +203,7 @@
   "shell.project_menu.settings": "Project settings",
   "shell.project_menu.switch_worktree": "Switch worktree",
   "shell.project_menu.theme_colors": "Theme colors",
+  "shell.project_tab_aria": "Project {label}",
   "shell.quit_unsaved.confirm": "Quit Without Saving",
   "shell.quit_unsaved.detail": "Save your files before quitting to keep your changes.",
   "shell.quit_unsaved.title": "Quit with unsaved file edits?",

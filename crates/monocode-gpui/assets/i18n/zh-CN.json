@@ -203,6 +203,7 @@
   "shell.project_menu.settings": "项目设置",
   "shell.project_menu.switch_worktree": "切换工作树",
   "shell.project_menu.theme_colors": "主题颜色",
+  "shell.project_tab_aria": "项目 {label}",
   "shell.quit_unsaved.confirm": "不保存直接退出",
   "shell.quit_unsaved.detail": "请在退出前保存文件，以免丢失更改。",
   "shell.quit_unsaved.title": "有未保存的文件修改，仍要退出吗？",
