@@ -175,10 +175,10 @@ impl TranscriptView {
             _ => format!("{action} {}", shown.target),
         };
         let state_label = match tool.state {
-            ToolState::Running => "Running",
-            ToolState::Completed => "Completed",
-            ToolState::Failed => "Failed",
-            ToolState::Cancelled => "Cancelled",
+            ToolState::Running => crate::i18n::t("run.tool_running"),
+            ToolState::Completed => crate::i18n::t("run.tool_completed"),
+            ToolState::Failed => crate::i18n::t("run.tool_failed"),
+            ToolState::Cancelled => crate::i18n::t("run.cancelled"),
         };
         // Chained commands and failures share one disclosure: steps, then error.
         let error_key = format!("tool-detail:{start}:{}", tool.id);
@@ -234,7 +234,10 @@ impl TranscriptView {
             .id(gpui::SharedString::from(format!("tool:{identity}")))
             .debug_selector(move || format!("tool-{start}"))
             .role(Role::Group)
-            .aria_label(format!("{state_label} tool call: {caption}"))
+            .aria_label(crate::i18n::tf(
+                "run.tool_call",
+                &[("state", state_label), ("caption", &caption)],
+            ))
             .flex()
             .w_full()
             .min_w_0()

@@ -159,7 +159,10 @@ fn task_list(list: &TaskList, start: usize) -> AnyElement {
                             .py_1()
                             .text_size(px(11.))
                             .text_color(content(0.45))
-                            .child(crate::i18n::tf("run.tasks_truncated", &[("count", &list.items.len().to_string())])),
+                            .child(crate::i18n::tf(
+                                "run.tasks_truncated",
+                                &[("count", &list.items.len().to_string())],
+                            )),
                     )
                 }),
         )

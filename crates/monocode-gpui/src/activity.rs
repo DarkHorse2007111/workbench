@@ -197,7 +197,10 @@ pub(crate) fn summary(tools: &[ToolCall], live: bool) -> (String, &'static str) 
             if failed_agents == 1 {
                 crate::i18n::t("run.subagent_failed").into()
             } else {
-                crate::i18n::tf("run.subagents_failed", &[("count", &failed_agents.to_string())])
+                crate::i18n::tf(
+                    "run.subagents_failed",
+                    &[("count", &failed_agents.to_string())],
+                )
             },
             "bot",
         );

@@ -577,39 +577,28 @@ impl Explorer {
             return;
         }
         let text: Vec<(String, bool)> = if let Some(error) = &self.name_error {
-            vec![(error.clone(), false)]
+            vec![(crate::i18n::message_label(error).to_owned(), false)]
         } else if let Some(issue) = &issue {
             match issue.kind {
                 NameIssueKind::Empty => {
                     vec![(crate::i18n::t("error.name_required").into(), false)]
                 }
                 NameIssueKind::Slash => {
-                    vec![(
-                        crate::i18n::t("error.name_slash").into(),
-                        false,
-                    )]
+                    vec![(crate::i18n::t("error.name_slash").into(), false)]
                 }
                 NameIssueKind::Exists => vec![
                     (crate::i18n::t("error.name_exists_prefix").into(), false),
                     (issue.name.clone(), true),
-                    (
-                        crate::i18n::t("error.name_exists_suffix").into(),
-                        false,
-                    ),
+                    (crate::i18n::t("error.name_exists_suffix").into(), false),
                 ],
                 NameIssueKind::Invalid => vec![
                     (crate::i18n::t("error.name_invalid_prefix").into(), false),
                     (issue.name.clone(), true),
-                    (
-                        crate::i18n::t("error.name_invalid_suffix")
-                            .into(),
-                        false,
-                    ),
+                    (crate::i18n::t("error.name_invalid_suffix").into(), false),
                 ],
-                NameIssueKind::Whitespace => vec![(
-                    crate::i18n::t("error.name_whitespace").into(),
-                    false,
-                )],
+                NameIssueKind::Whitespace => {
+                    vec![(crate::i18n::t("error.name_whitespace").into(), false)]
+                }
             }
         } else {
             return;
@@ -826,6 +815,7 @@ impl Explorer {
         }
     }
     fn set_operation_error(&mut self, error: Option<String>, cx: &mut Context<Self>) {
+        let error = error.map(|e| crate::i18n::message_label(&e).to_owned());
         self.op_error = error.clone();
         cx.emit(FileActionError(error));
     }
@@ -1066,7 +1056,11 @@ impl Explorer {
             MenuAction::new("copy-path", crate::i18n::t("docs.copy_path_menu"))
                 .shortcut(format!("{MOD}{SHIFT}C"))
                 .into(),
-            MenuAction::new("copy-relative-path", crate::i18n::t("docs.copy_relative_path")).into(),
+            MenuAction::new(
+                "copy-relative-path",
+                crate::i18n::t("docs.copy_relative_path"),
+            )
+            .into(),
             MenuItem::Separator,
             MenuAction::new("rename", crate::i18n::t("docs.rename"))
                 .shortcut("F2")
@@ -1623,10 +1617,15 @@ impl Render for Explorer {
                 pane_header("explorer-header", crate::i18n::t("docs.explorer"))
                     .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
                     .child(
-                        Self::header_icon("explorer-new-file", crate::i18n::t("docs.new_file").into(), "file-add", true)
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.start_create(false, None, window, cx)
-                            })),
+                        Self::header_icon(
+                            "explorer-new-file",
+                            crate::i18n::t("docs.new_file").into(),
+                            "file-add",
+                            true,
+                        )
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.start_create(false, None, window, cx)
+                        })),
                     )
                     .child(
                         Self::header_icon(
@@ -1651,7 +1650,8 @@ impl Render for Explorer {
                     .child(
                         Self::header_icon(
                             "explorer-search",
-                            crate::i18n::tf("docs.search_in_files_shortcut", &[("mod", MOD)]).into(),
+                            crate::i18n::tf("docs.search_in_files_shortcut", &[("mod", MOD)])
+                                .into(),
                             "search",
                             true,
                         )

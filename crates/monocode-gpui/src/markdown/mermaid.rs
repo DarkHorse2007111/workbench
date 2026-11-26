@@ -268,14 +268,16 @@ impl RenderOnce for Diagram {
             });
         let mut status = match &preview.result {
             None => Some(crate::i18n::t("docs.rendering_diagram").to_owned()),
-            Some(Err(error)) => Some(crate::i18n::tf("error.mermaid_preview", &[("error", &error.to_string())])),
+            Some(Err(error)) => Some(crate::i18n::tf(
+                "error.mermaid_preview",
+                &[("error", &error.to_string())],
+            )),
             Some(Ok(_)) => None,
         };
         let media = if show_source {
             let fence = source_preview(&self.fence);
             if !Arc::ptr_eq(&fence, &self.fence) {
-                status =
-                    Some(crate::i18n::t("docs.source_truncated").into());
+                status = Some(crate::i18n::t("docs.source_truncated").into());
             }
             div()
                 .id("mermaid-source")
@@ -348,7 +350,11 @@ impl RenderOnce for Diagram {
                                 })
                                 .cursor_pointer()
                                 .hover(|s| s.text_color(content(1.)))
-                                .child(if show_source { crate::i18n::t("docs.diagram") } else { crate::i18n::t("docs.source") })
+                                .child(if show_source {
+                                    crate::i18n::t("docs.diagram")
+                                } else {
+                                    crate::i18n::t("docs.source")
+                                })
                                 .on_click(move |_, _, cx| {
                                     state.update(cx, |state, cx| {
                                         state.source = !state.source;
@@ -361,7 +367,11 @@ impl RenderOnce for Diagram {
                     .child(
                         icon_button(
                             "mermaid-copy",
-                            if is_copied { crate::i18n::t("docs.copied") } else { crate::i18n::t("docs.copy_code") },
+                            if is_copied {
+                                crate::i18n::t("docs.copied")
+                            } else {
+                                crate::i18n::t("docs.copy_code")
+                            },
                             if is_copied { "check" } else { "copy" },
                         )
                         .debug_selector(|| "mermaid-copy".into())

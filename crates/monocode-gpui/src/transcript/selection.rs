@@ -636,7 +636,10 @@ impl TranscriptView {
                             .py_1()
                             .text_size(px(11.))
                             .text_color(rgb(0xf87171))
-                            .child(crate::i18n::tf("error.save_note", &[("error", &error.to_string())])),
+                            .child(crate::i18n::tf(
+                                "error.save_note",
+                                &[("error", &error.to_string())],
+                            )),
                     )
                 },
             );

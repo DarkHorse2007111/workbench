@@ -177,10 +177,11 @@ pub(crate) fn tf(key: &'static str, args: &[(&str, &str)]) -> String {
     out
 }
 
-/// Translates a fixed run-status string at display time. Conversations keep the
-/// English text in state because their logic compares it ("Ready", "Stopped").
-/// Anything else, such as a provider's own message, passes through unchanged.
-pub(crate) fn status_label(status: &str) -> &str {
+/// Translates a fixed run-status or `monocode-core` error string at display
+/// time. State keeps the English text because logic compares it ("Ready",
+/// "Stopped") and the core crate has no catalog. Anything else, such as a
+/// provider's or git's own message, passes through unchanged.
+pub(crate) fn message_label(status: &str) -> &str {
     let key = match status {
         "Ready" => "run.ready",
         "Stopped" => "run.stopped",
@@ -215,6 +216,35 @@ pub(crate) fn status_label(status: &str) -> &str {
         "Conversation changed; cancel the edit before sending" => "run.cancel_edit_send",
         "Last turn rewound; the edited prompt was saved as a draft because the composer changed" => "run.rewound_draft",
         "No completion result was received before the turn ended." => "run.no_completion",
+        "Not a git repository" => "error.not_git",
+        "File too large" => "error.file_too_large",
+        "Invalid commit" => "error.invalid_commit",
+        "Unknown commit" => "error.unknown_commit",
+        "git hash-object returned an invalid hash" => "error.bad_hash",
+        "A file or folder name cannot start with a slash." => "error.name_slash",
+        "A file or folder name must be provided." => "error.name_required",
+        "Invalid path" => "error.invalid_path",
+        "Cannot move a folder into itself." => "error.move_into_self",
+        "Cannot paste a folder into itself." => "error.paste_into_self",
+        "This isn’t available for projects on another machine yet." => "error.remote_unavailable",
+        "Could not reveal in Finder." => "error.reveal_failed",
+        "Could not open the containing folder." => "error.open_containing_failed",
+        "Not a regular file" => "error.not_regular_file",
+        "File is too large to preview (maximum 32 MB)." => "error.preview_limit_32",
+        "File is too large to preview (maximum 10 MB)." => "error.preview_limit_10",
+        "Text exceeds the editor size limit." => "error.editor_limit",
+        "The file changed on disk. Reload it before saving your edits." => "error.changed_on_disk",
+        "No commits yet" => "error.no_commits_yet",
+        "No changes to summarize" => "error.no_changes_summarize",
+        "No commits to include in a pull request" => "error.no_pr_commits",
+        "GitHub repository lookup is local only" => "error.repo_local_only",
+        "Pull request title cannot be empty" => "error.pr_title_empty",
+        "gh returned no pull request URL" => "error.gh_no_pr_url",
+        "Commit message cannot be empty" => "error.commit_empty",
+        "GitHub did not return a repository" => "error.no_repo",
+        "GitHub CLI (`gh`) is not installed." => "error.gh_missing",
+        "gh returned no output" => "error.gh_no_output",
+        "This mode is not available on remote projects." => "run.mode_remote",
         _ => return status,
     };
     t(key)

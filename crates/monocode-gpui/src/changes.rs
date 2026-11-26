@@ -440,7 +440,14 @@ impl Changes {
     }
     /// `window.alert`.
     fn fail(error: String, window: &mut Window, cx: &mut App) {
-        drop(window.prompt(PromptLevel::Critical, &error, None, &[crate::i18n::t("common.ok")], cx));
+        let error = crate::i18n::message_label(&error).to_owned();
+        drop(window.prompt(
+            PromptLevel::Critical,
+            &error,
+            None,
+            &[crate::i18n::t("common.ok")],
+            cx,
+        ));
     }
     /// confirmNative: Tauri's `ask` with the OK label it was given.
     fn confirm(
@@ -529,7 +536,11 @@ impl Changes {
             } else {
                 crate::i18n::tf("docs.discard_file_confirm", &[("name", &name)])
             },
-            if untracked { crate::i18n::t("docs.delete") } else { crate::i18n::t("docs.discard") },
+            if untracked {
+                crate::i18n::t("docs.delete")
+            } else {
+                crate::i18n::t("docs.discard")
+            },
             window,
             cx,
         );
@@ -575,15 +586,25 @@ impl Changes {
         let n = unstaged.len();
         let untracked_only = n == 1 && only.status == "untracked";
         let message = if untracked_only {
-            crate::i18n::tf("docs.delete_untracked", &[("name", basename(&only.relative))])
+            crate::i18n::tf(
+                "docs.delete_untracked",
+                &[("name", basename(&only.relative))],
+            )
         } else if n == 1 {
-            crate::i18n::tf("docs.discard_file_confirm", &[("name", basename(&only.relative))])
+            crate::i18n::tf(
+                "docs.discard_file_confirm",
+                &[("name", basename(&only.relative))],
+            )
         } else {
             crate::i18n::tf("docs.discard_all_confirm", &[("count", &n.to_string())])
         };
         let ask = Self::confirm(
             message,
-            if untracked_only { crate::i18n::t("docs.delete") } else { crate::i18n::t("docs.discard") },
+            if untracked_only {
+                crate::i18n::t("docs.delete")
+            } else {
+                crate::i18n::t("docs.discard")
+            },
             window,
             cx,
         );
@@ -653,11 +674,7 @@ impl Changes {
             return;
         }
         let Some(harness) = self.text_harness(cx) else {
-            Self::fail(
-                crate::i18n::t("docs.no_commit_cli").into(),
-                window,
-                cx,
-            );
+            Self::fail(crate::i18n::t("docs.no_commit_cli").into(), window, cx);
             return;
         };
         let cancel = Arc::new(AtomicBool::new(false));
@@ -895,10 +912,17 @@ impl Changes {
                     .is_some_and(|i| i.remote.is_some() && i.upstream.is_some());
                 let pulling = self.busy.as_deref() == Some("pull");
                 vec![
-                    MenuAction::new("pull", if pulling { crate::i18n::t("docs.pulling") } else { crate::i18n::t("docs.pull") })
-                        .icon(if pulling { "loader" } else { "refresh-cw" })
-                        .disabled(self.busy.is_some() || !can_pull)
-                        .into(),
+                    MenuAction::new(
+                        "pull",
+                        if pulling {
+                            crate::i18n::t("docs.pulling")
+                        } else {
+                            crate::i18n::t("docs.pull")
+                        },
+                    )
+                    .icon(if pulling { "loader" } else { "refresh-cw" })
+                    .disabled(self.busy.is_some() || !can_pull)
+                    .into(),
                 ]
             }
             MenuKind::Commit => {
@@ -1169,7 +1193,11 @@ impl Changes {
                         div()
                             .id("commit")
                             .role(Role::Button)
-                            .aria_label(if amend { crate::i18n::t("docs.amend_commit") } else { crate::i18n::t("docs.commit") })
+                            .aria_label(if amend {
+                                crate::i18n::t("docs.amend_commit")
+                            } else {
+                                crate::i18n::t("docs.commit")
+                            })
                             .h(px(28.))
                             .min_w_0()
                             .flex_1()
@@ -1183,7 +1211,11 @@ impl Changes {
                             .bg(face)
                             .text_color(ink)
                             .child(icon("check-2", 14.).text_color(ink))
-                            .child(if amend { crate::i18n::t("docs.amend_commit") } else { crate::i18n::t("docs.commit") })
+                            .child(if amend {
+                                crate::i18n::t("docs.amend_commit")
+                            } else {
+                                crate::i18n::t("docs.commit")
+                            })
                             .when(can_commit, |d| {
                                 d.on_click(cx.listener(|this, _, window, cx| {
                                     this.commit(false, false, window, cx)
@@ -1258,9 +1290,12 @@ impl Changes {
         let sync_title = if syncing {
             crate::i18n::t("docs.syncing").to_owned()
         } else if can_publish {
-            index.branch.as_ref().map_or(crate::i18n::t("docs.publish_branch").into(), |b| {
-                crate::i18n::tf("docs.publish_branch_named", &[("branch", b)])
-            })
+            index
+                .branch
+                .as_ref()
+                .map_or(crate::i18n::t("docs.publish_branch").into(), |b| {
+                    crate::i18n::tf("docs.publish_branch_named", &[("branch", b)])
+                })
         } else if behind > 0 && ahead > 0 {
             format!("Pull {behind} and push {ahead} commits between {dest}")
         } else if behind > 0 {
@@ -1303,7 +1338,12 @@ impl Changes {
                         } else {
                             glyph("cloud-upload")
                         })
-                        .child(div().min_w_0().truncate().child(crate::i18n::t("docs.publish_branch")))
+                        .child(
+                            div()
+                                .min_w_0()
+                                .truncate()
+                                .child(crate::i18n::t("docs.publish_branch")),
+                        )
                         .when(!busy, |d| {
                             d.on_click(cx.listener(|this, _, window, cx| this.sync(window, cx)))
                         }),
@@ -1317,7 +1357,12 @@ impl Changes {
                         } else {
                             glyph("refresh-cw")
                         })
-                        .child(div().min_w_0().truncate().child(crate::i18n::t("docs.sync_changes")))
+                        .child(
+                            div()
+                                .min_w_0()
+                                .truncate()
+                                .child(crate::i18n::t("docs.sync_changes")),
+                        )
                         .when(behind > 0, |d| {
                             d.child(
                                 div()
@@ -1374,7 +1419,10 @@ impl Changes {
                 let title = if pr.title.is_empty() {
                     crate::i18n::t("docs.view_pull_request").to_owned()
                 } else {
-                    crate::i18n::tf("docs.view_pr_title", &[("number", &pr.number.to_string()), ("title", &pr.title)])
+                    crate::i18n::tf(
+                        "docs.view_pr_title",
+                        &[("number", &pr.number.to_string()), ("title", &pr.title)],
+                    )
                 };
                 let enabled = can_view_pr && !busy;
                 let url = pr.url.clone();
@@ -1382,7 +1430,10 @@ impl Changes {
                     button("view-pr", title, enabled)
                         .child(glyph("external-link"))
                         .child(div().min_w_0().truncate().child(if pr.number > 0 {
-                            crate::i18n::tf("docs.view_pr_number", &[("number", &pr.number.to_string())])
+                            crate::i18n::tf(
+                                "docs.view_pr_number",
+                                &[("number", &pr.number.to_string())],
+                            )
                         } else {
                             crate::i18n::t("docs.view_pr").into()
                         }))
@@ -1425,11 +1476,23 @@ impl Changes {
                 let tree = self.view == ChangesView::Tree;
                 let actions: Vec<(&'static str, &'static str, &'static str)> = match kind {
                     Kind2::Staged => vec![
-                        ("open-all-staged", crate::i18n::t("docs.open_all"), "file-diff"),
-                        ("unstage-all", crate::i18n::t("docs.unstage_all"), "minus-sign"),
+                        (
+                            "open-all-staged",
+                            crate::i18n::t("docs.open_all"),
+                            "file-diff",
+                        ),
+                        (
+                            "unstage-all",
+                            crate::i18n::t("docs.unstage_all"),
+                            "minus-sign",
+                        ),
                     ],
                     Kind2::Unstaged => vec![
-                        ("open-all-unstaged", crate::i18n::t("docs.open_all"), "file-diff"),
+                        (
+                            "open-all-unstaged",
+                            crate::i18n::t("docs.open_all"),
+                            "file-diff",
+                        ),
                         ("discard-all", crate::i18n::t("docs.discard_all"), "undo"),
                         ("stage-all", crate::i18n::t("docs.stage_all"), "plus"),
                     ],
@@ -1499,7 +1562,11 @@ impl Changes {
                     .child(
                         icon_action(
                             ("view", ix),
-                            if tree { crate::i18n::t("docs.view_list") } else { crate::i18n::t("docs.view_tree") },
+                            if tree {
+                                crate::i18n::t("docs.view_list")
+                            } else {
+                                crate::i18n::t("docs.view_tree")
+                            },
                             if tree { "list-bullet" } else { "folder-tree" },
                             true,
                         )
@@ -1616,7 +1683,11 @@ impl Changes {
                                     ("dir-action", ix),
                                     format!(
                                         "{} Changes in {path}",
-                                        if stage { crate::i18n::t("docs.stage") } else { crate::i18n::t("docs.unstage") }
+                                        if stage {
+                                            crate::i18n::t("docs.stage")
+                                        } else {
+                                            crate::i18n::t("docs.unstage")
+                                        }
                                     ),
                                     if stage { "plus" } else { "minus-sign" },
                                     !busy,
@@ -1746,17 +1817,22 @@ impl Changes {
                             })
                             .when(kind == Kind2::Unstaged, |d| {
                                 d.child(
-                                    icon_action(("discard", ix), crate::i18n::t("docs.discard_changes"), "undo", !busy)
-                                        .when(!busy, |d| {
-                                            d.on_click(cx.listener(move |this, _, window, cx| {
-                                                this.run_file(
-                                                    row_file.clone(),
-                                                    FileAction::Discard,
-                                                    window,
-                                                    cx,
-                                                )
-                                            }))
-                                        }),
+                                    icon_action(
+                                        ("discard", ix),
+                                        crate::i18n::t("docs.discard_changes"),
+                                        "undo",
+                                        !busy,
+                                    )
+                                    .when(!busy, |d| {
+                                        d.on_click(cx.listener(move |this, _, window, cx| {
+                                            this.run_file(
+                                                row_file.clone(),
+                                                FileAction::Discard,
+                                                window,
+                                                cx,
+                                            )
+                                        }))
+                                    }),
                                 )
                             })
                             .child(

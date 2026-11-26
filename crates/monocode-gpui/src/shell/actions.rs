@@ -135,7 +135,11 @@ impl Shell {
                     .into(),
             );
         }
-        items.push(MenuAction::new("add", crate::i18n::t("project.action_add")).icon("add-01").into());
+        items.push(
+            MenuAction::new("add", crate::i18n::t("project.action_add"))
+                .icon("add-01")
+                .into(),
+        );
         items
     }
     pub(super) fn run_actions_menu(
@@ -182,7 +186,10 @@ impl Shell {
             Some(action) => {
                 let id = action.id.clone();
                 segment("footer-action-run")
-                    .aria_label(SharedString::from(crate::i18n::tf("project.action_run", &[("name", &action.name)])))
+                    .aria_label(SharedString::from(crate::i18n::tf(
+                        "project.action_run",
+                        &[("name", &action.name)],
+                    )))
                     .aria_description(SharedString::from(action.command.clone()))
                     .px(pad)
                     .gap(px(6.))
@@ -253,7 +260,14 @@ impl Shell {
             .as_ref()
             .and_then(|id| self.project_actions().iter().find(|a| a.id == *id))
             .cloned();
-        let name = cx.new(|cx| input::Input::field(crate::i18n::t("project.action_name"), crate::i18n::t("project.action_example"), content(0.3), cx));
+        let name = cx.new(|cx| {
+            input::Input::field(
+                crate::i18n::t("project.action_name"),
+                crate::i18n::t("project.action_example"),
+                content(0.3),
+                cx,
+            )
+        });
         let command = cx.new(input::Input::action_command);
         if let Some(action) = &existing {
             name.update(cx, |i, cx| i.set_text(action.name.clone(), cx));
@@ -423,7 +437,11 @@ impl Shell {
                         }
                     }))
             }));
-        let title = if editing { crate::i18n::t("project.action_edit") } else { crate::i18n::t("project.action_add") };
+        let title = if editing {
+            crate::i18n::t("project.action_edit")
+        } else {
+            crate::i18n::t("project.action_add")
+        };
         Some(
             div()
                 .absolute()
@@ -516,7 +534,11 @@ impl Shell {
                                         .child(
                                             crate::modal::primary_button(
                                                 "action-save",
-                                                if editing { crate::i18n::t("common.save") } else { crate::i18n::t("project.action_add") },
+                                                if editing {
+                                                    crate::i18n::t("common.save")
+                                                } else {
+                                                    crate::i18n::t("project.action_add")
+                                                },
                                             )
                                             .w_full()
                                             .cursor_pointer()
@@ -542,12 +564,17 @@ impl Shell {
                                             )
                                         })
                                         .child(
-                                            crate::modal::ghost_button("action-cancel", crate::i18n::t("common.cancel"))
-                                                .w_full()
-                                                .cursor_pointer()
-                                                .on_click(cx.listener(|this, _, window, cx| {
+                                            crate::modal::ghost_button(
+                                                "action-cancel",
+                                                crate::i18n::t("common.cancel"),
+                                            )
+                                            .w_full()
+                                            .cursor_pointer()
+                                            .on_click(
+                                                cx.listener(|this, _, window, cx| {
                                                     this.close_action_dialog(window, cx)
-                                                })),
+                                                }),
+                                            ),
                                         ),
                                 ),
                         ),

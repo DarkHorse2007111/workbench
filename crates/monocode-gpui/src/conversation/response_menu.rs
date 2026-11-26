@@ -109,7 +109,9 @@ impl Conversation {
             .into(),
         )];
         if catalogs.is_none() {
-            items.push(MenuItem::Note(crate::i18n::t("run.loading_providers").into()));
+            items.push(MenuItem::Note(
+                crate::i18n::t("run.loading_providers").into(),
+            ));
         }
         let mut events = Vec::new();
         let mut regions = Vec::new();

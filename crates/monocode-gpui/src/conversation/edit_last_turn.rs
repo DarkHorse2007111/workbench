@@ -138,7 +138,10 @@ impl Conversation {
                     Ok(_) => {
                         this.status = "Composer or conversation changed; edit cancelled".into()
                     }
-                    Err(error) => this.status = crate::i18n::tf("error.edit_last", &[("error", &error.to_string())]),
+                    Err(error) => {
+                        this.status =
+                            crate::i18n::tf("error.edit_last", &[("error", &error.to_string())])
+                    }
                 }
                 if !this.editing_last_turn.pending() {
                     this.run_history_actions(cx);
@@ -167,7 +170,8 @@ impl Conversation {
                 return true;
             }
             Err(error) => {
-                self.status = crate::i18n::tf("error.verify_history", &[("error", &error.to_string())]);
+                self.status =
+                    crate::i18n::tf("error.verify_history", &[("error", &error.to_string())]);
                 cx.notify();
                 return true;
             }

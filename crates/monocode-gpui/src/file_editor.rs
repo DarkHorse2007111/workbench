@@ -196,12 +196,22 @@ impl FileEditor {
     ) -> Self {
         let input = cx.new(Input::editor);
         let search = cx.new(|cx| {
-            let mut field = Input::field(crate::i18n::t("docs.find"), crate::i18n::t("docs.find"), content(0.35), cx);
+            let mut field = Input::field(
+                crate::i18n::t("docs.find"),
+                crate::i18n::t("docs.find"),
+                content(0.35),
+                cx,
+            );
             field.set_font_size(12.);
             field
         });
         let replacement = cx.new(|cx| {
-            let mut field = Input::field(crate::i18n::t("docs.replace"), crate::i18n::t("docs.replace"), content(0.35), cx);
+            let mut field = Input::field(
+                crate::i18n::t("docs.replace"),
+                crate::i18n::t("docs.replace"),
+                content(0.35),
+                cx,
+            );
             field.set_font_size(12.);
             field
         });
@@ -792,7 +802,10 @@ impl FileEditor {
             PromptLevel::Warning,
             crate::i18n::t("docs.reload_confirm"),
             None,
-            &[crate::i18n::t("docs.reload"), crate::i18n::t("common.cancel")],
+            &[
+                crate::i18n::t("docs.reload"),
+                crate::i18n::t("common.cancel"),
+            ],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -1065,7 +1078,10 @@ impl gpui::Render for FileEditor {
                 .child(
                     self.unsupported
                         .clone()
-                        .or(self.error.clone())
+                        .or(self
+                            .error
+                            .as_deref()
+                            .map(|e| crate::i18n::message_label(e).to_owned()))
                         .unwrap_or_else(|| crate::i18n::t("docs.opening_file").into()),
                 )
                 .when(!self.loading, |d| {
@@ -1237,7 +1253,7 @@ impl gpui::Render for FileEditor {
                             .py_2()
                             .text_size(px(12.))
                             .text_color(rgb(0xfbbf24))
-                            .child(error),
+                            .child(crate::i18n::message_label(&error).to_owned()),
                     )
                 },
             )

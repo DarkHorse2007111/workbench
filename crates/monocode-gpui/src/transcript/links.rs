@@ -70,7 +70,13 @@ impl Target {
                     MenuAction::new("copy-path", crate::i18n::t("docs.copy_path_menu")).into(),
                 ];
                 if base.is_some() {
-                    items.push(MenuAction::new("copy-relative-path", crate::i18n::t("docs.copy_relative_path")).into());
+                    items.push(
+                        MenuAction::new(
+                            "copy-relative-path",
+                            crate::i18n::t("docs.copy_relative_path"),
+                        )
+                        .into(),
+                    );
                 }
                 items
             }
@@ -163,7 +169,10 @@ impl TranscriptView {
                             } else {
                                 crate::i18n::t("error.action_file")
                             };
-                            this.links.error = Some(crate::i18n::tf("error.link_action", &[("action", action), ("error", &error.to_string())]));
+                            this.links.error = Some(crate::i18n::tf(
+                                "error.link_action",
+                                &[("action", action), ("error", &error.to_string())],
+                            ));
                             cx.notify();
                         });
                     }

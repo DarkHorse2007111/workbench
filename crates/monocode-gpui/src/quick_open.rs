@@ -288,7 +288,9 @@ impl Render for QuickOpen {
                                 .child(if self.loading {
                                     crate::i18n::t("docs.loading_files").to_owned()
                                 } else {
-                                    self.error.clone().unwrap_or_else(|| crate::i18n::t("docs.no_results").into())
+                                    self.error
+                                        .clone()
+                                        .unwrap_or_else(|| crate::i18n::t("docs.no_results").into())
                                 }),
                         )
                     }),

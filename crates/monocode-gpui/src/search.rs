@@ -93,9 +93,18 @@ impl SearchView {
     ) -> Self {
         let input = cx.new(|cx| {
             if sources.panel {
-                Input::command_field(crate::i18n::t("docs.search"), crate::i18n::t("docs.search_placeholder"), cx)
+                Input::command_field(
+                    crate::i18n::t("docs.search"),
+                    crate::i18n::t("docs.search_placeholder"),
+                    cx,
+                )
             } else {
-                Input::field(crate::i18n::t("docs.search"), crate::i18n::t("docs.search_everything"), content(0.4), cx)
+                Input::field(
+                    crate::i18n::t("docs.search"),
+                    crate::i18n::t("docs.search_everything"),
+                    content(0.4),
+                    cx,
+                )
             }
         });
         let changed = cx.subscribe(&input, |this, _, _: &input::Changed, cx| {
@@ -998,7 +1007,11 @@ impl SearchView {
                                 .py_1p5()
                                 .text_size(px(12.))
                                 .text_color(content(0.5))
-                                .child(self.error.clone().unwrap_or_else(|| crate::i18n::t("docs.no_results").into())),
+                                .child(
+                                    self.error.clone().unwrap_or_else(|| {
+                                        crate::i18n::t("docs.no_results").into()
+                                    }),
+                                ),
                         )
                     })
                     .into_any_element()
@@ -1187,9 +1200,9 @@ impl SearchView {
                                 _ => crate::i18n::t("docs.type_to_search").into(),
                             }
                         } else {
-                            self.error
-                                .clone()
-                                .unwrap_or_else(|| crate::i18n::tf("docs.no_results_for", &[("query", &self.query)]))
+                            self.error.clone().unwrap_or_else(|| {
+                                crate::i18n::tf("docs.no_results_for", &[("query", &self.query)])
+                            })
                         }))
                     }),
             )

@@ -118,26 +118,46 @@ impl FileEditor {
                             .gap_1()
                             .child(query)
                             .child(
-                                toggle("match-case", "Aa", crate::i18n::t("docs.match_case"), self.match_case).on_click(
-                                    cx.listener(|this, _, _, cx| {
+                                toggle(
+                                    "match-case",
+                                    "Aa",
+                                    crate::i18n::t("docs.match_case"),
+                                    self.match_case,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _, _, cx| {
                                         this.match_case = !this.match_case;
                                         this.find_matches(cx);
-                                    }),
-                                ),
+                                    },
+                                )),
                             )
                             .child(
-                                toggle("whole-word", "ab", crate::i18n::t("docs.whole_word"), self.whole_word)
-                                    .on_click(cx.listener(|this, _, _, cx| {
+                                toggle(
+                                    "whole-word",
+                                    "ab",
+                                    crate::i18n::t("docs.whole_word"),
+                                    self.whole_word,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _, _, cx| {
                                         this.whole_word = !this.whole_word;
                                         this.find_matches(cx);
-                                    })),
+                                    },
+                                )),
                             )
                             .child(
-                                toggle("use-regex", ".*", crate::i18n::t("docs.use_regex"), self.regex)
-                                    .on_click(cx.listener(|this, _, _, cx| {
+                                toggle(
+                                    "use-regex",
+                                    ".*",
+                                    crate::i18n::t("docs.use_regex"),
+                                    self.regex,
+                                )
+                                .on_click(cx.listener(
+                                    |this, _, _, cx| {
                                         this.regex = !this.regex;
                                         this.find_matches(cx);
-                                    })),
+                                    },
+                                )),
                             ),
                     )
                     .when(self.replace_open, |d| {

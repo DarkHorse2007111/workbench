@@ -180,17 +180,18 @@ impl TranscriptView {
                                                 })),
                                             )
                                             .child(
-                                                draft_button("send-message-draft", crate::i18n::t("run.send_draft"))
-                                                    .px(px(10.))
-                                                    .bg(white(1.))
-                                                    .text_color(black(1.))
-                                                    .child(crate::i18n::t("run.send"))
-                                                    .child(icon("send", 14.).text_color(black(1.)))
-                                                    .on_click(cx.listener(|_, _, _, cx| {
-                                                        cx.emit(ResponseRequest::Draft {
-                                                            send: true,
-                                                        })
-                                                    })),
+                                                draft_button(
+                                                    "send-message-draft",
+                                                    crate::i18n::t("run.send_draft"),
+                                                )
+                                                .px(px(10.))
+                                                .bg(white(1.))
+                                                .text_color(black(1.))
+                                                .child(crate::i18n::t("run.send"))
+                                                .child(icon("send", 14.).text_color(black(1.)))
+                                                .on_click(cx.listener(|_, _, _, cx| {
+                                                    cx.emit(ResponseRequest::Draft { send: true })
+                                                })),
                                             ),
                                     ),
                             ),

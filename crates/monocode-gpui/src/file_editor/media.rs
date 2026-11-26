@@ -23,8 +23,8 @@ pub(super) fn prepare_document(doc: Document) -> Result<Document, String> {
         use objc2::AnyThread;
         use objc2_app_kit::NSImage;
         let data = objc2_foundation::NSData::with_bytes(bytes);
-        let image =
-            NSImage::initWithData(NSImage::alloc(), &data).ok_or(crate::i18n::t("docs.decode_image_failed"))?;
+        let image = NSImage::initWithData(NSImage::alloc(), &data)
+            .ok_or(crate::i18n::t("docs.decode_image_failed"))?;
         let dimensions = image.size();
         let data = image
             .TIFFRepresentation()
@@ -608,9 +608,15 @@ impl gpui::Render for MediaPreview {
                     )
                 })
                 .child(
-                    icon_action("image-zoom-out", crate::i18n::t("docs.zoom_out"), "minus", true).on_click(cx.listener(
-                        |this, _, _, cx| this.zoom_at(Some(this.scale() / 1.5), None, cx),
-                    )),
+                    icon_action(
+                        "image-zoom-out",
+                        crate::i18n::t("docs.zoom_out"),
+                        "minus",
+                        true,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.zoom_at(Some(this.scale() / 1.5), None, cx)
+                    })),
                 )
                 .child(
                     div()
@@ -619,16 +625,21 @@ impl gpui::Render for MediaPreview {
                         .aria_label(crate::i18n::t("docs.fit_window"))
                         .w(px(44.))
                         .text_center()
-                        .child(
-                            self.zoom
-                                .map_or(crate::i18n::t("docs.fit").into(), |z| format!("{:.0}%", z * 100.)),
-                        )
+                        .child(self.zoom.map_or(crate::i18n::t("docs.fit").into(), |z| {
+                            format!("{:.0}%", z * 100.)
+                        }))
                         .on_click(cx.listener(|this, _, _, cx| this.zoom_at(None, None, cx))),
                 )
                 .child(
-                    icon_action("image-zoom-in", crate::i18n::t("docs.zoom_in"), "plus", true).on_click(cx.listener(
-                        |this, _, _, cx| this.zoom_at(Some(this.scale() * 1.5), None, cx),
-                    )),
+                    icon_action(
+                        "image-zoom-in",
+                        crate::i18n::t("docs.zoom_in"),
+                        "plus",
+                        true,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.zoom_at(Some(this.scale() * 1.5), None, cx)
+                    })),
                 )
             });
         div()

@@ -784,7 +784,16 @@ impl Accounts {
         if self.working || account.is_default() {
             return;
         }
-        let answer=window.prompt(gpui::PromptLevel::Warning,&crate::i18n::tf("dialog.remove_quoted", &[("name", &account.label)]),Some(crate::i18n::t("dialog.remove_account_detail")),&[crate::i18n::t("dialog.remove_account"),crate::i18n::t("common.cancel")],cx);
+        let answer = window.prompt(
+            gpui::PromptLevel::Warning,
+            &crate::i18n::tf("dialog.remove_quoted", &[("name", &account.label)]),
+            Some(crate::i18n::t("dialog.remove_account_detail")),
+            &[
+                crate::i18n::t("dialog.remove_account"),
+                crate::i18n::t("common.cancel"),
+            ],
+            cx,
+        );
         cx.spawn_in(window, async move |this, cx| {
             if !matches!(answer.await, Ok(0)) {
                 return;

@@ -83,17 +83,32 @@ impl Drop for ProjectSearch {
 impl ProjectSearch {
     pub(crate) fn new(cwd: String, active: bool, cx: &mut Context<Self>) -> Self {
         let query = cx.new(|cx| {
-            let mut input = Input::field(crate::i18n::t("docs.search"), crate::i18n::t("docs.search"), content(0.35), cx);
+            let mut input = Input::field(
+                crate::i18n::t("docs.search"),
+                crate::i18n::t("docs.search"),
+                content(0.35),
+                cx,
+            );
             input.set_font_size(12.);
             input
         });
         let include = cx.new(|cx| {
-            let mut input = Input::field(crate::i18n::t("docs.include_files"), crate::i18n::t("docs.include_files"), content(0.35), cx);
+            let mut input = Input::field(
+                crate::i18n::t("docs.include_files"),
+                crate::i18n::t("docs.include_files"),
+                content(0.35),
+                cx,
+            );
             input.set_font_size(11.);
             input
         });
         let exclude = cx.new(|cx| {
-            let mut input = Input::field(crate::i18n::t("docs.exclude_files"), crate::i18n::t("docs.exclude_files"), content(0.35), cx);
+            let mut input = Input::field(
+                crate::i18n::t("docs.exclude_files"),
+                crate::i18n::t("docs.exclude_files"),
+                content(0.35),
+                cx,
+            );
             input.set_font_size(11.);
             input
         });
@@ -323,7 +338,7 @@ impl Render for ProjectSearch {
         let status = if self.loading {
             crate::i18n::t("docs.searching").to_owned()
         } else if let Some(error) = &self.error {
-            error.clone()
+            crate::i18n::message_label(error).to_owned()
         } else if self.query.read(cx).content.trim().is_empty() {
             crate::i18n::t("docs.type_to_search_project").to_owned()
         } else if self.count == 0 {

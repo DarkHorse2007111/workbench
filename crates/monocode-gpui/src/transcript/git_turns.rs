@@ -195,7 +195,10 @@ impl TranscriptView {
             (None, Some(push)) => push
                 .branch
                 .as_ref()
-                .map_or_else(|| crate::i18n::t("docs.pushed").into(), |branch| crate::i18n::tf("docs.pushed_branch", &[("branch", branch)]))
+                .map_or_else(
+                    || crate::i18n::t("docs.pushed").into(),
+                    |branch| crate::i18n::tf("docs.pushed_branch", &[("branch", branch)]),
+                )
                 .into(),
             (None, None) => format!(
                 "Staged {}",
@@ -232,9 +235,9 @@ impl TranscriptView {
                     .id(("git-card-hash", message_start))
                     .role(Role::Button)
                     .aria_label(if copied {
-                        "Copied the commit hash".to_string()
+                        crate::i18n::t("docs.copied_hash").to_string()
                     } else {
-                        format!("Copy commit {}", commit.hash)
+                        crate::i18n::tf("docs.copy_commit", &[("hash", &commit.hash)])
                     })
                     .flex_shrink_0()
                     .flex()
@@ -323,11 +326,14 @@ impl TranscriptView {
                     .child(div().truncate().child(if push_failed {
                         crate::i18n::t("docs.push_rejected").to_string()
                     } else if commit.is_none() {
-                        push.repo.clone().unwrap_or_else(|| crate::i18n::t("docs.remote_updated").into())
-                    } else {
                         push.repo
-                            .as_ref()
-                            .map_or_else(|| crate::i18n::t("docs.pushed").into(), |repo| crate::i18n::tf("docs.pushed_to", &[("repo", repo)]))
+                            .clone()
+                            .unwrap_or_else(|| crate::i18n::t("docs.remote_updated").into())
+                    } else {
+                        push.repo.as_ref().map_or_else(
+                            || crate::i18n::t("docs.pushed").into(),
+                            |repo| crate::i18n::tf("docs.pushed_to", &[("repo", repo)]),
+                        )
                     })),
             );
         }
@@ -465,7 +471,10 @@ impl TranscriptView {
             div()
                 .id(("git-card-file", message_start * 64 + ix))
                 .role(Role::Link)
-                .aria_label(SharedString::from(crate::i18n::tf("docs.open_file", &[("path", &file.path)])))
+                .aria_label(SharedString::from(crate::i18n::tf(
+                    "docs.open_file",
+                    &[("path", &file.path)],
+                )))
                 .h(px(30.))
                 .w_full()
                 .min_w_0()

@@ -901,10 +901,15 @@ impl DiffView {
                     .items_center()
                     .gap(px(2.))
                     .child(
-                        tool_button("previous-hunk", crate::i18n::t("docs.prev_hunk"), "chevron-up", can_prev)
-                            .when(can_prev, |d| {
-                                d.on_click(cx.listener(|this, _, _, cx| this.navigate(-1, cx)))
-                            }),
+                        tool_button(
+                            "previous-hunk",
+                            crate::i18n::t("docs.prev_hunk"),
+                            "chevron-up",
+                            can_prev,
+                        )
+                        .when(can_prev, |d| {
+                            d.on_click(cx.listener(|this, _, _, cx| this.navigate(-1, cx)))
+                        }),
                     )
                     .child(
                         div()
@@ -917,18 +922,28 @@ impl DiffView {
                             .child(position),
                     )
                     .child(
-                        tool_button("next-hunk", crate::i18n::t("docs.next_hunk"), "chevron-down", can_next)
-                            .when(can_next, |d| {
-                                d.on_click(cx.listener(|this, _, _, cx| this.navigate(1, cx)))
-                            }),
+                        tool_button(
+                            "next-hunk",
+                            crate::i18n::t("docs.next_hunk"),
+                            "chevron-down",
+                            can_next,
+                        )
+                        .when(can_next, |d| {
+                            d.on_click(cx.listener(|this, _, _, cx| this.navigate(1, cx)))
+                        }),
                     )
                     .child(div().mx_1().h(px(12.)).w(px(1.)).bg(stroke()))
                     .child(
-                        tool_button("expand-all", crate::i18n::t("docs.expand_all"), "unfold-vertical", true)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.open = this.files.iter().map(|f| f.id.clone()).collect();
-                                this.rebuild(cx);
-                            })),
+                        tool_button(
+                            "expand-all",
+                            crate::i18n::t("docs.expand_all"),
+                            "unfold-vertical",
+                            true,
+                        )
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.open = this.files.iter().map(|f| f.id.clone()).collect();
+                            this.rebuild(cx);
+                        })),
                     )
                     .child(
                         tool_button(
@@ -1026,26 +1041,32 @@ impl DiffView {
             .child(diff_counts(f.additions, f.deletions))
             .when(f.can_discard, |d| {
                 d.child(
-                    tool_button(("discard-file", file), crate::i18n::t("docs.discard_file"), "undo", !busy).when(
+                    tool_button(
+                        ("discard-file", file),
+                        crate::i18n::t("docs.discard_file"),
+                        "undo",
                         !busy,
-                        |d| {
-                            d.on_click(cx.listener(move |_, _, _, cx| {
-                                cx.emit(DiffEvent::DiscardFile(discard_id.clone()))
-                            }))
-                        },
-                    ),
+                    )
+                    .when(!busy, |d| {
+                        d.on_click(cx.listener(move |_, _, _, cx| {
+                            cx.emit(DiffEvent::DiscardFile(discard_id.clone()))
+                        }))
+                    }),
                 )
             })
             .when(f.can_stage, |d| {
                 d.child(
-                    tool_button(("stage-file", file), crate::i18n::t("docs.stage_file"), "check", !busy).when(
+                    tool_button(
+                        ("stage-file", file),
+                        crate::i18n::t("docs.stage_file"),
+                        "check",
                         !busy,
-                        |d| {
-                            d.on_click(cx.listener(move |_, _, _, cx| {
-                                cx.emit(DiffEvent::StageFile(stage_id.clone()))
-                            }))
-                        },
-                    ),
+                    )
+                    .when(!busy, |d| {
+                        d.on_click(cx.listener(move |_, _, _, cx| {
+                            cx.emit(DiffEvent::StageFile(stage_id.clone()))
+                        }))
+                    }),
                 )
             })
             .into_any_element()
@@ -1213,7 +1234,10 @@ impl DiffView {
                                         .role(Role::Button)
                                         .aria_label(SharedString::from(crate::i18n::tf(
                                             "docs.comment_on_line",
-                                            &[("line", &number.map(|n| n.to_string()).unwrap_or_default())],
+                                            &[(
+                                                "line",
+                                                &number.map(|n| n.to_string()).unwrap_or_default(),
+                                            )],
                                         )))
                                         .absolute()
                                         .top_0()
@@ -1526,11 +1550,16 @@ impl Render for DiffView {
                                     .child(location),
                             )
                             .child(
-                                tool_button("cancel-comment", crate::i18n::t("docs.cancel_comment"), "x", true)
-                                    .size(px(20.))
-                                    .on_click(cx.listener(|this, _, window, cx| {
-                                        this.dismiss_comment(window, cx)
-                                    })),
+                                tool_button(
+                                    "cancel-comment",
+                                    crate::i18n::t("docs.cancel_comment"),
+                                    "x",
+                                    true,
+                                )
+                                .size(px(20.))
+                                .on_click(cx.listener(
+                                    |this, _, window, cx| this.dismiss_comment(window, cx),
+                                )),
                             ),
                     )
                     .child(

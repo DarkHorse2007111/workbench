@@ -117,7 +117,10 @@ impl UsageFooter {
         let expiry = match row.credit.as_ref().and_then(|c| c.expires_at) {
             None => crate::i18n::t("run.expiry_unknown").into(),
             Some(at) if at <= now => crate::i18n::t("run.expires_now").into(),
-            Some(at) => crate::i18n::tf("run.expires_in", &[("duration", &usage::duration(at - now))]),
+            Some(at) => crate::i18n::tf(
+                "run.expires_in",
+                &[("duration", &usage::duration(at - now))],
+            ),
         };
         div()
             .id(gpui::SharedString::from(format!(

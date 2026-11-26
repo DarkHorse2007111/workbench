@@ -328,7 +328,8 @@ fn entries(files: &[ChangedFile], staged: Option<bool>) -> Vec<(String, bool, Ch
 /// SessionChangesDiff's list: the recorded turn's files, as a commit lists them.
 type Listed = (Vec<ChangedFile>, Option<HashMap<String, FileDiffVersion>>);
 fn session_files(cwd: &str, session: i64) -> Result<Listed, String> {
-    let store = monocode_core::checkpoint::store().ok_or(crate::i18n::t("docs.session_unavailable"))?;
+    let store =
+        monocode_core::checkpoint::store().ok_or(crate::i18n::t("docs.session_unavailable"))?;
     let status = store.exclusive(|s| s.status(&session.to_string(), cwd))?;
     Ok((
         status
@@ -348,7 +349,8 @@ fn session_files(cwd: &str, session: i64) -> Result<Listed, String> {
     ))
 }
 fn session_file_diff(cwd: &str, session: i64, relative: &str) -> Result<FileDiff, String> {
-    let store = monocode_core::checkpoint::store().ok_or(crate::i18n::t("docs.session_unavailable"))?;
+    let store =
+        monocode_core::checkpoint::store().ok_or(crate::i18n::t("docs.session_unavailable"))?;
     store.exclusive(|s| s.file_diff(&session.to_string(), cwd, relative))
 }
 
@@ -690,7 +692,11 @@ impl ReviewPane {
             gpui::PromptLevel::Warning,
             &crate::i18n::tf("docs.save_changes_confirm", &[("names", &names)]),
             Some(crate::i18n::t("docs.unsaved_lost")),
-            &[crate::i18n::t("common.save"), crate::i18n::t("docs.discard"), crate::i18n::t("common.cancel")],
+            &[
+                crate::i18n::t("common.save"),
+                crate::i18n::t("docs.discard"),
+                crate::i18n::t("common.cancel"),
+            ],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -1245,7 +1251,12 @@ impl ReviewPane {
                             None => Some(crate::i18n::t("docs.loading").into()),
                             Some(l) if l.error.is_some() => Some(crate::i18n::tf(
                                 "error.load_diff",
-                                &[("error", &l.error.clone().unwrap_or_default())],
+                                &[(
+                                    "error",
+                                    crate::i18n::message_label(
+                                        l.error.as_deref().unwrap_or_default(),
+                                    ),
+                                )],
                             )),
                             _ if unchanged => Some(
                                 if kind {
@@ -1302,7 +1313,12 @@ impl ReviewPane {
                             None => Some(crate::i18n::t("docs.loading").into()),
                             Some(l) if l.error.is_some() => Some(crate::i18n::tf(
                                 "error.load_diff",
-                                &[("error", &l.error.clone().unwrap_or_default())],
+                                &[(
+                                    "error",
+                                    crate::i18n::message_label(
+                                        l.error.as_deref().unwrap_or_default(),
+                                    ),
+                                )],
                             )),
                             Some(l)
                                 if l.unified.is_some()
@@ -1823,7 +1839,9 @@ impl Render for ReviewPane {
                                 ReviewTab::Changes { .. } | ReviewTab::Session { .. } => {
                                     crate::i18n::t("docs.load_changes_failed")
                                 }
-                                ReviewTab::Commit { .. } => crate::i18n::t("docs.load_commit_failed"),
+                                ReviewTab::Commit { .. } => {
+                                    crate::i18n::t("docs.load_commit_failed")
+                                }
                             },
                         ))
                         .child(
@@ -1831,7 +1849,7 @@ impl Render for ReviewPane {
                                 .mt_1()
                                 .text_size(px(12.))
                                 .text_color(content(0.5))
-                                .child(error.clone()),
+                                .child(crate::i18n::message_label(&error).to_owned()),
                         )
                         .into_any_element()
                 } else if source.files.is_none() {

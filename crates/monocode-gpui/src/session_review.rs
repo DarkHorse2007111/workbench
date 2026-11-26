@@ -283,7 +283,11 @@ impl SessionReview {
         let deletions = self.files.iter().map(|f| f.deletions).sum();
         let count = self.files.len();
         let title: SharedString = crate::i18n::tf(
-            if count == 1 { "docs.changed_one" } else { "docs.changed_many" },
+            if count == 1 {
+                "docs.changed_one"
+            } else {
+                "docs.changed_many"
+            },
             &[("count", &count.to_string())],
         )
         .into();
@@ -331,28 +335,32 @@ impl SessionReview {
                     .items_center()
                     .gap(px(2.))
                     .child(
-                        text_button("session-review-undo", crate::i18n::t("docs.undo"), !disabled && can_undo)
-                            .aria_label(if can_undo {
-                                crate::i18n::t("docs.undo_aria")
-                            } else if self.undo_locked {
-                                crate::i18n::t("docs.undo_locked")
-                            } else {
-                                crate::i18n::t("docs.undo_unavailable")
-                            })
-                            .when(!disabled && can_undo, |d| {
-                                d.on_click(
-                                    cx.listener(|this, _, _, cx| this.run(Action::Undo, cx)),
-                                )
-                            }),
+                        text_button(
+                            "session-review-undo",
+                            crate::i18n::t("docs.undo"),
+                            !disabled && can_undo,
+                        )
+                        .aria_label(if can_undo {
+                            crate::i18n::t("docs.undo_aria")
+                        } else if self.undo_locked {
+                            crate::i18n::t("docs.undo_locked")
+                        } else {
+                            crate::i18n::t("docs.undo_unavailable")
+                        })
+                        .when(!disabled && can_undo, |d| {
+                            d.on_click(cx.listener(|this, _, _, cx| this.run(Action::Undo, cx)))
+                        }),
                     )
                     .child(
-                        text_button("session-review-keep", crate::i18n::t("docs.keep"), !disabled)
-                            .aria_label(crate::i18n::t("docs.keep_aria"))
-                            .when(!disabled, |d| {
-                                d.on_click(
-                                    cx.listener(|this, _, _, cx| this.run(Action::Keep, cx)),
-                                )
-                            }),
+                        text_button(
+                            "session-review-keep",
+                            crate::i18n::t("docs.keep"),
+                            !disabled,
+                        )
+                        .aria_label(crate::i18n::t("docs.keep_aria"))
+                        .when(!disabled, |d| {
+                            d.on_click(cx.listener(|this, _, _, cx| this.run(Action::Keep, cx)))
+                        }),
                     )
                     .child(
                         div()
@@ -475,7 +483,11 @@ impl SessionReview {
                             crate::i18n::t("docs.show_fewer").to_string()
                         } else {
                             crate::i18n::tf(
-                                if hidden == 1 { "docs.show_more_one" } else { "docs.show_more_many" },
+                                if hidden == 1 {
+                                    "docs.show_more_one"
+                                } else {
+                                    "docs.show_more_many"
+                                },
                                 &[("count", &hidden.to_string())],
                             )
                         })

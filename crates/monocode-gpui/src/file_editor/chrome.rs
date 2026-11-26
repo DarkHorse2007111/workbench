@@ -143,7 +143,11 @@ impl FileEditor {
                         div()
                             .id(label)
                             .role(Role::Tab)
-                            .aria_label(crate::i18n::t(if preview { "docs.preview" } else { "docs.source" }))
+                            .aria_label(crate::i18n::t(if preview {
+                                "docs.preview"
+                            } else {
+                                "docs.source"
+                            }))
                             .aria_selected(self.preview == preview)
                             .cursor_pointer()
                             .h_full()
@@ -156,7 +160,11 @@ impl FileEditor {
                             .text_color(content(if self.preview == preview { 1. } else { 0.45 }))
                             .when(self.preview == preview, |d| d.bg(content(0.15)))
                             .hover(|s| s.bg(content(0.1)).text_color(content(1.)))
-                            .child(crate::i18n::t(if preview { "docs.preview" } else { "docs.source" }))
+                            .child(crate::i18n::t(if preview {
+                                "docs.preview"
+                            } else {
+                                "docs.source"
+                            }))
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 if this.preview != preview {
                                     this.toggle_preview(window, cx);
@@ -182,11 +190,18 @@ impl FileEditor {
         } else {
             "UTF-8"
         };
-        let position = crate::i18n::tf("docs.cursor_position", &[("line", &line.to_string()), ("column", &column.to_string())]);
+        let position = crate::i18n::tf(
+            "docs.cursor_position",
+            &[("line", &line.to_string()), ("column", &column.to_string())],
+        );
         let details = format!(
             "{} · {encoding} · {ending}",
             crate::i18n::tf(
-                if lines == 1 { "docs.line_one" } else { "docs.line_many" },
+                if lines == 1 {
+                    "docs.line_one"
+                } else {
+                    "docs.line_many"
+                },
                 &[("count", &lines.to_string())],
             )
         );

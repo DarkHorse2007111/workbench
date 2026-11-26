@@ -49,11 +49,10 @@ impl Conversation {
                 .items_center()
                 .gap_2()
                 .child(provider_icon(kind.id(), 20.))
-                .child(
-                    div()
-                        .flex_1()
-                        .child(crate::i18n::tf("run.sign_in_to", &[("provider", kind.label())])),
-                )
+                .child(div().flex_1().child(crate::i18n::tf(
+                    "run.sign_in_to",
+                    &[("provider", kind.label())],
+                )))
                 .child(
                     crate::settings::widgets::secondary_button(
                         "conversation-sign-in",
@@ -523,13 +522,34 @@ impl Conversation {
             .line_height(px(16.))
             .text_color(content(if mono { 0.6 } else { 0.55 }));
         Some(if mono {
-            notice.mx(px(6.)).mb(px(8.)).rounded(px(8.)).border_1().border_color(tint(AMBER_400,0.2)).bg(tint(AMBER_400,0.06))
-                .px(px(12.)).py(px(10.)).child(heading)
-                .child(div().pl(px(22.))
-                    .child(div().mt(px(4.)).text_size(px(12.)).line_height(px(19.5)).text_color(content(0.6))
-                        .child(crate::i18n::t("run.saved_keep_going")))
-                    .children(reset.map(|label| div().mt(px(4.)).text_color(content(0.45)).child(label)))
-                    .child(controls.mt(px(8.))))
+            notice
+                .mx(px(6.))
+                .mb(px(8.))
+                .rounded(px(8.))
+                .border_1()
+                .border_color(tint(AMBER_400, 0.2))
+                .bg(tint(AMBER_400, 0.06))
+                .px(px(12.))
+                .py(px(10.))
+                .child(heading)
+                .child(
+                    div()
+                        .pl(px(22.))
+                        .child(
+                            div()
+                                .mt(px(4.))
+                                .text_size(px(12.))
+                                .line_height(px(19.5))
+                                .text_color(content(0.6))
+                                .child(crate::i18n::t("run.saved_keep_going")),
+                        )
+                        .children(
+                            reset.map(|label| {
+                                div().mt(px(4.)).text_color(content(0.45)).child(label)
+                            }),
+                        )
+                        .child(controls.mt(px(8.))),
+                )
                 .into_any_element()
         } else {
             notice
