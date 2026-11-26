@@ -287,6 +287,41 @@ impl Conversation {
             self.save_follow_ups(cx);
         }
     }
+    /// Whether the running turn can be stopped to send a queued message: only
+    /// when the pump will be able to launch it once the stop settles.
+    fn can_send_queued_now(&self) -> bool {
+        self.responding()
+            && !self.is_remote()
+            && self.settings.mono.is_none()
+            && self.loaded
+            && !self.preparing_worktree
+            && !self.account_switching
+            && !self.settings.worktree_removed
+            && self.settings.usage_limit.is_none()
+            && !self.editing_last_turn.pending()
+            && self.follow_ups.sending.is_none()
+    }
+    /// Interrupts the running turn and releases this message ahead of the
+    /// queue; any others stay paused, as after Stop.
+    fn send_queued_now(&mut self, id: &str, cx: &mut Context<Self>) {
+        if !self.can_send_queued_now() {
+            return;
+        }
+        let Some(message) = self
+            .follow_ups
+            .state
+            .messages
+            .iter_mut()
+            .find(|message| message.id == id)
+        else {
+            return;
+        };
+        message.error = None;
+        // Stop clears pending requests, so ask for this message afterwards.
+        self.stop(cx);
+        self.follow_ups.requested = Some(id.to_owned());
+        self.follow_ups.continuations.push_back(id.to_owned());
+    }
     pub(super) fn pump_follow_ups(&mut self, cx: &mut Context<Self>) {
         if self.editing_last_turn.pending() || self.stopping {
             return;
@@ -549,9 +584,12 @@ impl Conversation {
                             && self.follow_ups.requested.as_ref() != Some(&id)
                             && !self.follow_ups.continuations.contains(&id);
                         let hint = crate::i18n::t(if held { "run.queued_held_hint" } else { "run.queued_hint" });
+                        let send_now = waiting && self.can_send_queued_now();
+                        let now = id.clone();
                         let (steer, edit, remove) = (id.clone(), id.clone(), id);
                         row.child(div().flex_1().min_w_0().py_1().child(div().id("queued-message-text").role(Role::Label).aria_label(message.label()).truncate().text_color(content(0.75)).child(message.label())).when_some(message.error.clone(), |d, error| d.child(div().id("queue-error").role(Role::Alert).text_color(gpui::rgb(0xf87171)).child(crate::i18n::message_label(&error).to_owned()))).when(waiting, |d| d.child(div().flex().items_center().gap_2().text_size(px(11.))
-                                .child(div().id("queued-hint").debug_selector(|| "queued-hint".into()).role(Role::Label).aria_label(hint).min_w_0().truncate().text_color(content(0.5)).child(hint)))))
+                                .child(div().id("queued-hint").debug_selector(|| "queued-hint".into()).role(Role::Label).aria_label(hint).min_w_0().truncate().text_color(content(0.5)).child(hint))
+                                .when(send_now, |d| d.child(queue_button("queue-send-now", crate::i18n::t("run.queued_send_now"), "send").debug_selector(|| "queue-send-now".into()).w_auto().px_2().gap(px(6.)).child(crate::i18n::t("run.queued_send_now")).on_click(cx.listener(move |this, _, _, cx| this.send_queued_now(&now, cx))))))))
                             .when(Kind::from_id(&self.summary.provider).can_steer(), |d| d.child(queue_button("queue-steer", crate::i18n::t("run.queue_steer"), "queue-steer").w_auto().px_2().gap(px(6.)).opacity(if sending { 0.4 } else { 1. }).child(crate::i18n::t("run.steer")).on_click(cx.listener(move |this, _, _, cx| {
                                 if !sending && let Some(message) = this.follow_ups.state.messages.iter_mut().find(|m| m.id == steer) {
                                     if !message.can_steer() && this.busy { return; }
@@ -876,6 +914,26 @@ mod tests {
             received.try_recv(),
             Err(std::sync::mpsc::TryRecvError::Disconnected)
         ));
+    }
+
+    #[gpui::test]
+    fn send_now_stops_the_turn_and_requests_only_that_message(cx: &mut TestAppContext) {
+        let window = conversation(cx);
+        window
+            .update(cx, |view, _, cx| {
+                view.summary.provider = "grok".into();
+                view.busy = true;
+                view.enqueue_follow_up("first".into(), None, cx);
+                view.enqueue_follow_up("urgent".into(), None, cx);
+                let id = view.follow_ups.state.messages[1].id.clone();
+                view.send_queued_now(&id, cx);
+                assert!(view.stopping);
+                assert!(view.follow_ups.state.paused);
+                assert_eq!(view.follow_ups.requested.as_ref(), Some(&id));
+                assert_eq!(view.follow_ups.continuations, [id]);
+                assert_eq!(view.follow_ups.state.messages.len(), 2);
+            })
+            .unwrap();
     }
 
     #[gpui::test]
