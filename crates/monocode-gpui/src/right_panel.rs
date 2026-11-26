@@ -6,6 +6,7 @@ use crate::{
     explorer::Explorer,
     git_status::{GitChanged, ProjectGit},
     history::History,
+    i18n::{t, tf},
     project_tabs::{TabLabel, TabReveal, tab_button},
     theme::*,
 };
@@ -69,10 +70,10 @@ pub(crate) enum RightTab {
 impl RightTab {
     fn label(self) -> &'static str {
         match self {
-            Self::Files => "Explorer",
-            Self::Changes => "Changes",
-            Self::Graph => "History",
-            Self::Terminal => "Terminal",
+            Self::Files => t("right_panel.tab.files"),
+            Self::Changes => t("right_panel.tab.changes"),
+            Self::Graph => t("right_panel.tab.history"),
+            Self::Terminal => t("right_panel.tab.terminal"),
         }
     }
     /// loadRightPanelTabOrder: unique known tabs, the missing ones appended.
@@ -195,8 +196,9 @@ pub(crate) fn diff_stat(
         .id("project-diff-stat")
         .debug_selector(|| "project-diff-stat".into())
         .role(Role::Button)
-        .aria_label(format!(
-            "Open Changes: {added} lines added, {deleted} lines deleted"
+        .aria_label(tf(
+            "right_panel.diff_stat.aria",
+            &[("added", &added), ("deleted", &deleted)],
         ))
         .w(px(width))
         .h(px(24.))
@@ -566,7 +568,7 @@ impl RightPanel {
             .id("right-panel-tabs")
             .debug_selector(|| "right-panel-tabs".into())
             .role(Role::TabList)
-            .aria_label("Project")
+            .aria_label(t("right_panel.tabs.aria"))
             .h(px(TITLE_BAR_HEIGHT))
             .w_full()
             .flex_shrink_0()
@@ -614,7 +616,7 @@ impl Render for RightPanel {
             .id("right-panel")
             .track_focus(&self.focus)
             .role(Role::Group)
-            .aria_label("Project tools")
+            .aria_label(t("right_panel.aria"))
             .size_full()
             .min_h_0()
             .flex()

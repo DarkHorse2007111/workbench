@@ -10,11 +10,7 @@ impl Shell {
     }
 
     pub(super) fn app_view_label(&self) -> Option<&'static str> {
-        self.active_app_view.map(|view| match view {
-            AppView::Inbox => "Inbox",
-            AppView::Notes => "Notes",
-            AppView::Automations => "Automations",
-        })
+        self.active_app_view.map(|view| view.label())
     }
 
     pub(super) fn app_title_tab(
@@ -26,11 +22,8 @@ impl Shell {
         let active = self.active_app_view == Some(view);
         let close = active || width >= TAB_CLOSE_MIN_WIDTH;
         div()
-            .id(SharedString::from(format!(
-                "app-title-tab-{}",
-                view.label()
-            )))
-            .debug_selector(move || format!("app-title-tab-{}", view.label()))
+            .id(SharedString::from(format!("app-title-tab-{view:?}")))
+            .debug_selector(move || format!("app-title-tab-{view:?}"))
             .group("app-title-tab")
             .role(Role::Tab)
             .aria_label(view.label())
@@ -72,13 +65,13 @@ impl Shell {
             .when(close, |d| {
                 d.child(
                     div()
-                        .id(SharedString::from(format!(
-                            "close-app-tab-{}",
-                            view.label()
-                        )))
-                        .debug_selector(move || format!("close-app-tab-{}", view.label()))
+                        .id(SharedString::from(format!("close-app-tab-{view:?}")))
+                        .debug_selector(move || format!("close-app-tab-{view:?}"))
                         .role(Role::Button)
-                        .aria_label(format!("Close {}", view.label()))
+                        .aria_label(crate::i18n::tf(
+                            "app_view.close_tab",
+                            &[("label", view.label())],
+                        ))
                         .absolute()
                         .right_1()
                         .top(px(10.))
@@ -486,7 +479,7 @@ impl Shell {
         let revision = self.navigation_revision;
         let work = cx.background_executor().spawn(async move {
             if !std::path::Path::new(&cwd).is_dir() {
-                return Err("Choose a project folder before starting work on this item".into());
+                return Err(crate::i18n::t("app_view.choose_project_first").into());
             }
             let store = locked(&store)?;
             let mut summary = store.create(kind.id(), &cwd)?;

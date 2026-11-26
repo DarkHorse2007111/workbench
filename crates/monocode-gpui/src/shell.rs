@@ -416,43 +416,55 @@ const CORNER_TABS_LEAD: f32 = 7.;
 const CORNER_CONTROL_GAP: f32 = 4.;
 const CORNER_BUTTONS_WIDTH: f32 = 48. + 2. * CORNER_CONTROL_GAP;
 // TitleBar.tsx's labels, with their shortcuts.
-const TOGGLE_SIDEBAR_LABEL: &str = if cfg!(target_os = "macos") {
-    "Toggle Sidebar (⌘B)"
-} else {
-    "Toggle Sidebar (Ctrl+B)"
-};
-const BACK_LABEL: &str = if cfg!(target_os = "macos") {
-    "Back (⌘[)"
-} else {
-    "Back (Ctrl+[)"
-};
-const FORWARD_LABEL: &str = if cfg!(target_os = "macos") {
-    "Forward (⌘])"
-} else {
-    "Forward (Ctrl+])"
-};
-const TOGGLE_RIGHT_PANEL_LABEL: &str = if cfg!(target_os = "macos") {
-    "Toggle right sidebar (⌘⇧B)"
-} else {
-    "Toggle right sidebar (Ctrl+Shift+B)"
-};
-const TOGGLE_RIGHT_PANEL_DOT_LABEL: &str = if cfg!(target_os = "macos") {
-    "Toggle right sidebar (⌘⇧B, uncommitted changes)"
-} else {
-    "Toggle right sidebar (Ctrl+Shift+B, uncommitted changes)"
-};
+fn toggle_sidebar_label() -> &'static str {
+    if cfg!(target_os = "macos") {
+        crate::i18n::t("shell.toggle_sidebar.macos")
+    } else {
+        crate::i18n::t("shell.toggle_sidebar.other")
+    }
+}
+fn back_label() -> &'static str {
+    if cfg!(target_os = "macos") {
+        crate::i18n::t("shell.back.macos")
+    } else {
+        crate::i18n::t("shell.back.other")
+    }
+}
+fn forward_label() -> &'static str {
+    if cfg!(target_os = "macos") {
+        crate::i18n::t("shell.forward.macos")
+    } else {
+        crate::i18n::t("shell.forward.other")
+    }
+}
+pub(super) fn toggle_right_panel_label() -> &'static str {
+    if cfg!(target_os = "macos") {
+        crate::i18n::t("shell.toggle_right_panel.macos")
+    } else {
+        crate::i18n::t("shell.toggle_right_panel.other")
+    }
+}
+fn toggle_right_panel_dot_label() -> &'static str {
+    if cfg!(target_os = "macos") {
+        crate::i18n::t("shell.toggle_right_panel_dot.macos")
+    } else {
+        crate::i18n::t("shell.toggle_right_panel_dot.other")
+    }
+}
 const MOD: &str = if cfg!(target_os = "macos") {
     "⌘"
 } else {
     "Ctrl+"
 };
-const REVEAL_LABEL: &str = if cfg!(target_os = "macos") {
-    "Reveal in Finder"
-} else if cfg!(target_os = "windows") {
-    "Reveal in File Explorer"
-} else {
-    "Open Containing Folder"
-};
+fn reveal_label() -> &'static str {
+    if cfg!(target_os = "macos") {
+        crate::i18n::t("shell.reveal.macos")
+    } else if cfg!(target_os = "windows") {
+        crate::i18n::t("shell.reveal.windows")
+    } else {
+        crate::i18n::t("shell.reveal.other")
+    }
+}
 
 struct TabDrag {
     id: TitleTab,
@@ -1601,7 +1613,7 @@ impl Shell {
             };
             let mut summary = locked(&store)?.create(&transfer.target.provider, &transfer.cwd)?;
             summary.title = if transfer.kind == TransferKind::SecondOpinion {
-                "Second opinion".into()
+                crate::i18n::t("shell.second_opinion").into()
             } else {
                 transfer.title
             };
@@ -1983,15 +1995,18 @@ impl Shell {
         }
         self.quit_prompted = true;
         let detail = if self.unsaved_files(cx) {
-            "Running agents and terminals will stop, and unsaved file edits will be lost."
+            crate::i18n::t("shell.reload.detail_unsaved")
         } else {
-            "Running agents and terminals will stop."
+            crate::i18n::t("shell.reload.detail")
         };
         let answer = window.prompt(
             gpui::PromptLevel::Warning,
-            "Reload Monocode Native?",
+            crate::i18n::t("shell.reload.title"),
             Some(detail),
-            &["Reload", "Cancel"],
+            &[
+                crate::i18n::t("shell.reload.confirm"),
+                crate::i18n::t("common.cancel"),
+            ],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -2016,9 +2031,12 @@ impl Shell {
         self.quit_prompted = true;
         let answer = window.prompt(
             gpui::PromptLevel::Warning,
-            "Quit with unsaved file edits?",
-            Some("Save your files before quitting to keep your changes."),
-            &["Quit Without Saving", "Cancel"],
+            crate::i18n::t("shell.quit_unsaved.title"),
+            Some(crate::i18n::t("shell.quit_unsaved.detail")),
+            &[
+                crate::i18n::t("shell.quit_unsaved.confirm"),
+                crate::i18n::t("common.cancel"),
+            ],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -2337,7 +2355,7 @@ impl Shell {
                     .id(("drag-session-pane", id as usize))
                     .debug_selector(move || format!("drag-session-pane-{id}"))
                     .role(Role::Button)
-                    .aria_label("Drag to reorder pane")
+                    .aria_label(crate::i18n::t("shell.drag_reorder_pane"))
                     .w(px(20.))
                     .h(px(30.))
                     .flex_shrink_0()
@@ -2410,7 +2428,7 @@ impl Shell {
                 div()
                     .id(("close-chat-pane", id as usize))
                     .role(Role::Button)
-                    .aria_label("Close pane")
+                    .aria_label(crate::i18n::t("shell.close_pane"))
                     .group("close-chat-pane")
                     .size(px(20.))
                     .flex_shrink_0()
@@ -2623,7 +2641,7 @@ impl Shell {
                     .debug_selector(move || format!("pane-sash-{key}"))
                     .group("resize-handle")
                     .role(Role::Splitter)
-                    .aria_label("Resize panes")
+                    .aria_label(crate::i18n::t("shell.resize_panes"))
                     .absolute()
                     .map(|d| {
                         if row {
@@ -2906,7 +2924,7 @@ impl Shell {
                         .id(("review-sash", id as usize))
                         .group("resize-handle")
                         .role(Role::Splitter)
-                        .aria_label("Resize panes")
+                        .aria_label(crate::i18n::t("shell.resize_panes"))
                         .absolute()
                         .top_0()
                         .bottom_0()
@@ -3429,7 +3447,7 @@ impl Shell {
             .debug_selector(|| "terminal-dock-sash".into())
             .group("resize-handle")
             .role(Role::Splitter)
-            .aria_label("Resize terminal")
+            .aria_label(crate::i18n::t("shell.resize_terminal"))
             .absolute()
             .child(resize_border(!vertical, self.dock_resize.is_some()))
             .map(|d| match dock.side {
@@ -3468,7 +3486,7 @@ impl Shell {
             .id("terminal-dock")
             .debug_selector(|| "terminal-dock".into())
             .role(Role::Region)
-            .aria_label("Terminal")
+            .aria_label(crate::i18n::t("right_panel.tab.terminal"))
             .relative()
             .flex_shrink_0()
             .overflow_hidden()
@@ -4750,7 +4768,7 @@ impl Shell {
             .child(
                 icon_button_enabled(
                     "visit-back",
-                    BACK_LABEL,
+                    back_label(),
                     "chevron-left",
                     self.settings.is_some()
                         || (self.workspace.classic_layout && self.mono_active(cx))
@@ -4769,7 +4787,7 @@ impl Shell {
             .child(
                 icon_button_enabled(
                     "visit-forward",
-                    FORWARD_LABEL,
+                    forward_label(),
                     "chevron-right",
                     !self.history.forward.is_empty(),
                 )
@@ -4789,7 +4807,7 @@ impl Shell {
                 .size(px(24.))
                 .child(self.peek_toggle_bounds.probe());
         }
-        icon_button("toggle-sidebar", TOGGLE_SIDEBAR_LABEL, "sidebar")
+        icon_button("toggle-sidebar", toggle_sidebar_label(), "sidebar")
             .debug_selector(|| "toggle-sidebar".into())
             .child(self.peek_toggle_bounds.probe())
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -4882,7 +4900,7 @@ impl Shell {
             .debug_selector(move || id.into())
             .group("resize-handle")
             .role(Role::Splitter)
-            .aria_label("Resize right sidebar")
+            .aria_label(crate::i18n::t("shell.resize_right_sidebar"))
             .w(px(6.))
             .cursor(CursorStyle::ResizeLeftRight)
             .on_hover(cx.listener(|this, hovered: &bool, _, cx| {
@@ -5142,9 +5160,9 @@ impl Shell {
                                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                                 .role(Role::Button)
                                 .aria_label(if dot {
-                                    TOGGLE_RIGHT_PANEL_DOT_LABEL
+                                    toggle_right_panel_dot_label()
                                 } else {
-                                    TOGGLE_RIGHT_PANEL_LABEL
+                                    toggle_right_panel_label()
                                 })
                                 .aria_toggled(if panel_active {
                                     gpui::Toggled::True
@@ -5259,9 +5277,9 @@ impl Shell {
     }
     fn file_search_button(&self, cx: &Context<Self>) -> gpui::Stateful<gpui::Div> {
         let label = if cfg!(target_os = "macos") {
-            "Search files (⌘P)"
+            crate::i18n::t("shell.search_files.macos")
         } else {
-            "Search files (Ctrl+P)"
+            crate::i18n::t("shell.search_files.other")
         };
         icon_button("titlebar-file-search", label, "search")
             .debug_selector(|| "titlebar-file-search".into())
@@ -5444,19 +5462,19 @@ impl Shell {
                 ("".into(), Vec::new(), 160., MenuStyle::Explorer)
             }
             MenuTarget::Actions => (
-                "Actions".into(),
+                crate::i18n::t("shell.menu.actions").into(),
                 self.actions_menu(),
                 200.,
                 MenuStyle::Explorer,
             ),
             MenuTarget::NewTab => (
-                "New tab".into(),
+                crate::i18n::t("shell.menu.new_tab").into(),
                 vec![
-                    MenuAction::new("session", "New Session")
+                    MenuAction::new("session", crate::i18n::t("shell.menu.new_session"))
                         .icon("plus")
                         .shortcut(format!("{MOD}N"))
                         .into(),
-                    MenuAction::new("terminal", "New Terminal")
+                    MenuAction::new("terminal", crate::i18n::t("shell.menu.new_terminal"))
                         .icon("terminal")
                         .shortcut(format!("{MOD}J"))
                         .into(),
@@ -5483,25 +5501,29 @@ impl Shell {
                 let mut items = vec![
                     MenuAction::new(
                         if pinned { "unpin" } else { "pin" },
-                        if pinned { "Unpin Tab" } else { "Pin Tab" },
+                        if pinned {
+                            crate::i18n::t("shell.tab_menu.unpin")
+                        } else {
+                            crate::i18n::t("shell.tab_menu.pin")
+                        },
                     )
                     .into(),
                     MenuItem::Separator,
-                    MenuAction::new("close", "Close Tab")
+                    MenuAction::new("close", crate::i18n::t("shell.tab_menu.close"))
                         .shortcut(format!("{MOD}W"))
                         .disabled(!closable)
                         .into(),
                     MenuItem::Separator,
-                    MenuAction::new("others", "Close Other Tabs")
+                    MenuAction::new("others", crate::i18n::t("shell.tab_menu.close_others"))
                         .disabled(count < 2)
                         .into(),
-                    MenuAction::new("right", "Close Tabs to the Right")
+                    MenuAction::new("right", crate::i18n::t("shell.tab_menu.close_right"))
                         .disabled(ix + 1 >= count)
                         .into(),
-                    MenuAction::new("left", "Close Tabs to the Left")
+                    MenuAction::new("left", crate::i18n::t("shell.tab_menu.close_left"))
                         .disabled(ix == 0)
                         .into(),
-                    MenuAction::new("all", "Close All Tabs")
+                    MenuAction::new("all", crate::i18n::t("shell.tab_menu.close_all"))
                         .shortcut(if cfg!(target_os = "macos") {
                             "⌘⇧W"
                         } else {
@@ -5521,29 +5543,34 @@ impl Shell {
                         MenuAction::new(
                             "archive",
                             if self.session_metadata(id, cx).summary.archived {
-                                "Unarchive"
+                                crate::i18n::t("session_menu.unarchive")
                             } else {
-                                "Archive"
+                                crate::i18n::t("session_menu.archive")
                             },
                         )
                         .into(),
-                        MenuAction::new("delete", "Delete").danger().into(),
+                        MenuAction::new("delete", crate::i18n::t("common.delete"))
+                            .danger()
+                            .into(),
                     ]);
                 }
                 (
-                    format!(
-                        "Tab actions for {}",
-                        match &tab {
-                            TitleTab::Session(id) => title(id),
-                            TitleTab::Search => "Search".into(),
-                            TitleTab::App(view) => view.label().into(),
-                            TitleTab::Mono { id, .. } => self
-                                .monos
-                                .as_ref()
-                                .and_then(|m| m.read(cx).roster.get(id))
-                                .map(|m| m.label())
-                                .unwrap_or_default(),
-                        }
+                    crate::i18n::tf(
+                        "shell.tab_menu.aria",
+                        &[(
+                            "title",
+                            &match &tab {
+                                TitleTab::Session(id) => title(id),
+                                TitleTab::Search => crate::i18n::t("sidebar.nav.search").into(),
+                                TitleTab::App(view) => view.label().into(),
+                                TitleTab::Mono { id, .. } => self
+                                    .monos
+                                    .as_ref()
+                                    .and_then(|m| m.read(cx).roster.get(id))
+                                    .map(|m| m.label())
+                                    .unwrap_or_default(),
+                            },
+                        )],
                     )
                     .into(),
                     items,
@@ -5552,13 +5579,13 @@ impl Shell {
                 )
             }
             MenuTarget::Session(id) => (
-                format!("Session actions for {}", title(id)).into(),
+                crate::i18n::tf("shell.session_menu.aria", &[("title", &title(id))]).into(),
                 self.session_menu_items(*id, cx),
                 228.,
                 MenuStyle::Explorer,
             ),
             MenuTarget::Folder(folder) => (
-                "Folder actions".into(),
+                crate::i18n::t("shell.folder_menu.aria").into(),
                 self.folder_menu_items(folder, events, cx),
                 228.,
                 MenuStyle::Explorer,
@@ -5570,12 +5597,28 @@ impl Shell {
                     .get(&self.workspace.project)
                     .map_or(DockSide::Bottom, |d| d.side);
                 (
-                    "Move terminal".into(),
+                    crate::i18n::t("shell.terminal_menu.move").into(),
                     [
-                        ("bottom", "Dock Bottom", DockSide::Bottom),
-                        ("top", "Dock Top", DockSide::Top),
-                        ("left", "Dock Left", DockSide::Left),
-                        ("right", "Dock Right", DockSide::Right),
+                        (
+                            "bottom",
+                            crate::i18n::t("shell.terminal_menu.dock_bottom"),
+                            DockSide::Bottom,
+                        ),
+                        (
+                            "top",
+                            crate::i18n::t("shell.terminal_menu.dock_top"),
+                            DockSide::Top,
+                        ),
+                        (
+                            "left",
+                            crate::i18n::t("shell.terminal_menu.dock_left"),
+                            DockSide::Left,
+                        ),
+                        (
+                            "right",
+                            crate::i18n::t("shell.terminal_menu.dock_right"),
+                            DockSide::Right,
+                        ),
                     ]
                     .into_iter()
                     .map(|(id, label, s)| MenuAction::new(id, label).checked(s == side).into())
@@ -5585,26 +5628,29 @@ impl Shell {
                 )
             }
             MenuTarget::SessionFilter => (
-                "Filter sessions".into(),
+                crate::i18n::t("sidebar.filter_sessions").into(),
                 self.filter_menu_items(cx),
                 228.,
                 MenuStyle::Filter,
             ),
             MenuTarget::SidebarOptions => (
-                "Sidebar options".into(),
+                crate::i18n::t("shell.sidebar_options").into(),
                 self.sidebar_options_menu_items(),
                 184.,
                 MenuStyle::Filter,
             ),
             MenuTarget::ProjectRailAdd => (
-                "Open project".into(),
+                crate::i18n::t("rail.open_project").into(),
                 vec![
-                    MenuAction::new("open-project", "Open folder…")
+                    MenuAction::new("open-project", crate::i18n::t("shell.project_menu.open_folder"))
                         .icon("folder-add")
                         .into(),
-                    MenuAction::new("open-remote-project", "Open folder on a machine…")
-                        .icon("globe")
-                        .into(),
+                    MenuAction::new(
+                        "open-remote-project",
+                        crate::i18n::t("shell.project_menu.open_remote"),
+                    )
+                    .icon("globe")
+                    .into(),
                 ],
                 230.,
                 MenuStyle::Explorer,
@@ -5663,7 +5709,7 @@ impl Shell {
                 ));
                 let focus = picker.read(cx).search_focus(cx);
                 (
-                    "Switch project".into(),
+                    crate::i18n::t("shell.switch_project").into(),
                     vec![MenuItem::Custom(picker.into(), focus)],
                     286.,
                     MenuStyle::Switcher,
@@ -5707,11 +5753,18 @@ impl Shell {
                             &self.workspace.project,
                         ))
                     });
-                let worktree = MenuAction::new("switch-worktree", "Switch worktree")
-                    .icon("folder-tree")
-                    .flyout(self.worktree_flyout(events, window, cx));
+                let worktree = MenuAction::new(
+                    "switch-worktree",
+                    crate::i18n::t("shell.project_menu.switch_worktree"),
+                )
+                .icon("folder-tree")
+                .flyout(self.worktree_flyout(events, window, cx));
                 (
-                    format!("{} menu", self.project_label(&self.workspace.project)).into(),
+                    crate::i18n::tf(
+                        "shell.project_menu.header_aria",
+                        &[("name", &self.project_label(&self.workspace.project))],
+                    )
+                    .into(),
                     vec![
                         match branch {
                             Some(branch) => worktree.value(branch),
@@ -5719,7 +5772,7 @@ impl Shell {
                         }
                         .into(),
                         MenuItem::Separator,
-                        MenuAction::new("switch-project", "Switch project")
+                        MenuAction::new("switch-project", crate::i18n::t("shell.switch_project"))
                             .icon("folder")
                             .flyout(Flyout {
                                 view: picker.into(),
@@ -5731,14 +5784,20 @@ impl Shell {
                                 surface: None,
                             })
                             .into(),
-                        MenuAction::new("project-settings", "Project settings")
-                            .icon("sliders")
-                            .flyout(self.project_settings_flyout(events, window, cx))
-                            .into(),
-                        MenuAction::new("open-remote-project", "Open folder on a machine…")
-                            .icon("globe")
-                            .into(),
-                        MenuAction::new("settings", "Settings")
+                        MenuAction::new(
+                            "project-settings",
+                            crate::i18n::t("shell.project_menu.settings"),
+                        )
+                        .icon("sliders")
+                        .flyout(self.project_settings_flyout(events, window, cx))
+                        .into(),
+                        MenuAction::new(
+                            "open-remote-project",
+                            crate::i18n::t("shell.project_menu.open_remote"),
+                        )
+                        .icon("globe")
+                        .into(),
+                        MenuAction::new("settings", crate::i18n::t("rail.settings"))
                             .icon("settings")
                             .shortcut(format!("{MOD},"))
                             .into(),
@@ -5750,15 +5809,18 @@ impl Shell {
             MenuTarget::ProjectRailGroup(id) => {
                 let controls = self.project_rail_group_controls(id, events, window, cx);
                 (
-                    "Project group actions".into(),
+                    crate::i18n::t("shell.project_group.aria").into(),
                     vec![
                         MenuItem::Custom(controls.clone().into(), controls.read(cx).focus(cx)),
                         MenuItem::Separator,
-                        MenuAction::new("delete-project-group", "Delete group")
-                            .icon("trash")
-                            .description("Projects will become ungrouped")
-                            .danger()
-                            .into(),
+                        MenuAction::new(
+                            "delete-project-group",
+                            crate::i18n::t("shell.project_group.delete"),
+                        )
+                        .icon("trash")
+                        .description(crate::i18n::t("shell.project_group.delete_desc"))
+                        .danger()
+                        .into(),
                     ],
                     260.,
                     MenuStyle::Group,
@@ -5770,17 +5832,23 @@ impl Shell {
                 let mut items: Vec<MenuItem> = vec![
                     MenuItem::Custom(controls.clone().into(), controls.read(cx).focus(cx)),
                     MenuItem::Separator,
-                    MenuAction::new("project-theme", "Theme colors")
+                    MenuAction::new("project-theme", crate::i18n::t("shell.project_menu.theme_colors"))
                         .icon("palette")
                         .into(),
-                    MenuAction::new("background", "Background image")
+                    MenuAction::new("background", crate::i18n::t("shell.project_menu.background"))
                         .icon("image-add")
                         .into(),
                 ];
                 if *rail {
-                    let mut groups = vec![MenuAction::new("project-group:new", "New group…")];
+                    let mut groups = vec![MenuAction::new(
+                        "project-group:new",
+                        crate::i18n::t("shell.project_menu.new_group"),
+                    )];
                     if self.workspace.project_rail_assignments.contains_key(path) {
-                        groups.push(MenuAction::new("project-group:", "No group"));
+                        groups.push(MenuAction::new(
+                            "project-group:",
+                            crate::i18n::t("shell.project_menu.no_group"),
+                        ));
                     }
                     groups.extend(self.workspace.project_rail_groups.iter().map(|group| {
                         MenuAction::new(format!("project-group:{}", group.id), group.name.clone())
@@ -5791,16 +5859,19 @@ impl Shell {
                     }));
                     let pinned = self.workspace.project_rail_pinned.contains(path);
                     items.extend([
-                        MenuAction::new("project-group", "Move to group")
-                            .icon("folder-tree")
-                            .submenu(groups)
-                            .into(),
+                        MenuAction::new(
+                            "project-group",
+                            crate::i18n::t("shell.project_menu.move_to_group"),
+                        )
+                        .icon("folder-tree")
+                        .submenu(groups)
+                        .into(),
                         MenuAction::new(
                             "pin",
                             if pinned {
-                                "Unpin project"
+                                crate::i18n::t("rail.unpin_project")
                             } else {
-                                "Pin project"
+                                crate::i18n::t("rail.pin_project")
                             },
                         )
                         .icon(if pinned { "pin-off" } else { "pin" })
@@ -5812,14 +5883,20 @@ impl Shell {
                     let ix = peers.iter().position(|p| p == path).unwrap_or(0);
                     let (first, last) = (ix == 0, ix + 1 == peers.len());
                     let (back, forward) = if self.workspace.classic_layout {
-                        ("Move up", "Move down")
+                        (
+                            crate::i18n::t("shell.move.up"),
+                            crate::i18n::t("shell.move.down"),
+                        )
                     } else {
-                        ("Move left", "Move right")
+                        (
+                            crate::i18n::t("shell.move.left"),
+                            crate::i18n::t("shell.move.right"),
+                        )
                     };
                     let shortcut = |command| {
                         crate::settings::command_shortcut(&self.workspace.preferences, command)
                     };
-                    let step = |id, label, command, disabled| {
+                    let step = |id, label: &'static str, command, disabled| {
                         let action = MenuAction::new(id, label).disabled(disabled);
                         match shortcut(command) {
                             Some(keys) => action.shortcut(keys),
@@ -5827,33 +5904,38 @@ impl Shell {
                         }
                     };
                     items.push(
-                        MenuAction::new("move", "Move")
+                        MenuAction::new("move", crate::i18n::t("shell.move"))
                             .icon("chevrons-up-down")
                             .submenu(vec![
                                 step("move:back", back, "Project: Move Back", first),
                                 step("move:forward", forward, "Project: Move Forward", last),
-                                MenuAction::new("move:start", "Move to start").disabled(first),
-                                MenuAction::new("move:end", "Move to end").disabled(last),
+                                MenuAction::new("move:start", crate::i18n::t("shell.move.start"))
+                                    .disabled(first),
+                                MenuAction::new("move:end", crate::i18n::t("shell.move.end"))
+                                    .disabled(last),
                             ])
                             .into(),
                     );
                 }
                 items.extend([
-                    MenuAction::new("reveal", REVEAL_LABEL)
+                    MenuAction::new("reveal", reveal_label())
                         .icon("folder-open")
                         .into(),
                     self.external_editor_menu(path).into(),
                     MenuItem::Separator,
                     self.project_notification_menu(path).into(),
                     MenuItem::Separator,
-                    MenuAction::new("archive", "Archive").icon("archive").into(),
-                    MenuAction::new("delete", "Delete")
+                    MenuAction::new("archive", crate::i18n::t("session_menu.archive"))
+                        .icon("archive")
+                        .into(),
+                    MenuAction::new("delete", crate::i18n::t("common.delete"))
                         .icon("trash")
                         .danger()
                         .into(),
                 ]);
                 (
-                    format!("Project actions for {}", project_name(path)).into(),
+                    crate::i18n::tf("shell.project_menu.aria", &[("name", &project_name(path))])
+                        .into(),
                     items,
                     260.,
                     MenuStyle::Group,
@@ -6149,29 +6231,33 @@ impl Shell {
                 "share",
                 // fuchsia-200/90
                 gpui::Hsla::from(rgb(0xf5d0fe)).opacity(0.9),
-                format!(
-                    "Orchestrator, {} {}",
-                    summary.tasks.len(),
-                    if summary.tasks.len() == 1 {
-                        "agent"
-                    } else {
-                        "agents"
-                    }
-                ),
+                if summary.tasks.len() == 1 {
+                    crate::i18n::tf(
+                        "shell.orchestrator.agents_one",
+                        &[("count", &summary.tasks.len().to_string())],
+                    )
+                } else {
+                    crate::i18n::tf(
+                        "shell.orchestrator.agents_many",
+                        &[("count", &summary.tasks.len().to_string())],
+                    )
+                },
             ),
             rails::Rail::Started(children) => (
                 "cursor-magic",
                 // sky-200/90
                 gpui::Hsla::from(rgb(0xbae6fd)).opacity(0.9),
-                format!(
-                    "Operator, started {} {}",
-                    children.len(),
-                    if children.len() == 1 {
-                        "session"
-                    } else {
-                        "sessions"
-                    }
-                ),
+                if children.len() == 1 {
+                    crate::i18n::tf(
+                        "shell.operator.sessions_one",
+                        &[("count", &children.len().to_string())],
+                    )
+                } else {
+                    crate::i18n::tf(
+                        "shell.operator.sessions_many",
+                        &[("count", &children.len().to_string())],
+                    )
+                },
             ),
         });
         // startedInView: one of its sessions is the one in view or chosen,
@@ -6428,9 +6514,9 @@ impl Shell {
             .group("session-row")
             .role(Role::Button)
             .aria_label(session.display_title())
-            .aria_description(format!(
-                "{} conversation",
-                Kind::from_id(&session.summary.provider).label()
+            .aria_description(crate::i18n::tf(
+                "sidebar.provider_conversation",
+                &[("provider", Kind::from_id(&session.summary.provider).label())],
             ))
             .cursor_pointer()
             // A nested row's `h-5` line and `px-1.5`, inside the card border.
@@ -6527,9 +6613,9 @@ impl Shell {
             .aria_label(format!(
                 "{} {}",
                 if session.summary.archived {
-                    "Unarchive"
+                    crate::i18n::t("session_menu.unarchive")
                 } else {
-                    "Archive"
+                    crate::i18n::t("session_menu.archive")
                 },
                 session.display_title()
             ))
@@ -6579,13 +6665,13 @@ impl Shell {
                 div()
                     .id(("session-approval", id as usize))
                     .role(Role::Image)
-                    .aria_label("Needs approval")
+                    .aria_label(crate::i18n::t("filter.status.needs_approval"))
                     .flex()
                     .items_center()
                     .gap_1()
                     .text_color(rgb(0xfbbf24))
                     .child(icon("circle-alert", 14.))
-                    .when(detailed, |d| d.child("Needs approval"))
+                    .when(detailed, |d| d.child(crate::i18n::t("filter.status.needs_approval")))
                     .into_any()
             } else if detailed && session.responding() {
                 div()
@@ -6594,7 +6680,7 @@ impl Shell {
                     .gap_1()
                     .text_color(content(0.5))
                     .children(self.session_marks.get(&id).cloned())
-                    .child("Working…")
+                    .child(crate::i18n::t("sidebar.status.working"))
                     .into_any()
             } else if detailed && self.unseen_finished.contains(&id) {
                 div()
@@ -6603,18 +6689,18 @@ impl Shell {
                     .gap_1()
                     .text_color(rgb(0x2dd4bf))
                     .child(icon("check-circle-2", 14.).text_color(rgb(0x2dd4bf)))
-                    .child("Done")
+                    .child(crate::i18n::t("filter.status.done"))
                     .into_any()
             } else if session.has_saved_draft() {
                 div()
                     .id(("session-draft", id as usize))
                     .role(Role::Image)
-                    .aria_label("Draft")
+                    .aria_label(crate::i18n::t("sidebar.status.draft"))
                     .flex()
                     .items_center()
                     .gap_1()
                     .child(icon("circle-dashed-hi", 14.).text_color(content(0.4)))
-                    .when(detailed, |d| d.child("Draft"))
+                    .when(detailed, |d| d.child(crate::i18n::t("sidebar.status.draft")))
                     .into_any()
             } else if let Some(reminder) = self.reminders.iter().find(|r| r.session_id == id) {
                 div()
@@ -6845,9 +6931,9 @@ impl Shell {
                                             .debug_selector(|| "sidebar-project-button".into())
                                             .relative()
                                             .role(Role::Button)
-                                            .aria_label(format!(
-                                                "Switch project, {}",
-                                                self.project_label(&self.workspace.project)
+                                            .aria_label(crate::i18n::tf(
+                                                "rail.switch_project",
+                                                &[("label", &self.project_label(&self.workspace.project))],
                                             ))
                                             .aria_description(self.workspace.project.clone())
                                             .aria_expanded(self.menu_open(&MenuTarget::Header))
@@ -6891,7 +6977,7 @@ impl Shell {
                                                                     .branch
                                                                     .clone()
                                                                     .unwrap_or_else(|| {
-                                                                        "detached".into()
+                                                                        crate::i18n::t("sidebar.detached").into()
                                                                     }),
                                                             ),
                                                     )
@@ -6917,7 +7003,11 @@ impl Shell {
                                 )
                                 .when(self.workspace.sidebar_search_visible, |d| {
                                     d.child(
-                                        icon_button("sidebar-search", "Search", "search")
+                                        icon_button(
+                                            "sidebar-search",
+                                            crate::i18n::t("sidebar.nav.search"),
+                                            "search",
+                                        )
                                             .debug_selector(|| "sidebar-search-button".into())
                                             .when(self.app_search.is_some(), |d| d.bg(content(0.1)))
                                             .on_click(cx.listener(|this, _, window, cx| {
@@ -6932,7 +7022,7 @@ impl Shell {
                                 .child(
                                     icon_button(
                                         "sidebar-options",
-                                        "Sidebar options",
+                                        crate::i18n::t("shell.sidebar_options"),
                                         "more-horizontal",
                                     )
                                     .debug_selector(|| "sidebar-options".into())
@@ -7102,7 +7192,7 @@ impl Shell {
             .items_center()
             .gap_1()
             .child(
-                icon_button("previous-projects", "Previous projects", "chevron-left")
+                icon_button("previous-projects", crate::i18n::t("shell.previous_projects"), "chevron-left")
                     .size(px(20.))
                     .opacity(if first == 0 { 0.3 } else { 1. })
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -7133,7 +7223,10 @@ impl Shell {
                             .debug_selector(move || format!("project-space-{ix}"))
                             .group("project-space")
                             .role(Role::Tab)
-                            .aria_label(format!("Project {}", self.project_label(&path)))
+                            .aria_label(crate::i18n::tf(
+                                "shell.project_tab_aria",
+                                &[("label", &self.project_label(&path))],
+                            ))
                             .aria_description(path.clone())
                             .aria_selected(active)
                             .cursor_pointer()
@@ -7194,7 +7287,7 @@ impl Shell {
                     })),
             )
             .child(
-                icon_button("more-projects", "More projects", "chevron-right")
+                icon_button("more-projects", crate::i18n::t("shell.more_projects"), "chevron-right")
                     .size(px(20.))
                     .opacity(if first >= last { 0.3 } else { 1. })
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -7273,7 +7366,7 @@ impl Shell {
         };
         let conversation = sessions.first().map(title).unwrap_or_default();
         let file = files.first().cloned().unwrap_or_default();
-        let untitled = "New session".to_owned();
+        let untitled = crate::i18n::t("sidebar.new_session").to_owned();
         let mono = self
             .mono_pane_title(focus, cx)
             .or_else(|| self.terminal_pane_title(focus, cx));
@@ -8165,7 +8258,10 @@ impl Shell {
                                 .debug_selector(move || format!("close-title-tab-{id}"))
                                 .group("tab-close")
                                 .role(Role::Button)
-                                .aria_label(format!("Close tab {}", copy.headline))
+                                .aria_label(crate::i18n::tf(
+                                    "shell.close_tab_aria",
+                                    &[("title", &copy.headline)],
+                                ))
                                 .absolute()
                                 .right_1()
                                 .top(px(10.))
@@ -8432,7 +8528,7 @@ impl Shell {
                             .debug_selector(|| "new-tab".into())
                             .group("new-tab")
                             .role(Role::Button)
-                            .aria_label("New session tab")
+                            .aria_label(crate::i18n::t("shell.new_session_tab_aria"))
                             .cursor_pointer()
                             .size(px(TAB_PLATE_HEIGHT))
                             .flex_shrink_0()
@@ -8909,12 +9005,15 @@ impl Render for Shell {
                 this.open_settings(crate::settings::Section::Appearance, window, cx)
             }))
             .on_action(|_: &About, window, cx| {
-                let detail = format!("Version {}", crate::notifications::updater::version());
+                let detail = crate::i18n::tf(
+                    "shell.about.version",
+                    &[("version", crate::notifications::updater::version())],
+                );
                 drop(window.prompt(
                     gpui::PromptLevel::Info,
                     "Monocode Native",
                     Some(&detail),
-                    &["OK"],
+                    &[crate::i18n::t("common.ok")],
                     cx,
                 ));
             })

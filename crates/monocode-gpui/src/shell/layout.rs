@@ -111,7 +111,7 @@ fn panel_button(enabled: bool, dot: bool) -> gpui::Stateful<gpui::Div> {
         .id(id)
         .debug_selector(move || id.into())
         .role(Role::Button)
-        .aria_label(super::TOGGLE_RIGHT_PANEL_LABEL)
+        .aria_label(super::toggle_right_panel_label())
         .group(id)
         .cursor_pointer()
         .size(px(24.))
