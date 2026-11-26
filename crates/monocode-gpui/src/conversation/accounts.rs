@@ -52,16 +52,16 @@ impl Conversation {
                 .child(
                     div()
                         .flex_1()
-                        .child(format!("Sign in to {} to continue", kind.label())),
+                        .child(crate::i18n::tf("run.sign_in_to", &[("provider", kind.label())])),
                 )
                 .child(
                     crate::settings::widgets::secondary_button(
                         "conversation-sign-in",
-                        "Sign in",
+                        crate::i18n::t("run.sign_in"),
                         true,
                         false,
                     )
-                    .child("Sign in")
+                    .child(crate::i18n::t("run.sign_in"))
                     .on_click(cx.listener(move |_, _, _, cx| {
                         if let Some(center) = crate::accounts::get(cx) {
                             center.update(cx, |center, cx| {
@@ -366,7 +366,7 @@ impl Conversation {
                 d.child(
                     usage_button(
                         "usage-model-picker",
-                        "Choose another model",
+                        crate::i18n::t("run.choose_model"),
                         false,
                         switching,
                         true,
@@ -377,7 +377,7 @@ impl Conversation {
                     .font_weight(gpui::FontWeight::MEDIUM)
                     .text_color(content(1.))
                     .bg(content(0.1))
-                    .child("Choose another model")
+                    .child(crate::i18n::t("run.choose_model"))
                     .child(icon("chevron-down", 11.).text_color(content(0.5)))
                     .when(!switching, |d| {
                         d.on_click(cx.listener(|this, _, window, cx| {
@@ -478,7 +478,7 @@ impl Conversation {
                 controls.child(
                     usage_button(
                         "dismiss-usage-limit",
-                        "Dismiss usage limit notice",
+                        crate::i18n::t("run.dismiss_limit"),
                         false,
                         false,
                         false,
@@ -509,16 +509,16 @@ impl Conversation {
                     .text_size(px(12.))
                     .text_color(content(0.85))
                     .child(if mono {
-                        format!("{} usage limit reached", kind.label())
+                        crate::i18n::tf("run.provider_limit", &[("provider", kind.label())])
                     } else {
-                        "Usage limit reached".into()
+                        crate::i18n::t("run.limit_reached").into()
                     }),
             );
         let notice = div()
             .id("usage-limit-notice")
             .debug_selector(|| "usage-limit-notice".into())
             .role(Role::Status)
-            .aria_label("Usage limit reached")
+            .aria_label(crate::i18n::t("run.limit_reached"))
             .text_size(px(12.))
             .line_height(px(16.))
             .text_color(content(if mono { 0.6 } else { 0.55 }));
@@ -527,7 +527,7 @@ impl Conversation {
                 .px(px(12.)).py(px(10.)).child(heading)
                 .child(div().pl(px(22.))
                     .child(div().mt(px(4.)).text_size(px(12.)).line_height(px(19.5)).text_color(content(0.6))
-                        .child("Your conversation is saved. Choose another model or account to keep going."))
+                        .child(crate::i18n::t("run.saved_keep_going")))
                     .children(reset.map(|label| div().mt(px(4.)).text_color(content(0.45)).child(label)))
                     .child(controls.mt(px(8.))))
                 .into_any_element()

@@ -51,26 +51,26 @@ impl Target {
     fn items(&self) -> Vec<MenuItem> {
         match self {
             Self::Web(_) => vec![
-                MenuAction::new("open-web", "Open Link").into(),
-                MenuAction::new("copy-link", "Copy Link Address").into(),
+                MenuAction::new("open-web", crate::i18n::t("docs.open_link")).into(),
+                MenuAction::new("copy-link", crate::i18n::t("docs.copy_link")).into(),
             ],
             Self::File { base, .. } => {
                 let reveal = if cfg!(target_os = "macos") {
-                    "Reveal in Finder"
+                    crate::i18n::t("docs.reveal.finder")
                 } else if cfg!(target_os = "windows") {
-                    "Reveal in File Explorer"
+                    crate::i18n::t("docs.reveal.explorer")
                 } else {
-                    "Open Containing Folder"
+                    crate::i18n::t("docs.reveal.folder")
                 };
                 let mut items = vec![
-                    MenuAction::new("open-monocode", "Open in MonoCode").into(),
-                    MenuAction::new("open-default", "Open in Default App").into(),
+                    MenuAction::new("open-monocode", crate::i18n::t("docs.open_in_app")).into(),
+                    MenuAction::new("open-default", crate::i18n::t("docs.open_default")).into(),
                     MenuAction::new("reveal", reveal).into(),
                     MenuItem::Separator,
-                    MenuAction::new("copy-path", "Copy Path").into(),
+                    MenuAction::new("copy-path", crate::i18n::t("docs.copy_path_menu")).into(),
                 ];
                 if base.is_some() {
-                    items.push(MenuAction::new("copy-relative-path", "Copy Relative Path").into());
+                    items.push(MenuAction::new("copy-relative-path", crate::i18n::t("docs.copy_relative_path")).into());
                 }
                 items
             }
@@ -96,9 +96,9 @@ impl TranscriptView {
             window.focus(focus, cx);
         }
         let label = if matches!(&target, Target::File { .. }) {
-            "File link actions"
+            crate::i18n::t("docs.file_link_actions")
         } else {
-            "Link actions"
+            crate::i18n::t("docs.link_actions")
         };
         let menu = cx.new(|cx| Menu::new(label, target.items(), window, cx));
         let events = cx.subscribe_in(
@@ -159,11 +159,11 @@ impl TranscriptView {
                     if let Err(error) = work.await {
                         let _ = this.update(cx, |this, cx| {
                             let action = if external {
-                                "open the file in its default app"
+                                crate::i18n::t("error.action_open_default")
                             } else {
-                                "complete the file action"
+                                crate::i18n::t("error.action_file")
                             };
-                            this.links.error = Some(format!("Could not {action}: {error}"));
+                            this.links.error = Some(crate::i18n::tf("error.link_action", &[("action", action), ("error", &error.to_string())]));
                             cx.notify();
                         });
                     }
@@ -208,10 +208,10 @@ impl TranscriptView {
                             div()
                                 .id("dismiss-link-error")
                                 .role(Role::Button)
-                                .aria_label("Dismiss file action error")
+                                .aria_label(crate::i18n::t("docs.dismiss_file_error"))
                                 .flex_shrink_0()
                                 .cursor_pointer()
-                                .child("Dismiss")
+                                .child(crate::i18n::t("common.dismiss"))
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.links.error = None;
                                     cx.notify();

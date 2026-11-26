@@ -64,7 +64,7 @@ fn task_list(list: &TaskList, start: usize) -> AnyElement {
                                 .flex_1()
                                 .text_size(px(12.))
                                 .text_color(content(0.85))
-                                .child("Tasks"),
+                                .child(crate::i18n::t("run.tasks")),
                         )
                         .child(
                             div()
@@ -100,7 +100,7 @@ fn task_list(list: &TaskList, start: usize) -> AnyElement {
                             .py_1()
                             .text_size(px(12.))
                             .text_color(content(0.5))
-                            .child("No tasks"),
+                            .child(crate::i18n::t("run.no_tasks")),
                     )
                 })
                 .children(
@@ -159,7 +159,7 @@ fn task_list(list: &TaskList, start: usize) -> AnyElement {
                             .py_1()
                             .text_size(px(11.))
                             .text_color(content(0.45))
-                            .child(format!("Showing 100 of {} tasks", list.items.len())),
+                            .child(crate::i18n::tf("run.tasks_truncated", &[("count", &list.items.len().to_string())])),
                     )
                 }),
         )
@@ -693,7 +693,7 @@ fn agent_trail(
             .count();
         let title = if failed_agents > 0 {
             if failed_agents == 1 {
-                "Subagent failed".to_owned()
+                crate::i18n::t("run.subagent_failed").to_owned()
             } else {
                 format!("{failed_agents} subagents failed")
             }

@@ -177,6 +177,49 @@ pub(crate) fn tf(key: &'static str, args: &[(&str, &str)]) -> String {
     out
 }
 
+/// Translates a fixed run-status string at display time. Conversations keep the
+/// English text in state because their logic compares it ("Ready", "Stopped").
+/// Anything else, such as a provider's own message, passes through unchanged.
+pub(crate) fn status_label(status: &str) -> &str {
+    let key = match status {
+        "Ready" => "run.ready",
+        "Stopped" => "run.stopped",
+        "Connecting…" => "run.connecting",
+        "Streaming…" => "run.streaming",
+        "Working…" => "run.working",
+        "Waiting for approval" => "run.waiting_approval",
+        "Waiting for your answer" => "run.waiting_answer",
+        "Preparing handoff…" => "run.preparing_handoff",
+        "Creating worktree…" => "run.creating_worktree",
+        "Worktree deleted" => "run.worktree_deleted",
+        "Compacting context…" => "run.compacting",
+        "Preparing edit…" => "run.preparing_edit",
+        "Rewinding last turn…" => "run.rewinding",
+        "Window closed" => "run.window_closed",
+        "Native session store unavailable" => "run.store_unavailable",
+        "Conversation was not loaded" => "run.not_loaded",
+        "Select a branch or worktree to continue this conversation." => "run.select_worktree",
+        "This provider account was removed. Choose another account to continue." => "run.account_removed",
+        "This provider account is no longer signed in. Choose another account to continue." => "run.account_signed_out",
+        "The provider is no longer waiting for this answer" => "run.not_waiting_answer",
+        "The provider is no longer waiting for this approval" => "run.not_waiting_approval",
+        "The provider disconnected before accepting this message" => "run.disconnected",
+        "Wait for the current turn and queued messages before /visualize." => "run.wait_visualize",
+        "Wait for the current turn and queued messages before compacting context." => "run.wait_compact",
+        "Send a message before compacting this chat." => "run.send_before_compact",
+        "Finish or cancel the current message edit to continue" => "run.finish_edit",
+        "Editing the last message is not supported by this remote host." => "run.edit_unsupported",
+        "Editing last message — send to replace its turn" => "run.editing_last",
+        "Composer or conversation changed; edit cancelled" => "run.edit_cancelled",
+        "Cancel message editing before running a local command" => "run.cancel_edit_command",
+        "Conversation changed; cancel the edit before sending" => "run.cancel_edit_send",
+        "Last turn rewound; the edited prompt was saved as a draft because the composer changed" => "run.rewound_draft",
+        "No completion result was received before the turn ended." => "run.no_completion",
+        _ => return status,
+    };
+    t(key)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

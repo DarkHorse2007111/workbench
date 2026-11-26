@@ -321,7 +321,7 @@ impl Accounts {
         let key = Key::new(kind, self.profile(id), None);
         let checking = Status {
             tone: Tone::Checking,
-            label: "Checking…".into(),
+            label: crate::i18n::t("run.checking").into(),
             detail: None,
         };
         let Some(state) = self.usage.get(&key) else {
@@ -334,7 +334,7 @@ impl Accounts {
             if headroom <= 0. {
                 return Status {
                     tone: Tone::Exhausted,
-                    label: "Exhausted".into(),
+                    label: crate::i18n::t("run.exhausted").into(),
                     detail: snapshot
                         .exhausted_reset()
                         .filter(|at| *at > now)
@@ -344,13 +344,13 @@ impl Accounts {
             if headroom <= 20. {
                 return Status {
                     tone: Tone::Low,
-                    label: "Running low".into(),
+                    label: crate::i18n::t("run.running_low").into(),
                     detail: Some(format!("{headroom:.0}% left")),
                 };
             }
             return Status {
                 tone: Tone::Ready,
-                label: "Ready".into(),
+                label: crate::i18n::t("run.ready").into(),
                 detail: None,
             };
         }
@@ -784,7 +784,7 @@ impl Accounts {
         if self.working || account.is_default() {
             return;
         }
-        let answer=window.prompt(gpui::PromptLevel::Warning,&format!("Remove “{}”?",account.label),Some("Its stored credentials will be deleted and any running turns for this account will stop. Existing conversations stay in history, but cannot continue until you switch accounts."),&["Remove account","Cancel"],cx);
+        let answer=window.prompt(gpui::PromptLevel::Warning,&crate::i18n::tf("dialog.remove_quoted", &[("name", &account.label)]),Some(crate::i18n::t("dialog.remove_account_detail")),&[crate::i18n::t("dialog.remove_account"),crate::i18n::t("common.cancel")],cx);
         cx.spawn_in(window, async move |this, cx| {
             if !matches!(answer.await, Ok(0)) {
                 return;

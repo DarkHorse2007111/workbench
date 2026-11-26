@@ -54,7 +54,7 @@ impl UsageFooter {
                         .items_center()
                         .justify_between()
                         .font_weight(FontWeight::MEDIUM)
-                        .child("Banked resets")
+                        .child(crate::i18n::t("run.banked_resets"))
                         .child(
                             div()
                                 .text_size(px(10.))
@@ -115,9 +115,9 @@ impl UsageFooter {
         let confirming = self.confirm_reset.as_ref() == Some(&row.key) && !disabled;
         let now = usage::now_ms();
         let expiry = match row.credit.as_ref().and_then(|c| c.expires_at) {
-            None => "Expiry not provided".into(),
-            Some(at) if at <= now => "Expires now".into(),
-            Some(at) => format!("Expires in {}", usage::duration(at - now)),
+            None => crate::i18n::t("run.expiry_unknown").into(),
+            Some(at) if at <= now => crate::i18n::t("run.expires_now").into(),
+            Some(at) => crate::i18n::tf("run.expires_in", &[("duration", &usage::duration(at - now))]),
         };
         div()
             .id(gpui::SharedString::from(format!(
@@ -170,12 +170,12 @@ impl UsageFooter {
                                 div()
                                     .text_size(px(10.))
                                     .text_color(content(0.45))
-                                    .child("Applying…"),
+                                    .child(crate::i18n::t("run.applying")),
                             )
                         } else {
                             d.child(self.reset_button(
                                 &row.key,
-                                "Use reset",
+                                crate::i18n::t("run.use_reset"),
                                 Command::Confirm(row.key.clone()),
                                 disabled,
                                 cx,
@@ -194,7 +194,7 @@ impl UsageFooter {
                             div()
                                 .text_size(px(10.))
                                 .text_color(content(0.5))
-                                .child("Spend this reset now?"),
+                                .child(crate::i18n::t("run.spend_reset")),
                         )
                         .child(
                             div()
@@ -204,14 +204,14 @@ impl UsageFooter {
                                 .gap_1()
                                 .child(self.reset_button(
                                     &row.key,
-                                    "Cancel",
+                                    crate::i18n::t("common.cancel"),
                                     Command::Cancel,
                                     false,
                                     cx,
                                 ))
                                 .child(self.reset_button(
                                     &row.key,
-                                    "Confirm",
+                                    crate::i18n::t("run.confirm"),
                                     Command::Apply(row.key.clone()),
                                     false,
                                     cx,
@@ -233,7 +233,7 @@ impl UsageFooter {
         let id =
             gpui::SharedString::from(format!("banked-reset-{}-{row}", label.replace(' ', "-")));
         let selector = id.clone();
-        let button = if label == "Confirm" {
+        let button = if label == crate::i18n::t("run.confirm") {
             primary_button(id, label, disabled)
         } else {
             secondary_button(id, label, false, disabled)

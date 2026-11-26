@@ -25,9 +25,9 @@ pub(crate) fn opens_stretch(at: Option<u64>, previous: Option<u64>) -> bool {
 
 fn day_label(date: NaiveDate, today: NaiveDate) -> String {
     if date == today {
-        "Today".into()
+        crate::i18n::t("run.today").into()
     } else if Some(date) == today.pred_opt() {
-        "Yesterday".into()
+        crate::i18n::t("run.yesterday").into()
     } else if date.year() == today.year() {
         date.format("%a, %b %-d").to_string()
     } else {

@@ -138,7 +138,7 @@ impl Conversation {
                     Ok(_) => {
                         this.status = "Composer or conversation changed; edit cancelled".into()
                     }
-                    Err(error) => this.status = format!("Could not edit last message: {error}"),
+                    Err(error) => this.status = crate::i18n::tf("error.edit_last", &[("error", &error.to_string())]),
                 }
                 if !this.editing_last_turn.pending() {
                     this.run_history_actions(cx);
@@ -167,9 +167,7 @@ impl Conversation {
                 return true;
             }
             Err(error) => {
-                self.status = format!(
-                    "Could not verify conversation history: {error}. Your draft is preserved."
-                );
+                self.status = crate::i18n::tf("error.verify_history", &[("error", &error.to_string())]);
                 cx.notify();
                 return true;
             }
@@ -306,7 +304,7 @@ impl Conversation {
                             this.editing_last_turn.prepared = None;
                             this.status = format!("{error}. Start a new conversation; your edited draft is preserved here.");
                         } else {
-                            this.status = format!("Could not rewind last turn: {error}. Your edited prompt is preserved.");
+                            this.status = crate::i18n::tf("error.rewind_last", &[("error", &error.to_string())]);
                         }
                     }
                 }
