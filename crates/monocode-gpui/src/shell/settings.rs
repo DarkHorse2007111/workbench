@@ -370,9 +370,32 @@ impl Shell {
             monos.update(cx, |m, cx| m.set_preferences(prefs, cx));
         }
         crate::settings::apply_keybindings(&self.workspace.preferences, cx);
+        let language_changed = crate::i18n::set_preference(&self.workspace.preferences.language);
         // After the keymap, so the menu shows rebound shortcuts.
         crate::app_menu::install(&self.workspace.preferences, cx);
         cx.set_global(self.workspace.preferences.clone());
+        if language_changed {
+            if let Some(settings) = &self.settings {
+                settings.update(cx, |_, cx| cx.notify());
+            }
+            if let Some(notes) = &self.notes {
+                notes.update(cx, |_, cx| cx.notify());
+            }
+            if let Some(automations) = &self.automations {
+                automations.update(cx, |_, cx| cx.notify());
+            }
+            if let Some(inbox) = &self.inbox {
+                inbox.update(cx, |_, cx| cx.notify());
+            }
+            if let Some(right_panel) = &self.right_panel {
+                right_panel.update(cx, |_, cx| cx.notify());
+            }
+            self.usage_footer.update(cx, |_, cx| cx.notify());
+            self.resources.update(cx, |_, cx| cx.notify());
+            for session in self.sessions.values() {
+                session.update(cx, |_, cx| cx.notify());
+            }
+        }
         self.sync_right_panel(cx);
         if let Some(center) = crate::accounts::get(cx) {
             center.update(cx, |center, cx| {

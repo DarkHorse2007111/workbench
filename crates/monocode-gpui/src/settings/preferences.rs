@@ -8,6 +8,7 @@ use std::collections::HashMap;
 #[serde(default)]
 pub(crate) struct Preferences {
     // General
+    pub language: String,
     pub sounds: bool,
     pub notifications: bool,
     pub project_notifications: serde_json::Value,
@@ -114,6 +115,7 @@ pub(crate) const UI_SCALE_PERCENTS: [u32; 16] = [
 impl Default for Preferences {
     fn default() -> Self {
         Self {
+            language: "system".into(),
             sounds: true,
             notifications: false,
             project_notifications: serde_json::json!({}),
@@ -318,12 +320,16 @@ mod decoration_tests {
     #[test]
     fn decorations_default_persist_and_restore() {
         let mut prefs: Preferences = serde_json::from_str("{}").unwrap();
+        assert_eq!(prefs.language, "system");
         assert!(prefs.wayland_window_decorations);
         prefs.wayland_window_decorations = false;
+        prefs.language = "zh-CN".into();
         let saved = serde_json::to_string(&prefs).unwrap();
         let mut restored: Preferences = serde_json::from_str(&saved).unwrap();
+        assert_eq!(restored.language, "zh-CN");
         assert!(!restored.wayland_window_decorations);
         restored.restore_appearance();
         assert!(restored.wayland_window_decorations);
+        assert_eq!(restored.language, "zh-CN");
     }
 }

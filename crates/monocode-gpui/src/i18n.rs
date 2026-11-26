@@ -1,0 +1,252 @@
+//! Lightweight i18n runtime with English fallback and system locale detection.
+use std::collections::{HashMap, HashSet};
+use std::sync::{Mutex, OnceLock, RwLock};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Locale {
+    #[default]
+    En,
+    ZhCn,
+}
+
+const EN_JSON: &str = include_str!("../assets/i18n/en.json");
+const ZH_CN_JSON: &str = include_str!("../assets/i18n/zh-CN.json");
+
+struct Catalogs {
+    en: HashMap<String, &'static str>,
+    zh_cn: HashMap<String, &'static str>,
+}
+
+static CATALOGS: OnceLock<Catalogs> = OnceLock::new();
+// Default to English before `init()` so existing unit tests stay deterministic on non-English hosts.
+static CURRENT_LOCALE: RwLock<Locale> = RwLock::new(Locale::En);
+static WARNED_KEYS: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+
+fn parse_catalog(raw: &str, name: &str) -> HashMap<String, &'static str> {
+    match serde_json::from_str::<HashMap<String, String>>(raw) {
+        Ok(map) => map
+            .into_iter()
+            .map(|(k, v)| (k, Box::leak(v.into_boxed_str()) as &'static str))
+            .collect(),
+        Err(error) => {
+            log::error!("Failed to parse i18n catalog {name}: {error}");
+            HashMap::new()
+        }
+    }
+}
+
+fn catalogs() -> &'static Catalogs {
+    CATALOGS.get_or_init(|| Catalogs {
+        en: parse_catalog(EN_JSON, "en.json"),
+        zh_cn: parse_catalog(ZH_CN_JSON, "zh-CN.json"),
+    })
+}
+
+fn warn_once(cache_key: impl Into<String>, message: &str) {
+    let set = WARNED_KEYS.get_or_init(|| Mutex::new(HashSet::new()));
+    if let Ok(mut guard) = set.lock()
+        && guard.insert(cache_key.into())
+    {
+        log::warn!("{message}");
+    }
+}
+
+pub(crate) fn parse_locale_tag(tag: &str) -> Locale {
+    let trimmed = tag.trim().to_ascii_lowercase();
+    if trimmed == "zh" || trimmed.starts_with("zh-") || trimmed.starts_with("zh_") {
+        Locale::ZhCn
+    } else {
+        Locale::En
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn macos_preferred_language() -> Option<String> {
+    use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
+    use objc2_foundation::NSString;
+    unsafe {
+        let langs: Option<Retained<AnyObject>> = msg_send![class!(NSLocale), preferredLanguages];
+        let langs = langs?;
+        let first: Option<Retained<NSString>> = msg_send![&langs, firstObject];
+        first.map(|s| s.to_string())
+    }
+}
+
+pub(crate) fn detect_system_locale() -> Locale {
+    for var in ["LC_ALL", "LC_MESSAGES"] {
+        if let Ok(value) = std::env::var(var)
+            && !value.trim().is_empty()
+        {
+            return parse_locale_tag(&value);
+        }
+    }
+    #[cfg(target_os = "macos")]
+    if let Some(lang) = macos_preferred_language()
+        && !lang.trim().is_empty()
+    {
+        return parse_locale_tag(&lang);
+    }
+    if let Ok(value) = std::env::var("LANG")
+        && !value.trim().is_empty()
+    {
+        return parse_locale_tag(&value);
+    }
+    Locale::En
+}
+
+pub(crate) fn resolve_preference(preference: &str) -> Locale {
+    match preference.trim() {
+        "" | "system" => detect_system_locale(),
+        "zh" | "zh-CN" | "zh-cn" | "zh_CN" => Locale::ZhCn,
+        "en" | "en-US" | "en-us" => Locale::En,
+        other => parse_locale_tag(other),
+    }
+}
+
+pub(crate) fn init(preference: &str) {
+    let _ = catalogs();
+    set_preference(preference);
+}
+
+pub(crate) fn set_preference(preference: &str) -> bool {
+    let next = resolve_preference(preference);
+    match CURRENT_LOCALE.write() {
+        Ok(mut guard) => {
+            let changed = *guard != next;
+            *guard = next;
+            changed
+        }
+        Err(poisoned) => {
+            let mut guard = poisoned.into_inner();
+            let changed = *guard != next;
+            *guard = next;
+            changed
+        }
+    }
+}
+
+pub(crate) fn locale() -> Locale {
+    match CURRENT_LOCALE.read() {
+        Ok(guard) => *guard,
+        Err(poisoned) => *poisoned.into_inner(),
+    }
+}
+
+fn lookup_in<'a>(cats: &'a Catalogs, loc: Locale, key: &'a str) -> &'a str {
+    match loc {
+        Locale::En => {
+            if let Some(value) = cats.en.get(key) {
+                return value;
+            }
+            warn_once(
+                format!("en:{key}"),
+                &format!("Missing i18n key in en.json: {key}"),
+            );
+            key
+        }
+        Locale::ZhCn => {
+            if let Some(value) = cats.zh_cn.get(key) {
+                return value;
+            }
+            warn_once(
+                format!("zh-CN:{key}"),
+                &format!("Missing i18n key in zh-CN.json, falling back to en: {key}"),
+            );
+            if let Some(value) = cats.en.get(key) {
+                return value;
+            }
+            warn_once(
+                format!("en:{key}"),
+                &format!("Missing i18n key in en.json: {key}"),
+            );
+            key
+        }
+    }
+}
+
+pub(crate) fn t(key: &'static str) -> &'static str {
+    lookup_in(catalogs(), locale(), key)
+}
+
+pub(crate) fn tf(key: &'static str, args: &[(&str, &str)]) -> String {
+    let mut out = t(key).to_owned();
+    for (name, value) in args {
+        let placeholder = format!("{{{name}}}");
+        out = out.replace(&placeholder, value);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn locale_files_have_identical_keys_and_non_empty_values() {
+        let en: BTreeMap<String, String> =
+            serde_json::from_str(EN_JSON).expect("valid en.json");
+        let zh: BTreeMap<String, String> =
+            serde_json::from_str(ZH_CN_JSON).expect("valid zh-CN.json");
+        let en_keys: Vec<&String> = en.keys().collect();
+        let zh_keys: Vec<&String> = zh.keys().collect();
+        let missing_in_zh: Vec<_> = en.keys().filter(|k| !zh.contains_key(*k)).collect();
+        let extra_in_zh: Vec<_> = zh.keys().filter(|k| !en.contains_key(*k)).collect();
+        assert!(
+            missing_in_zh.is_empty() && extra_in_zh.is_empty(),
+            "key mismatch: missing in zh-CN={missing_in_zh:?}, extra in zh-CN={extra_in_zh:?} (en={}, zh={})",
+            en_keys.len(),
+            zh_keys.len()
+        );
+        for (k, v) in &en {
+            assert!(!v.trim().is_empty(), "empty en.json value for {k}");
+        }
+        for (k, v) in &zh {
+            assert!(!v.trim().is_empty(), "empty zh-CN.json value for {k}");
+        }
+    }
+
+    #[test]
+    fn parse_locale_tag_detects_chinese_and_english() {
+        assert_eq!(parse_locale_tag("zh"), Locale::ZhCn);
+        assert_eq!(parse_locale_tag("zh-CN"), Locale::ZhCn);
+        assert_eq!(parse_locale_tag("zh_CN.UTF-8"), Locale::ZhCn);
+        assert_eq!(parse_locale_tag("zh-Hans-CN"), Locale::ZhCn);
+        assert_eq!(parse_locale_tag("en_US.UTF-8"), Locale::En);
+        assert_eq!(parse_locale_tag("C"), Locale::En);
+        assert_eq!(parse_locale_tag(""), Locale::En);
+    }
+
+    #[test]
+    fn resolve_preference_handles_system_zh_en() {
+        assert_eq!(resolve_preference("zh-CN"), Locale::ZhCn);
+        assert_eq!(resolve_preference("en"), Locale::En);
+        let _ = resolve_preference("system");
+    }
+
+    #[test]
+    fn missing_key_falls_back_to_english_then_key() {
+        let mock = Catalogs {
+            en: HashMap::from([("only_en".to_owned(), "Only English")]),
+            zh_cn: HashMap::new(),
+        };
+        assert_eq!(lookup_in(&mock, Locale::ZhCn, "only_en"), "Only English");
+        assert_eq!(
+            lookup_in(&mock, Locale::ZhCn, "__nonexistent_test_key__"),
+            "__nonexistent_test_key__"
+        );
+    }
+
+    #[test]
+    fn tf_replaces_placeholders() {
+        let raw = "Add {name} to {target}".replace("{name}", "Sonnet").replace("{target}", "favorites");
+        assert_eq!(raw, "Add Sonnet to favorites");
+        let fallback = tf("__missing_{x}__", &[("x", "val")]);
+        assert_eq!(fallback, "__missing_val__");
+    }
+
+    #[test]
+    fn detect_system_locale_does_not_panic() {
+        let _ = detect_system_locale();
+    }
+}

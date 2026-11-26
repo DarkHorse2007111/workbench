@@ -1,0 +1,12 @@
+{
+  "common.cancel": "Cancel",
+  "common.close": "Close",
+  "common.delete": "Delete",
+  "common.dismiss": "Dismiss",
+  "common.ok": "OK",
+  "common.retry": "Retry",
+  "common.save": "Save",
+  "settings.general.language.desc": "Choose the display language for MonoCode.",
+  "settings.general.language.system": "Follow system",
+  "settings.general.language.title": "Language"
+}
