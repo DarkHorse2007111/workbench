@@ -13,18 +13,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- 独立 i18n 词条层：`crates/monocode-gpui/src/i18n.rs` + `assets/i18n/{zh-CN,en}.toml`，key 严格对齐、缺词回退英文。
+- 独立 i18n 词条层：`crates/monocode-gpui/src/i18n.rs` + `assets/i18n/{zh-CN,en}.json`，906 条词条、key 严格对齐、缺词回退英文并打日志。
 - 界面语言设置：跟随系统 / 中文 / English，默认跟随系统 locale。
-- 主流程简体中文：菜单、会话列表、聊天输入、模型选择、设置、文档、笔记、定时任务、常见错误提示。
-- 中英双语 README、`docs/i18n.md` 词条维护说明。
+- 简体中文覆盖主流程：应用菜单、侧边栏与会话列表、聊天输入与模型选择、设置页（通用/连接/外观/快捷键/聊天/服务商/MCP/技能/Mono/收件箱/归档/工作树入口）、文档与变更/对比/审查、对话运行状态与用法提示、项目选择与项目操作、笔记与定时任务入口、常见错误提示与确认弹窗。
+- 中英双语 README、`docs/i18n.md`（词条维护）、`docs/usage.md`（使用指南）、`docs/troubleshooting.md`（排障）、`docs/release.md`（发版）。
+- `scripts/check-i18n.mjs` 词条对齐校验与 `workbench-check` 轻量 CI。
 
 ### Fixed
 
-- 修复消息卡片「一直显示等待、正文永不渲染」的问题：所有终态（完成 / 出错 / 取消，含零 delta 的 turn）都会清除 pending 并触发重绘，最后一条消息不再丢失。
+- 修复消息卡片「一直显示等待、正文永不渲染」：turn 进入终态（完成 / 出错 / 取消，含零 delta 的 turn）时同步补齐逐字动画未显示的全部正文并重建受影响行，始终 `cx.notify()` 触发重绘，最后一条 delta 不再丢失。
+- 修复 OpenCode v2「后端已结束、界面仍在等待」：结束/idle 事件无法绑定当前请求的 `inboxID` 时不再丢弃，改为按请求 ID 对账（每 2 秒检查已保存消息），确认完成则补齐尾部正文收尾，持续 4 次无法确认则以可读错误结束等待，不再永久 pending。
+- 图标：托盘改用 crate 内嵌 template PNG（随深浅色菜单栏自动着色），浅色主题下改用深色字形，不再跨 crate 引用 `src-tauri` 下的原始大图。
 
 ### Changed
 
-- 版本号统一到 1.0.0（Cargo workspace、native crate、package.json、tauri.conf.json）。
+- 版本号统一到 1.0.0（Cargo workspace、native crate、package.json、package-lock、tauri.conf.json），同步 `Cargo.lock` 以便 `--locked` 构建。
+- 私有仓库下上游重型流水线 `native.yml`、`ci.yml` 改为手动触发，避免消耗 macOS Actions 分钟。
+
 
 ## [0.16.0] - 2026-10-19
 
