@@ -1,21 +1,9 @@
 name: Monocode Native Preview
 
 on:
-  push:
-    branches: [main, mc/migrate-monocode-to-gpui]
+  # 工作台为私有仓库：重型原生构建只在手动触发，避免消耗 macOS Actions 分钟（10 倍计费）。
+  # 需要恢复上游自动构建时，把 push / pull_request 触发器加回来即可。
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'crates/monocode-core/**'
-      - 'crates/monocode-gpui/**'
-      - 'crates/mobile-link/**'
-      - 'vendor/gpui-pre*/**'
-      - 'scripts/*native*'
-      - 'scripts/native-editor/**'
-      - 'scripts/native-settings/**'
-      - 'package.json'
-      - '.github/workflows/native.yml'
-      - '.github/workflows/native-release.yml'
 
 permissions:
   contents: read
