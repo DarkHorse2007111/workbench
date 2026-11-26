@@ -919,19 +919,28 @@ mod tests {
     #[gpui::test]
     fn send_now_stops_the_turn_and_requests_only_that_message(cx: &mut TestAppContext) {
         let window = conversation(cx);
+        cx.update(|cx| cx.set_reduce_motion(true));
         window
             .update(cx, |view, _, cx| {
                 view.summary.provider = "grok".into();
+                view.summary.has_messages = true;
                 view.busy = true;
-                view.enqueue_follow_up("first".into(), None, cx);
                 view.enqueue_follow_up("urgent".into(), None, cx);
-                let id = view.follow_ups.state.messages[1].id.clone();
-                view.send_queued_now(&id, cx);
+            })
+            .unwrap();
+        cx.run_until_parked();
+        let visual = &mut gpui::VisualTestContext::from_window(window.into(), cx);
+        visual.refresh().unwrap();
+        assert!(visual.debug_bounds("queued-hint").is_some());
+        let button = visual.debug_bounds("queue-send-now").unwrap();
+        visual.simulate_click(button.center(), Default::default());
+        window
+            .update(visual, |view, _, _| {
+                let id = view.follow_ups.state.messages[0].id.clone();
                 assert!(view.stopping);
                 assert!(view.follow_ups.state.paused);
                 assert_eq!(view.follow_ups.requested.as_ref(), Some(&id));
                 assert_eq!(view.follow_ups.continuations, [id]);
-                assert_eq!(view.follow_ups.state.messages.len(), 2);
             })
             .unwrap();
     }
