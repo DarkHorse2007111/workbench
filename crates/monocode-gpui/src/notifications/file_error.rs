@@ -34,7 +34,7 @@ impl Render for FileActionError {
             message.clone(),
             icon_button(
                 "dismiss-file-action-error",
-                "Dismiss file action error",
+                crate::i18n::t("error.file_action_dismiss"),
                 "close",
             )
             .debug_selector(|| "dismiss-file-action-error".into())

@@ -72,7 +72,7 @@ pub(super) fn reminder_caption(ms: u64) -> String {
     };
     let now = Local::now().naive_local();
     if at <= now {
-        "Now".into()
+        crate::i18n::t("reminder.now").into()
     } else if at.date() == now.date() {
         at.format("%-H:%M").to_string()
     } else {
@@ -133,9 +133,9 @@ impl Render for FolderSwatches {
                     .debug_selector(move || format!("folder-color-{ix}"))
                     .role(Role::Button)
                     .aria_label(if ix == 0 {
-                        "Default color".to_string()
+                        crate::i18n::t("folder.color.default").to_string()
                     } else {
-                        format!("Color {ix}")
+                        crate::i18n::tf("folder.color.numbered", &[("ix", &ix.to_string())])
                     })
                     .size(px(18.))
                     .rounded_full()
@@ -434,35 +434,48 @@ impl Shell {
         let all_archived = ids
             .iter()
             .all(|id| self.session_metadata(*id, cx).summary.archived);
+        use crate::i18n::{t, tf};
         let mut items = Vec::new();
         if self.reminders.iter().any(|r| ids.contains(&r.session_id)) {
-            items.push(MenuAction::new("reminder:cancel", "Cancel reminder").into());
+            items.push(MenuAction::new("reminder:cancel", t("session_menu.cancel_reminder")).into());
             items.push(MenuItem::Separator);
         }
-        items.push(MenuAction::new("pin", if all_pinned { "Unpin" } else { "Pin" }).into());
+        items.push(
+            MenuAction::new(
+                "pin",
+                if all_pinned {
+                    t("session_menu.unpin")
+                } else {
+                    t("session_menu.pin")
+                },
+            )
+            .into(),
+        );
         if !multiple {
             items.extend([
-                MenuAction::new("rename", "Rename").shortcut("F2").into(),
-                MenuAction::new("copy-session-id", "Copy session ID")
+                MenuAction::new("rename", t("session_menu.rename"))
+                    .shortcut("F2")
+                    .into(),
+                MenuAction::new("copy-session-id", t("session_menu.copy_id"))
                     .submenu(vec![
-                        MenuAction::new("copy-harness-session-id", "Harness session ID")
+                        MenuAction::new("copy-harness-session-id", t("session_menu.copy_harness_id"))
                             .disabled(summary.provider_id.is_none()),
-                        MenuAction::new("copy-monocode-session-id", "MonoCode session ID"),
+                        MenuAction::new("copy-monocode-session-id", t("session_menu.copy_monocode_id")),
                     ])
                     .into(),
                 MenuAction::new(
                     "link-work-item",
                     if summary.work_item.is_some() {
-                        "Edit GitHub issue or PR link…"
+                        t("session_menu.edit_link")
                     } else {
-                        "Link GitHub issue or PR…"
+                        t("session_menu.add_link")
                     },
                 )
                 .into(),
             ]);
         }
         items.extend([
-            MenuAction::new("reminder", "Remind me")
+            MenuAction::new("reminder", t("session_menu.remind_me"))
                 .submenu(
                     reminder_presets(Local::now().naive_local())
                         .into_iter()
@@ -471,14 +484,14 @@ impl Shell {
                 )
                 .into(),
             MenuItem::Separator,
-            MenuAction::new("folder-new", "New folder").into(),
+            MenuAction::new("folder-new", t("session_menu.new_folder")).into(),
         ]);
         if !groups.folders.is_empty() {
             items.push(MenuItem::Separator);
             items.extend(groups.folders.iter().map(|folder| {
                 MenuAction::new(
                     format!("folder-add:{}", folder.id),
-                    format!("Add to {}", folder.name),
+                    tf("session_menu.add_to_folder", &[("name", &folder.name)]),
                 )
                 .checked(ids.iter().all(|id| folder.session_ids.contains(id)))
                 .into()
@@ -489,9 +502,9 @@ impl Shell {
                 MenuAction::new(
                     "folder-remove",
                     if multiple {
-                        "Remove from folders"
+                        t("session_menu.remove_from_folders")
                     } else {
-                        "Remove from folder"
+                        t("session_menu.remove_from_folder")
                     },
                 )
                 .into(),
@@ -501,10 +514,14 @@ impl Shell {
             MenuItem::Separator,
             MenuAction::new(
                 "archive",
-                if all_archived { "Unarchive" } else { "Archive" },
+                if all_archived {
+                    t("session_menu.unarchive")
+                } else {
+                    t("session_menu.archive")
+                },
             )
             .into(),
-            MenuAction::new("delete", "Delete")
+            MenuAction::new("delete", t("common.delete"))
                 .shortcut("⌫")
                 .danger()
                 .into(),
@@ -645,9 +662,11 @@ impl Shell {
         let focus = swatches.read(cx).focus.clone();
         vec![
             MenuItem::Custom(swatches.into(), focus),
-            MenuAction::new("rename", "Rename").shortcut("F2").into(),
+            MenuAction::new("rename", crate::i18n::t("session_menu.rename"))
+                .shortcut("F2")
+                .into(),
             MenuItem::Separator,
-            MenuAction::new("ungroup", "Ungroup").into(),
+            MenuAction::new("ungroup", crate::i18n::t("folder_menu.ungroup")).into(),
         ]
     }
     pub(super) fn run_folder_menu(
@@ -882,7 +901,7 @@ impl Shell {
         };
         let input = cx.new(|cx| {
             let mut input = input::Input::field(
-                "Rename. Press Enter to confirm or Escape to cancel.",
+                crate::i18n::t("sidebar.rename.hint"),
                 "",
                 content(0.35),
                 cx,
@@ -1090,13 +1109,20 @@ impl Shell {
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         let item = self.session_metadata(id, cx).summary.work_item.clone()?;
-        let noun = if item.kind == "pr" { "PR" } else { "issue" };
+        let noun = if item.kind == "pr" {
+            "PR"
+        } else {
+            crate::i18n::t("work_item.issue")
+        };
         let url = item.url.clone();
         Some(
             div()
                 .id(("work-item", id as usize))
                 .role(Role::Link)
-                .aria_label(format!("Open {noun} #{}", item.number))
+                .aria_label(crate::i18n::tf(
+                    "work_item.open_aria",
+                    &[("noun", noun), ("number", &item.number.to_string())],
+                ))
                 .flex_shrink_0()
                 .flex()
                 .items_center()
@@ -1158,7 +1184,7 @@ impl Shell {
                 sessions,
             } => (
                 "reminders".into(),
-                "Reminders".into(),
+                crate::i18n::t("sidebar.reminders").into(),
                 "clock",
                 Some(rgb(REMINDERS_COLOR).into()),
                 *collapsed,
@@ -1185,7 +1211,7 @@ impl Shell {
             }
             Entry::Pinned { sessions } if self.workspace.classic_layout => (
                 "pinned".into(),
-                "Pinned".into(),
+                crate::i18n::t("sidebar.pinned").into(),
                 "pin",
                 None,
                 folders.pinned_collapsed,
@@ -1620,7 +1646,7 @@ impl Shell {
                     div()
                         .id(SharedString::from(format!("new-session-in-folder-{id}")))
                         .role(Role::Button)
-                        .aria_label("New session")
+                        .aria_label(crate::i18n::t("sidebar.new_session"))
                         .cursor_pointer()
                         .border_1()
                         .border_color(content(0.))
@@ -1636,7 +1662,7 @@ impl Shell {
                         .text_color(content(0.45))
                         .hover(|s| s.bg(content(0.1)).text_color(content(1.)))
                         .child(icon("plus", 12.))
-                        .child("New session")
+                        .child(crate::i18n::t("sidebar.new_session"))
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.create_in_folder(folder.clone(), cx);
                         })),
@@ -1650,7 +1676,7 @@ impl Shell {
         let initial = self.session_metadata(id, cx).summary.work_item.clone();
         let input = cx.new(|cx| {
             input::Input::field(
-                "GitHub issue or pull request URL",
+                crate::i18n::t("link_dialog.input_label"),
                 "https://github.com/owner/repo/pull/123",
                 content(0.3),
                 cx,
@@ -1700,7 +1726,7 @@ impl Shell {
             match parse_github_work_item(dialog.input.read(cx).content.trim()) {
                 Some(item) => Some(item),
                 None => {
-                    dialog.error = Some("Enter a valid GitHub issue or pull request URL.".into());
+                    dialog.error = Some(crate::i18n::t("link_dialog.invalid_url").into());
                     cx.notify();
                     return;
                 }
@@ -1775,9 +1801,9 @@ impl Shell {
                                 .debug_selector(|| "link-work-item-dialog".into())
                                 .role(Role::Dialog)
                                 .aria_label(if dialog.editing {
-                                    "Edit GitHub link"
+                                    crate::i18n::t("link_dialog.title_edit")
                                 } else {
-                                    "Link GitHub issue or PR"
+                                    crate::i18n::t("link_dialog.title_add")
                                 })
                                 .flex()
                                 .flex_col()
@@ -1794,9 +1820,9 @@ impl Shell {
                                                 .font_weight(FontWeight::SEMIBOLD)
                                                 .text_color(content(1.))
                                                 .child(if dialog.editing {
-                                                    "Edit GitHub link"
+                                                    crate::i18n::t("link_dialog.title_edit")
                                                 } else {
-                                                    "Link GitHub issue or PR"
+                                                    crate::i18n::t("link_dialog.title_add")
                                                 }),
                                         )
                                         .child(
@@ -1823,7 +1849,7 @@ impl Shell {
                                                     div()
                                                         .font_weight(FontWeight::MEDIUM)
                                                         .text_color(content(0.8))
-                                                        .child("Issue or pull request URL"),
+                                                        .child(crate::i18n::t("link_dialog.field_title")),
                                                 )
                                                 .child(field)
                                                 .child(match &dialog.error {
@@ -1838,7 +1864,7 @@ impl Shell {
                                                         .text_size(px(11.))
                                                         .text_color(content(0.45))
                                                         .child(
-                                                            "Paste the full github.com URL. The linked item will appear on the session card.",
+                                                            crate::i18n::t("link_dialog.help"),
                                                         ),
                                                 }),
                                         )
@@ -1850,7 +1876,7 @@ impl Shell {
                                                 .gap_2()
                                                 .when(dialog.editing, |d| {
                                                     d.child(
-                                                        button("link-remove", "Remove link")
+                                                        button("link-remove", crate::i18n::t("link_dialog.remove"))
                                                             .text_color(rgb(0xf87171))
                                                             .hover(|s| s.bg(rgba(0xf871711a)))
                                                             .on_click(cx.listener(|this, _, window, cx| {
@@ -1860,7 +1886,7 @@ impl Shell {
                                                     .child(div().flex_1())
                                                 })
                                                 .child(
-                                                    crate::modal::ghost_button("link-cancel", "Cancel")
+                                                    crate::modal::ghost_button("link-cancel", crate::i18n::t("common.cancel"))
                                                         .cursor_pointer()
                                                         .on_click(cx.listener(|this, _, window, cx| {
                                                             this.close_link_dialog(window, cx)
@@ -1869,7 +1895,11 @@ impl Shell {
                                                 .child(
                                                     crate::modal::primary_button(
                                                         "link-save",
-                                                        if dialog.editing { "Update link" } else { "Link" },
+                                                        if dialog.editing {
+                                                            crate::i18n::t("link_dialog.update")
+                                                        } else {
+                                                            crate::i18n::t("link_dialog.submit")
+                                                        },
                                                     )
                                                     .debug_selector(|| "link-save".into())
                                                     .cursor_pointer()

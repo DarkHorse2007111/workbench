@@ -37,6 +37,7 @@ mod gpu_trim;
 #[cfg(target_os = "macos")]
 mod hang_watchdog;
 mod history;
+mod i18n;
 mod image_lightbox;
 mod image_memory;
 mod inbox;
@@ -407,6 +408,7 @@ fn main() {
         .map(|s| (s.id, s.cwd.clone()))
         .collect::<Vec<_>>();
     let workspace = workspace::Workspace::restore(saved.as_deref(), &metadata, &cwd);
+    i18n::init(&workspace.preferences.language);
     let mut projects = workspace.projects;
     if !projects.contains(&workspace.project) {
         projects.push(workspace.project);

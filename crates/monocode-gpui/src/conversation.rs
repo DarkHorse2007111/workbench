@@ -2149,9 +2149,9 @@ impl Conversation {
     }
     fn effort_setting_label(&self) -> &'static str {
         if Kind::from_id(&self.summary.provider) == Kind::Codex {
-            "Reasoning"
+            crate::i18n::t("quick.effort.reasoning")
         } else {
-            "Effort"
+            crate::i18n::t("quick.effort.effort")
         }
     }
     fn selected_tier(&self) -> Option<&str> {
@@ -2517,12 +2517,12 @@ impl Conversation {
                                 !self.settings.new_worktree && self.settings.worktree_cwd.is_none(),
                             )
                             .into(),
-                        MenuAction::new("workspace:new", "New worktree")
+                        MenuAction::new("workspace:new", crate::i18n::t("composer.workspace.new_worktree"))
                             .icon("folder-tree")
                             .checked(self.settings.new_worktree)
                             .into(),
                         MenuItem::Separator,
-                        MenuAction::new("workspace:existing", "Existing worktrees")
+                        MenuAction::new("workspace:existing", crate::i18n::t("composer.workspace.existing_worktrees"))
                             .icon("folder-tree")
                             .flyout(Flyout {
                                 view: picker.into(),
@@ -2541,30 +2541,31 @@ impl Conversation {
             }
             // Composer.tsx's plus menu with native mode and attachment actions.
             ComposerMenu::Add => {
-                let mut items = vec![MenuItem::Header("Add to message".into())];
+                use crate::i18n::t;
+                let mut items = vec![MenuItem::Header(t("composer.add.header").into())];
                 items.extend(
                     [
-                        MenuAction::new("upload", "Upload file")
+                        MenuAction::new("upload", t("composer.add.upload"))
                             .icon("file-add")
-                            .description("Attach files or images"),
-                        MenuAction::new("plan", "Plan mode")
+                            .description(t("composer.add.upload_desc")),
+                        MenuAction::new("plan", t("composer.add.plan"))
                             .icon("ai-idea")
                             .icon_color(tint(YELLOW_300, 0.8))
-                            .description("Review a plan before building"),
-                        MenuAction::new("operator", "Operator")
+                            .description(t("composer.add.plan_desc")),
+                        MenuAction::new("operator", t("composer.add.operator"))
                             .disabled(self.is_remote())
                             .icon("cursor-magic")
                             .icon_color(tint(SKY_300, 0.8))
-                            .description("Give this thread access to MonoCode"),
-                        MenuAction::new("orchestrator", "Orchestrator")
+                            .description(t("composer.add.operator_desc")),
+                        MenuAction::new("orchestrator", t("composer.add.orchestrator"))
                             .disabled(self.is_remote())
                             .icon("share")
                             .icon_color(tint(FUCHSIA_300, 0.65))
                             .badge("v1")
-                            .description("Plan and coordinate agent work"),
-                        MenuAction::new("draft", "Draft")
+                            .description(t("composer.add.orchestrator_desc")),
+                        MenuAction::new("draft", t("composer.add.draft"))
                             .icon("circle-dashed-hi")
-                            .description("Save this message without starting the agent")
+                            .description(t("composer.add.draft_desc"))
                             .disabled(self.busy || self.follow_ups.state.draft.is_some()),
                     ]
                     .into_iter()
@@ -2579,10 +2580,10 @@ impl Conversation {
                         action.checked(checked).into()
                     }),
                 );
-                ("Add to message", items, 250., MenuStyle::Composer)
+                (t("composer.add.header"), items, 250., MenuStyle::Composer)
             }
             ComposerMenu::GitActions => (
-                "Git actions",
+                crate::i18n::t("composer.git_actions"),
                 self.git_action_menu_items(cx),
                 250.,
                 MenuStyle::Composer,
@@ -2623,7 +2624,7 @@ impl Conversation {
                     Vec::new()
                 };
                 items.push(
-                    MenuAction::new("model", "Model")
+                    MenuAction::new("model", crate::i18n::t("composer.model"))
                         .value_image(provider.id())
                         .value(self.model_info().map_or_else(
                             || model_name(provider, self.model.as_deref()),
@@ -2640,17 +2641,17 @@ impl Conversation {
                         })
                         .into(),
                 );
-                ("Model and settings", items, 250., MenuStyle::Settings)
+                (crate::i18n::t("composer.model_and_settings"), items, 250., MenuStyle::Settings)
             }
             ComposerMenu::Recent => (
-                "Recently used models",
+                crate::i18n::t("composer.recent_models"),
                 self.recent_model_items(cx),
                 250.,
                 MenuStyle::Recent,
             ),
             ComposerMenu::Access => {
                 let items = self.mono_access_options();
-                ("Access", items, 288., MenuStyle::Access)
+                (crate::i18n::t("composer.access"), items, 288., MenuStyle::Access)
             }
             ComposerMenu::Setting(ix) => self.mono_setting_menu(ix),
         }
@@ -2850,7 +2851,7 @@ impl Conversation {
             .child(self.background_shelf(window, cx))
             .child(self.message_queue(window, cx))
             .children(if self.is_remote() { None } else { self.auth_notice(cx) })
-            .when(self.settings.worktree_removed,|d|d.child(div().mb_2().p_3().rounded_lg().border_1().border_color(content(0.1)).flex().items_center().gap_3().text_size(px(12.)).child(div().flex_1().child("Worktree deleted. Select a branch or worktree to continue this conversation.")).child(tool_pill("reattach-worktree","Select worktree").child("Select worktree").on_click(cx.listener(|this,_,window,cx|this.open_git(GitMode::Worktree,window,cx))))))
+            .when(self.settings.worktree_removed,|d|d.child(div().mb_2().p_3().rounded_lg().border_1().border_color(content(0.1)).flex().items_center().gap_3().text_size(px(12.)).child(div().flex_1().child(crate::i18n::t("composer.worktree_deleted"))).child(tool_pill("reattach-worktree", crate::i18n::t("composer.select_worktree")).child(crate::i18n::t("composer.select_worktree")).on_click(cx.listener(|this,_,window,cx|this.open_git(GitMode::Worktree,window,cx))))))
             .when_some(self.settings.handoff.clone(), |d, handoff| {
                 d.child(
                     div()
@@ -2865,12 +2866,12 @@ impl Conversation {
                         .text_size(px(12.))
                         .text_color(content(0.7))
                         .child(icon("response-handoff", 14.))
-                        .child(div().min_w_0().flex_1().child(format!(
-                            "Handoff from {} · Add your next instruction below",
-                            Kind::from_id(&handoff.from).label()
+                        .child(div().min_w_0().flex_1().child(crate::i18n::tf(
+                            "composer.handoff",
+                            &[("provider", Kind::from_id(&handoff.from).label())],
                         )))
                         .child(
-                            tool_pill("dismiss-handoff", "Dismiss handoff")
+                            tool_pill("dismiss-handoff", crate::i18n::t("composer.dismiss_handoff"))
                                 .child(icon("close", 12.))
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.settings.handoff = None;
@@ -2949,7 +2950,7 @@ impl Conversation {
                             .px_2()
                             .pb(px(10.))
                             .child(
-                                tool_pill("composer-add", "Add files or choose a mode")
+                                tool_pill("composer-add", crate::i18n::t("composer.add_tooltip"))
                                     .aria_expanded(self.menu_is(ComposerMenu::Add))
                                     .when(self.menu_is(ComposerMenu::Add), |d| d.bg(content(0.2)))
                                     .child(self.add_anchor.probe())
@@ -2976,7 +2977,7 @@ impl Conversation {
                                     .items_center()
                                     .gap_1()
                                     .child(
-                                        tool_pill("composer-model", "Model")
+                                        tool_pill("composer-model", crate::i18n::t("composer.model"))
                                             .min_w_0()
                                             .max_w(px(220.))
                                             .flex_shrink(1.)
@@ -2986,7 +2987,10 @@ impl Conversation {
                                                 self.model_label(),
                                                 trigger_effort
                                                     .as_ref()
-                                                    .map(|effort| format!(", effort {effort}"))
+                                                    .map(|effort| crate::i18n::tf(
+                                                        "composer.effort_suffix",
+                                                        &[("effort", effort)],
+                                                    ))
                                                     .unwrap_or_default()
                                             ))
                                             .child(self.model_anchor.probe())
@@ -3020,10 +3024,10 @@ impl Conversation {
                                     )
                                     .children(controls)
                                     .child(
-                                        tool_pill("composer-access", "Access")
-                                            .aria_label(format!(
-                                                "Access, {}",
-                                                self.settings.access.label()
+                                        tool_pill("composer-access", crate::i18n::t("composer.access"))
+                                            .aria_label(crate::i18n::tf(
+                                                "composer.access_aria",
+                                                &[("value", self.settings.access.label())],
                                             ))
                                             .aria_expanded(self.menu_is(ComposerMenu::Access))
                                             .child(self.access_anchor.probe())
@@ -3073,11 +3077,11 @@ impl Conversation {
             self.git.as_ref().is_some_and(|s| s.linked) || self.settings.worktree_cwd.is_some();
         let new = draft && self.settings.new_worktree;
         let label = if new {
-            "New worktree"
+            crate::i18n::t("composer.workspace.new_worktree")
         } else if linked {
-            "Worktree"
+            crate::i18n::t("composer.workspace.worktree")
         } else {
-            "Current checkout"
+            crate::i18n::t("composer.workspace.current_checkout")
         };
         let enabled = !self.busy && !self.preparing_worktree && self.git.is_some();
         // Still reading git is not unavailable: don't dim, then brighten.
@@ -3092,7 +3096,7 @@ impl Conversation {
                 },
                 label.into(),
             )
-            .aria_label(format!("Workspace {label}"))
+            .aria_label(crate::i18n::tf("composer.workspace_aria", &[("label", label)]))
             .aria_expanded(self.menu_is(ComposerMenu::Workspace))
             .child(self.workspace_anchor.probe())
             .when(dimmed, |d| d.opacity(0.4))
@@ -3108,7 +3112,7 @@ impl Conversation {
             div()
                 .id("composer-workspace")
                 .role(Role::Group)
-                .aria_label(format!("Workspace {label}"))
+                .aria_label(crate::i18n::tf("composer.workspace_aria", &[("label", label)]))
                 .flex_shrink_0()
                 .h(px(24.))
                 .ml(px(-6.))
@@ -3133,13 +3137,23 @@ impl Conversation {
         let ratio = self.context.and_then(|usage| usage.ratio());
         let show_context = ratio.is_some() || draft;
         let headline = ratio
-            .map(|r| format!("{:.0}% context used", r * 100.))
-            .unwrap_or_else(|| "No context used yet".into());
+            .map(|r| {
+                crate::i18n::tf(
+                    "composer.context.used",
+                    &[("pct", &format!("{:.0}", r * 100.))],
+                )
+            })
+            .unwrap_or_else(|| crate::i18n::t("composer.context.none").into());
         let detail = self.context.map(|usage| {
-            format!(
-                "{} / {} tokens",
-                monocode_core::context::format_tokens(usage.used),
-                monocode_core::context::format_tokens(usage.window.unwrap_or(0))
+            crate::i18n::tf(
+                "composer.context.tokens",
+                &[
+                    ("used", &monocode_core::context::format_tokens(usage.used)),
+                    (
+                        "window",
+                        &monocode_core::context::format_tokens(usage.window.unwrap_or(0)),
+                    ),
+                ],
             )
         });
         div()
@@ -3153,7 +3167,7 @@ impl Conversation {
             .when_some(branch, |d, branch| {
                 let detached = !new && self.git.as_ref().is_some_and(|s| s.detached);
                 let label = if detached {
-                    format!("detached {branch}")
+                    crate::i18n::tf("composer.branch.detached", &[("branch", &branch)])
                 } else {
                     branch
                 };
@@ -3161,7 +3175,11 @@ impl Conversation {
                     bar_trigger("composer-branch", "git-branch", label.clone().into())
                         .aria_label(format!(
                             "{} {label}",
-                            if new { "Worktree base" } else { "Branch" }
+                            if new {
+                                crate::i18n::t("composer.branch.worktree_base")
+                            } else {
+                                crate::i18n::t("composer.branch.label")
+                            }
                         ))
                         .aria_description(self.execution_cwd().to_owned())
                         .max_w(px(256.))
@@ -3190,10 +3208,10 @@ impl Conversation {
                             div()
                                 .id("cancel-edit-last-turn")
                                 .role(Role::Button)
-                                .aria_label("Cancel editing")
+                                .aria_label(crate::i18n::t("composer.cancel_editing"))
                                 .text_size(px(11.))
                                 .text_color(content(0.6))
-                                .child("Cancel edit")
+                                .child(crate::i18n::t("composer.cancel_edit"))
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.cancel_edit_last_turn(cx);
                                 })),
@@ -3292,11 +3310,11 @@ impl Conversation {
         // empty or stopping, it rests as a square.
         let face = crate::send_morph::Face {
             label: if busy {
-                "Stop"
+                crate::i18n::t("composer.stop")
             } else if draft {
-                "Save draft"
+                crate::i18n::t("composer.save_draft")
             } else {
-                follow_up.map_or("Send", |(label, _)| label)
+                follow_up.map_or(crate::i18n::t("composer.send"), |(label, _)| label)
             },
             glyph: follow_up.map_or("send", |(_, glyph)| glyph),
             stop: busy,
@@ -3423,9 +3441,12 @@ impl Conversation {
                                 .line_height(px(28.))
                                 .text_color(content(1.))
                                 .truncate()
-                                .child(format!(
-                                    "What should we work on in {}?",
-                                    self.project_appearance.label(&self.summary.cwd)
+                                .child(crate::i18n::tf(
+                                    "composer.empty_prompt",
+                                    &[(
+                                        "project",
+                                        &self.project_appearance.label(&self.summary.cwd),
+                                    )],
                                 )),
                         )
                     })
@@ -3505,21 +3526,34 @@ pub(crate) fn preferred_effort(provider: &str, cx: &gpui::App) -> Option<String>
         .and_then(|prefs| prefs.provider_efforts.get(provider).cloned())
 }
 pub(crate) fn effort_name(value: &str) -> String {
+    use crate::i18n::t;
     match value {
-        "default" => "Default",
-        "none" => "None",
-        "minimal" => "Minimal",
-        "low" => "Low",
-        "medium" => "Medium",
-        "high" => "High",
-        "xhigh" => "Extra High",
-        "max" => "Max",
+        "default" => t("effort.default"),
+        "none" => t("effort.none"),
+        "minimal" => t("effort.minimal"),
+        "low" => t("effort.low"),
+        "medium" => t("effort.medium"),
+        "high" => t("effort.high"),
+        "xhigh" => t("effort.xhigh"),
+        "max" => t("effort.max"),
         "ultra" => "Ultra",
         "ultracode" => "Ultracode",
         "ultrathink" => "Ultrathink",
         other => other,
     }
     .into()
+}
+
+impl Conversation {
+    pub(crate) fn refresh_language(&mut self, cx: &mut Context<Self>) {
+        if self.settings.mono.is_none() {
+            self.input.update(cx, |input, cx| {
+                input.set_placeholder(crate::i18n::t("input.composer.placeholder"), cx);
+                input.set_label(crate::i18n::t("input.composer.label"), cx);
+            });
+        }
+        cx.notify();
+    }
 }
 
 fn model_control_toggle(control: &catalog::ModelControl) -> bool {

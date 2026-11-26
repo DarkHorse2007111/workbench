@@ -123,15 +123,16 @@ impl SidebarList {
 }
 
 fn age_label(updated_at: u64, now: u64) -> &'static str {
+    use crate::i18n::t;
     let today = chrono::DateTime::from_timestamp_millis(now.min(i64::MAX as u64) as i64)
         .map(|t| t.with_timezone(&chrono::Local).date_naive());
     let day = chrono::DateTime::from_timestamp_millis(updated_at.min(i64::MAX as u64) as i64)
         .map(|t| t.with_timezone(&chrono::Local).date_naive());
     match today.zip(day).map(|(today, day)| (today - day).num_days()) {
-        Some(days) if days <= 0 => "Today",
-        Some(1) => "Yesterday",
-        Some(2..=6) => "Last 7 days",
-        _ => "Older",
+        Some(days) if days <= 0 => t("sidebar.age.today"),
+        Some(1) => t("sidebar.age.yesterday"),
+        Some(2..=6) => t("sidebar.age.last_7_days"),
+        _ => t("sidebar.age.older"),
     }
 }
 
@@ -361,7 +362,7 @@ impl Shell {
         }
         if first {
             rows.push(Row::Heading {
-                label: "Sessions",
+                label: crate::i18n::t("sidebar.sessions"),
                 first: true,
             });
             if entries.is_empty() {
@@ -491,8 +492,8 @@ impl Shell {
                     })
                     .unwrap_or_else(|| div().into_any());
             }
-            Row::Pinned => section_label("Pinned").into_any(),
-            Row::Folders => section_label("Folders").into_any(),
+            Row::Pinned => section_label(crate::i18n::t("sidebar.pinned")).into_any(),
+            Row::Folders => section_label(crate::i18n::t("sidebar.folders")).into_any(),
             Row::Group(entry) => {
                 if let Entry::Folder { id, .. } = &entry
                     && let Some(anchor) = self.folder_bounds.get(id)
@@ -542,9 +543,9 @@ impl Shell {
                 .text_size(px(12.))
                 .text_color(rgb(MUTED))
                 .child(if self.query.is_empty() {
-                    "No sessions yet"
+                    crate::i18n::t("sidebar.empty")
                 } else {
-                    "No matching sessions"
+                    crate::i18n::t("sidebar.empty_search")
                 })
                 .into_any(),
         };
@@ -562,35 +563,36 @@ const TRAILING_SLOT: f32 = 14.;
 
 impl Shell {
     pub(super) fn sidebar_options_menu_items(&self) -> Vec<MenuItem> {
+        use crate::i18n::t;
         vec![
-            MenuAction::new("sidebar-search", "Search")
+            MenuAction::new("sidebar-search", t("sidebar.opt.search"))
                 .icon("search")
                 .toggle(self.workspace.sidebar_search_visible)
                 .into(),
-            MenuAction::new("sidebar-notes", "Notes")
+            MenuAction::new("sidebar-notes", t("sidebar.opt.notes"))
                 .icon("note")
                 .toggle(self.workspace.sidebar_notes_visible)
                 .disabled(!self.workspace.preferences.notes)
                 .into(),
-            MenuAction::new("sidebar-automations", "Automations")
+            MenuAction::new("sidebar-automations", t("sidebar.opt.automations"))
                 .icon("zap")
                 .toggle(self.workspace.sidebar_automations_visible)
                 .into(),
-            MenuAction::new("sidebar-inbox", "Inbox")
+            MenuAction::new("sidebar-inbox", t("sidebar.opt.inbox"))
                 .icon("inbox")
                 .toggle(self.workspace.sidebar_inbox_visible)
                 .into(),
-            MenuAction::new("sidebar-monos", "Monos")
+            MenuAction::new("sidebar-monos", t("sidebar.opt.monos"))
                 .icon("ghost")
                 .toggle(self.workspace.preferences.monos)
                 .into(),
-            MenuAction::new("sidebar-activity", "Activity")
+            MenuAction::new("sidebar-activity", t("sidebar.opt.activity"))
                 .icon("response-activity")
                 .toggle(self.workspace.sidebar_activity_visible)
                 .disabled(!self.workspace.preferences.working_agents)
                 .into(),
             MenuItem::Separator,
-            MenuAction::new("compact-session-cards", "Compact view")
+            MenuAction::new("compact-session-cards", t("sidebar.opt.compact"))
                 .icon("list-bullet")
                 .toggle(self.workspace.compact_session_cards)
                 .into(),
@@ -694,7 +696,7 @@ impl Shell {
                                 .text_color(content(0.35))
                                 .group_hover("rail-search", |s| s.text_color(content(0.7))),
                         )
-                        .child(div().flex_1().min_w_0().h(px(20.)).child("Search"))
+                        .child(div().flex_1().min_w_0().h(px(20.)).child(crate::i18n::t("sidebar.nav.search")))
                         .child(
                             // The shortcut span sits outside the label's `font-medium`.
                             div()
@@ -711,13 +713,13 @@ impl Shell {
             })
             .children(
                 [
-                    ("New", "square-plus"),
-                    ("Inbox", "inbox"),
-                    ("Notes", "note"),
-                    ("Automations", "zap"),
+                    ("New", crate::i18n::t("sidebar.nav.new"), "square-plus"),
+                    ("Inbox", crate::i18n::t("app_view.inbox"), "inbox"),
+                    ("Notes", crate::i18n::t("app_view.notes"), "note"),
+                    ("Automations", crate::i18n::t("app_view.automations"), "zap"),
                 ]
                 .into_iter()
-                .filter(|(label, _)| match *label {
+                .filter(|(key, _, _)| match *key {
                     // Only the Focused layout lists New here.
                     "New" => focused,
                     "Notes" => {
@@ -727,27 +729,31 @@ impl Shell {
                     "Inbox" => self.workspace.sidebar_inbox_visible,
                     _ => true,
                 })
-                .map(|(label, glyph)| {
-                    let glyph = if self.workspace.classic_layout && label == "Notes" {
+                .map(|(key, label, glyph)| {
+                    let glyph = if self.workspace.classic_layout && key == "Notes" {
                         "file"
                     } else {
                         glyph
                     };
-                    let selected = if label == "New" {
+                    let selected = if key == "New" {
                         blank_session
                     } else {
                         self.app_view_label() == Some(label)
                     };
-                    let unread = label == "Inbox"
+                    let unread = key == "Inbox"
                         && self
                             .inbox
                             .as_ref()
                             .is_some_and(|inbox| inbox.read(cx).unread_count() > 0);
                     div()
-                        .id(label)
-                        .debug_selector(move || format!("sidebar-navigation-{label}"))
+                        .id(key)
+                        .debug_selector(move || format!("sidebar-navigation-{key}"))
                         .role(Role::Button)
-                        .aria_label(if unread { "Inbox, new items" } else { label })
+                        .aria_label(if unread {
+                            crate::i18n::t("sidebar.nav.inbox_unread")
+                        } else {
+                            label
+                        })
                         .aria_selected(selected)
                         .cursor_pointer()
                         .group("rail-action")
@@ -759,7 +765,7 @@ impl Shell {
                         .gap_2()
                         .text_size(px(14.))
                         .font_weight(FontWeight::MEDIUM)
-                        .text_color(content(if selected || self.sidebar_hover == Some(label) {
+                        .text_color(content(if selected || self.sidebar_hover == Some(key) {
                             1.
                         } else {
                             0.5
@@ -773,7 +779,7 @@ impl Shell {
                         })))
                         .child(div().flex_1().child(label))
                         .when_some(
-                            match label {
+                            match key {
                                 "New" => Some(format!("{MOD}T").into_any_element()),
                                 "Notes" => self
                                     .note_count
@@ -798,7 +804,7 @@ impl Shell {
                                 row.child(
                                     div()
                                         .debug_selector(move || {
-                                            format!("sidebar-navigation-trailing-{label}")
+                                            format!("sidebar-navigation-trailing-{key}")
                                         })
                                         .w(px(TRAILING_SLOT))
                                         .flex_shrink_0()
@@ -811,7 +817,7 @@ impl Shell {
                                 )
                             },
                         )
-                        .on_click(cx.listener(move |this, _, window, cx| match label {
+                        .on_click(cx.listener(move |this, _, window, cx| match key {
                             "New" => this.new_chat(cx),
                             "Inbox" => this.open_inbox(window, cx),
                             "Notes" => this.open_notes(window, cx),
@@ -820,8 +826,8 @@ impl Shell {
                         }))
                         .on_hover(cx.listener(move |this, hovered, _, cx| {
                             if *hovered {
-                                this.sidebar_hover = Some(label);
-                            } else if this.sidebar_hover == Some(label) {
+                                this.sidebar_hover = Some(key);
+                            } else if this.sidebar_hover == Some(key) {
                                 this.sidebar_hover = None;
                             }
                             this.notify_navigation(cx);
@@ -857,7 +863,7 @@ impl Shell {
             div()
                 .id("filter-sessions")
                 .role(Role::Button)
-                .aria_label("Filter sessions")
+                .aria_label(crate::i18n::t("sidebar.filter_sessions"))
                 .aria_expanded(self.menu_open(&MenuTarget::SessionFilter))
                 .cursor_pointer()
                 .group("classic-filter")
@@ -874,7 +880,11 @@ impl Shell {
                         .group_hover("classic-filter", |s| s.text_color(content(1.))),
                 )
         } else {
-            icon_button("filter-sessions", "Filter sessions", "filter")
+            icon_button(
+                "filter-sessions",
+                crate::i18n::t("sidebar.filter_sessions"),
+                "filter",
+            )
         };
         button
             .debug_selector(|| "sidebar-filter-button".into())

@@ -1,4 +1,5 @@
 //! GeneralPage and UpdateRow.
+use crate::i18n::{t, tf};
 use crate::notifications::updater::{self, Action};
 use crate::settings::{
     SettingsView,
@@ -14,24 +15,27 @@ impl SettingsView {
             self.row(
                 Some("sounds"),
                 true,
-                "Sounds",
-                Some("Play sounds for activity, completed turns, and updates.".into()),
-                vec![
-                    self.toggle("sounds", "Sounds", p.sounds, false, cx, |this, on, cx| {
-                        this.update(cx, |p| p.sounds = on)
-                    }),
-                ],
+                t("settings.general.sounds.title"),
+                Some(t("settings.general.sounds.desc").into()),
+                vec![self.toggle(
+                    "sounds",
+                    t("settings.general.sounds.title"),
+                    p.sounds,
+                    false,
+                    cx,
+                    |this, on, cx| this.update(cx, |p| p.sounds = on),
+                )],
             ),
             self.row(
                 Some("notifications"),
                 false,
-                "Notifications",
-                Some("Alert when reminders are due or agents finish or need input.".into()),
+                t("settings.general.notifications.title"),
+                Some(t("settings.general.notifications.desc").into()),
                 {
                     let mut controls = self.notification_permission_controls(cx);
                     controls.push(self.toggle(
                         "notifications",
-                        "Notifications",
+                        t("settings.general.notifications.title"),
                         p.notifications,
                         false,
                         cx,
@@ -48,15 +52,36 @@ impl SettingsView {
         ];
         let mut workspace = vec![
             self.row(
-                Some("file-tabs"),
+                Some("language"),
                 true,
-                "File tabs",
-                Some("Choose where files open.".into()),
+                t("settings.general.language.title"),
+                Some(t("settings.general.language.desc").into()),
+                vec![self.segmented(
+                    "language",
+                    t("settings.general.language.title"),
+                    &p.language,
+                    &[
+                        ("system", t("settings.general.language.system")),
+                        ("zh-CN", "中文"),
+                        ("en", "English"),
+                    ],
+                    cx,
+                    |this, v, cx| this.update(cx, |p| p.language = v.into()),
+                )],
+            ),
+            self.row(
+                Some("file-tabs"),
+                false,
+                t("settings.general.file_tabs.title"),
+                Some(t("settings.general.file_tabs.desc").into()),
                 vec![self.segmented(
                     "file-tabs",
-                    "File tabs",
+                    t("settings.general.file_tabs.title"),
                     &p.file_tabs,
-                    &[("pane", "Beside chat"), ("workspace", "Top bar")],
+                    &[
+                        ("pane", t("settings.general.file_tabs.pane")),
+                        ("workspace", t("settings.general.file_tabs.workspace")),
+                    ],
                     cx,
                     |this, v, cx| this.update(cx, |p| p.file_tabs = v.into()),
                 )],
@@ -64,11 +89,11 @@ impl SettingsView {
             self.row(
                 Some("file-word-wrap"),
                 false,
-                "Word wrap",
-                Some("Wrap long lines to fit the editor.".into()),
+                t("settings.general.word_wrap.title"),
+                Some(t("settings.general.word_wrap.desc").into()),
                 vec![self.toggle(
                     "file-word-wrap",
-                    "Word wrap",
+                    t("settings.general.word_wrap.title"),
                     p.file_word_wrap,
                     false,
                     cx,
@@ -78,11 +103,11 @@ impl SettingsView {
             self.row(
                 Some("tab-animations"),
                 false,
-                "Tab animations",
-                Some("Animate tabs as they open and close.".into()),
+                t("settings.general.tab_animations.title"),
+                Some(t("settings.general.tab_animations.desc").into()),
                 vec![self.toggle(
                     "tab-animations",
-                    "Tab animations",
+                    t("settings.general.tab_animations.title"),
                     p.tab_animations,
                     false,
                     cx,
@@ -92,45 +117,50 @@ impl SettingsView {
             self.row(
                 Some("notes"),
                 false,
-                "Notes",
-                Some("Show Notes in project navigation. Mention saved notes with @note.".into()),
-                vec![
-                    self.toggle("notes", "Notes", p.notes, false, cx, |this, on, cx| {
-                        this.update(cx, |p| p.notes = on)
-                    }),
-                ],
+                t("settings.general.notes.title"),
+                Some(t("settings.general.notes.desc").into()),
+                vec![self.toggle(
+                    "notes",
+                    t("settings.general.notes.title"),
+                    p.notes,
+                    false,
+                    cx,
+                    |this, on, cx| this.update(cx, |p| p.notes = on),
+                )],
             ),
         ];
         if cfg!(target_os = "macos") {
+            let shortcut = super::keybindings::quick_composer_label(&p);
             workspace.push(self.row(
                 Some("quick-composer"),
                 false,
-                "Quick composer",
-                Some(format!(
-                    "Press {} from any app. Return starts a session in the background; ⌘Return opens it. Change the shortcut in Keybindings.",
-                    super::keybindings::quick_composer_label(&p)
-                ).into()),
-                {let mut controls=Vec::new();if let Some(error)=&self.ctx.quick_error{controls.push(super::super::widgets::note(error.clone()));}controls.push(self.toggle(
-                    "quick-composer",
-                    "Quick composer",
-                    p.quick_composer,
-                    false,
-                    cx,
-                    |this, on, cx| this.update(cx, |p| p.quick_composer = on),
-                ));controls},
+                t("settings.general.quick_composer.title"),
+                Some(tf("settings.general.quick_composer.desc", &[("shortcut", &shortcut)]).into()),
+                {
+                    let mut controls = Vec::new();
+                    if let Some(error) = &self.ctx.quick_error {
+                        controls.push(super::super::widgets::note(error.clone()));
+                    }
+                    controls.push(self.toggle(
+                        "quick-composer",
+                        t("settings.general.quick_composer.title"),
+                        p.quick_composer,
+                        false,
+                        cx,
+                        |this, on, cx| this.update(cx, |p| p.quick_composer = on),
+                    ));
+                    controls
+                },
             ));
         }
         workspace.push(self.row(
             Some("search-panel"),
             false,
-            "Search as command panel",
-            Some(
-                "Open search as a floating panel over your work instead of a page with its own tab."
-                    .into(),
-            ),
+            t("settings.general.search_panel.title"),
+            Some(t("settings.general.search_panel.desc").into()),
             vec![self.toggle(
                 "search-panel",
-                "Search as command panel",
+                t("settings.general.search_panel.title"),
                 p.search_panel,
                 false,
                 cx,
@@ -140,11 +170,11 @@ impl SettingsView {
         workspace.push(self.row(
             Some("working-agents"),
             false,
-            "Working agents",
-            Some("Show active chats across projects. Finished chats stay until opened.".into()),
+            t("settings.general.working_agents.title"),
+            Some(t("settings.general.working_agents.desc").into()),
             vec![self.toggle(
                 "working-agents",
-                "Working agents",
+                t("settings.general.working_agents.title"),
                 p.working_agents,
                 false,
                 cx,
@@ -154,13 +184,11 @@ impl SettingsView {
         workspace.push(self.row(
             Some("action-opens-terminal"),
             false,
-            "Show terminal for actions",
-            Some(
-                "Open the terminal when an action runs. Off, actions run in the background.".into(),
-            ),
+            t("settings.general.action_terminal.title"),
+            Some(t("settings.general.action_terminal.desc").into()),
             vec![self.toggle(
                 "action-opens-terminal",
-                "Show terminal for actions",
+                t("settings.general.action_terminal.title"),
                 p.action_opens_terminal,
                 false,
                 cx,
@@ -170,13 +198,17 @@ impl SettingsView {
         workspace.push(self.row(
             Some("terminal-placement"),
             false,
-            "Terminal",
-            Some("Where new terminals open: docked below the chat, as a tab in the right panel (Focused layout), or as their own tabs in the title bar.".into()),
+            t("settings.general.terminal.title"),
+            Some(t("settings.general.terminal.desc").into()),
             vec![self.segmented(
                 "terminal-placement",
-                "Terminal",
+                t("settings.general.terminal.title"),
                 p.terminal_placement(),
-                &[("bottom", "Bottom"), ("panel", "Side panel"), ("title", "Title bar")],
+                &[
+                    ("bottom", t("settings.general.terminal.bottom")),
+                    ("panel", t("settings.general.terminal.panel")),
+                    ("title", t("settings.general.terminal.title_bar")),
+                ],
                 cx,
                 |this, v, cx| this.update(cx, |p| p.set_terminal_placement(v)),
             )],
@@ -185,11 +217,11 @@ impl SettingsView {
             workspace.push(self.row(
                 Some("close-to-tray"),
                 false,
-                "Close to tray",
-                Some("Closing a window hides it to the system tray instead of quitting, so running agents keep going. Reopen from the tray icon, and quit for real from its menu. Turn this off to have close end the window.".into()),
+                t("settings.general.close_to_tray.title"),
+                Some(t("settings.general.close_to_tray.desc").into()),
                 vec![self.toggle(
                     "close-to-tray",
-                    "Close to tray",
+                    t("settings.general.close_to_tray.title"),
                     p.close_to_tray,
                     false,
                     cx,
@@ -198,64 +230,72 @@ impl SettingsView {
             ));
         }
         let version = crate::notifications::updater::version();
-        let about = vec![
-            self.row(
-                Some("update"),
-                true,
+        let about = vec![self.row(
+            Some("update"),
+            true,
+            div()
+                .flex()
+                .items_baseline()
+                .gap_2()
+                .child(t("settings.general.version.title"))
+                .child(
+                    div()
+                        .font_family(crate::fonts::mono())
+                        .text_size(px(12.))
+                        .font_weight(FontWeight::NORMAL)
+                        .text_color(content(0.45))
+                        .child(version),
+                ),
+            Some(
+                cx.try_global::<updater::Shared>()
+                    .and_then(|shared| updater::status(&shared.0, cx))
+                    .unwrap_or_else(|| t("settings.general.version.desc").into())
+                    .into(),
+            ),
+            vec![
                 div()
                     .flex()
-                    .items_baseline()
+                    .items_center()
                     .gap_2()
-                    .child("Version")
                     .child(
-                        div()
-                            .font_family(crate::fonts::mono())
-                            .text_size(px(12.))
-                            .font_weight(FontWeight::NORMAL)
-                            .text_color(content(0.45))
-                            .child(version),
-                    ),
-                Some(
-                    cx.try_global::<updater::Shared>()
-                        .and_then(|shared| updater::status(&shared.0, cx))
-                        .unwrap_or_else(|| {
-                            "View release notes and check for app and agent updates.".into()
-                        })
-                        .into(),
-                ),
-                vec![
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap_2()
-                        .child(
-                            secondary_button("whats-new", "What's new", false, false)
-                                .child("What's new")
-                                .on_click(cx.listener(|_, _, _, cx| {
-                                    cx.emit(crate::settings::SettingsEvent::WhatsNew)
-                                })),
+                        secondary_button(
+                            "whats-new",
+                            t("settings.general.whats_new"),
+                            false,
+                            false,
                         )
-                        .child(
-                            secondary_button(
-                                "check-harness-updates",
-                                "Check harness updates",
-                                false,
-                                false,
-                            )
-                            .child("Check harness updates")
-                            .on_click(cx.listener(|_, _, _, cx| {
-                                cx.emit(crate::settings::SettingsEvent::CheckHarnessUpdates)
-                            })),
+                        .child(t("settings.general.whats_new"))
+                        .on_click(cx.listener(|_, _, _, cx| {
+                            cx.emit(crate::settings::SettingsEvent::WhatsNew)
+                        })),
+                    )
+                    .child(
+                        secondary_button(
+                            "check-harness-updates",
+                            t("settings.general.check_harness"),
+                            false,
+                            false,
                         )
-                        .child(self.app_update_button(cx))
-                        .into_any_element(),
-                ],
-            ),
-        ];
+                        .child(t("settings.general.check_harness"))
+                        .on_click(cx.listener(|_, _, _, cx| {
+                            cx.emit(crate::settings::SettingsEvent::CheckHarnessUpdates)
+                        })),
+                    )
+                    .child(self.app_update_button(cx))
+                    .into_any_element(),
+            ],
+        )];
         vec![
-            self.group(None, true, "Alerts", None, None, alerts),
-            self.group(None, false, "Workspace", None, None, workspace),
-            self.group(None, false, "About", None, None, about),
+            self.group(None, true, t("settings.general.group.alerts"), None, None, alerts),
+            self.group(
+                None,
+                false,
+                t("settings.general.group.workspace"),
+                None,
+                None,
+                workspace,
+            ),
+            self.group(None, false, t("settings.general.group.about"), None, None, about),
         ]
     }
 }
@@ -267,7 +307,7 @@ impl SettingsView {
             .map(|shared| shared.0.clone());
         match updater.as_ref().map(|u| updater::action(u, cx)) {
             Some(Action::Install(version)) => {
-                let label = format!("Update to {version}");
+                let label = tf("settings.general.update_to", &[("version", &version)]);
                 let mut ink = shell_fill();
                 ink.a = 1.;
                 primary_button("check-updates", label.clone(), false)
@@ -286,15 +326,18 @@ impl SettingsView {
                     .child(label)
                     .into_any_element()
             }
-            Some(Action::Check) | None => {
-                secondary_button("check-updates", "Check for updates", false, false)
-                    .child(icon("refresh-cw", 14.).text_color(content(0.7)))
-                    .child("Check for updates")
-                    .on_click(cx.listener(|_, _, _, cx| {
-                        cx.emit(crate::settings::SettingsEvent::CheckAppUpdates)
-                    }))
-                    .into_any_element()
-            }
+            Some(Action::Check) | None => secondary_button(
+                "check-updates",
+                t("settings.general.check_updates"),
+                false,
+                false,
+            )
+            .child(icon("refresh-cw", 14.).text_color(content(0.7)))
+            .child(t("settings.general.check_updates"))
+            .on_click(cx.listener(|_, _, _, cx| {
+                cx.emit(crate::settings::SettingsEvent::CheckAppUpdates)
+            }))
+            .into_any_element(),
         }
     }
 }

@@ -1027,9 +1027,9 @@ impl gpui::Render for Notes {
         let list = div().relative().w(px(self.list_width)).h_full().flex_shrink_0().min_h_0().flex().flex_col().border_r_1().border_color(content(0.07))
             .child(div().h(px(36.)).flex_shrink_0().px_2().flex().items_center().gap_1().border_b_1().border_color(content(0.07)).child(icon("search", 12.))
                 .child(div().flex_1().min_w_0().child(self.query.clone()))
-                .child(icon_button("create-note", "New note", "plus").on_click(cx.listener(|this, _, window, cx| this.create(window, cx)))))
-            .child(div().id("notes-list").role(Role::ListBox).aria_label("Saved notes").flex_1().min_h_0().overflow_y_scroll().p(px(6.))
-                .when(visible.is_empty(), |d| d.child(div().px_1p5().py_2().text_size(px(12.)).text_color(content(0.5)).child(if self.loading { "Loading notes…" } else if !query.trim().is_empty() { "No matching notes" } else { "No notes yet. Save a turn from the transcript, or create one here." })))
+                .child(icon_button("create-note", crate::i18n::t("notes.new_note"), "plus").on_click(cx.listener(|this, _, window, cx| this.create(window, cx)))))
+            .child(div().id("notes-list").role(Role::ListBox).aria_label(crate::i18n::t("notes.saved_notes")).flex_1().min_h_0().overflow_y_scroll().p(px(6.))
+                .when(visible.is_empty(), |d| d.child(div().px_1p5().py_2().text_size(px(12.)).text_color(content(0.5)).child(if self.loading { crate::i18n::t("notes.loading") } else if !query.trim().is_empty() { crate::i18n::t("notes.empty_search") } else { crate::i18n::t("notes.empty") })))
                 .children(visible.iter().enumerate().map(|(ix, note)| {
                     let id = note.id.clone();
                     let active = self.selected.as_ref() == Some(&id);
@@ -1045,7 +1045,7 @@ impl gpui::Render for Notes {
                             .when(note.tags.len() > 3, |d| d.child(div().text_size(px(10.)).text_color(content(0.4)).child(format!("+{}", note.tags.len() - 3))))))
                         .on_click(cx.listener(move |this, _, _, cx| this.select(id.clone(), cx)))
                 })))
-            .child(div().id("resize-notes-list").role(Role::Splitter).aria_label("Resize notes list").absolute().top_0().bottom_0().right(px(-3.)).w(px(6.)).cursor(CursorStyle::ResizeLeftRight).hover(|style| style.bg(content(0.1)))
+            .child(div().id("resize-notes-list").role(Role::Splitter).aria_label(crate::i18n::t("notes.resize_list")).absolute().top_0().bottom_0().right(px(-3.)).w(px(6.)).cursor(CursorStyle::ResizeLeftRight).hover(|style| style.bg(content(0.1)))
                 .on_mouse_down(MouseButton::Left, cx.listener(|this, event: &gpui::MouseDownEvent, _, cx| { if event.click_count == 2 { this.list_width = 280.; } else { this.resize = Some((event.position.x.as_f32(), this.list_width)); } cx.notify(); })));
         let detail = if let Some(note) = self.draft(cx) {
             self.detail(note, cx)
@@ -1060,13 +1060,13 @@ impl gpui::Render for Notes {
                 .text_size(px(13.))
                 .text_color(content(0.45))
                 .child(icon("note", 24.))
-                .child("Select a note")
+                .child(crate::i18n::t("notes.select_note"))
                 .into_any_element()
         };
         div()
             .id("notes-view")
             .role(Role::Region)
-            .aria_label("Notes")
+            .aria_label(crate::i18n::t("app_view.notes"))
             .size_full()
             .flex()
             .flex_col()
@@ -1149,9 +1149,9 @@ impl gpui::Render for Notes {
                             div()
                                 .id("retry-note-save")
                                 .role(Role::Button)
-                                .aria_label("Retry saving note")
+                                .aria_label(crate::i18n::t("notes.retry_save"))
                                 .underline()
-                                .child("Retry")
+                                .child(crate::i18n::t("common.retry"))
                                 .on_click(cx.listener(|this, _, _, cx| this.flush(cx))),
                         ),
                 )

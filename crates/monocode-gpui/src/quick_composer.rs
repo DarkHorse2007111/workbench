@@ -35,44 +35,25 @@ const PICKER_RESIZE: f32 = 0.24;
 const PICKER_FADE_DELAY: f32 = 0.04;
 const PICKER_FADE: f32 = 0.18;
 /// Commands the floating composer offers after a leading `/`.
-const COMMANDS: [(Command, &str); 4] = [
-    (
-        Command::Plan,
-        "Create a reviewable implementation plan before changing files.",
-    ),
-    (
-        Command::Operator,
-        "Give this thread access to MonoCode sessions, folders, and notes.",
-    ),
-    (Command::Orchestrator, "Plan and coordinate agent work."),
-    (
-        Command::Draft,
-        "Save this message without starting the agent.",
-    ),
-];
+fn commands() -> [(Command, &'static str); 4] {
+    use crate::i18n::t;
+    [
+        (Command::Plan, t("quick.cmd.plan")),
+        (Command::Operator, t("quick.cmd.operator")),
+        (Command::Orchestrator, t("quick.cmd.orchestrator")),
+        (Command::Draft, t("quick.cmd.draft")),
+    ]
+}
 /// RUNTIME_MODES, with their icons and hints.
-const PERMISSIONS: [(AccessMode, &str, &str); 4] = [
-    (
-        AccessMode::Supervised,
-        "lock",
-        "Ask before commands and file changes.",
-    ),
-    (
-        AccessMode::AutoAcceptEdits,
-        "pencil",
-        "Auto-approve edits, ask before other actions.",
-    ),
-    (
-        AccessMode::Auto,
-        "sparkles",
-        "An AI reviewer can approve or deny actions.",
-    ),
-    (
-        AccessMode::FullAccess,
-        "shield",
-        "Allow commands, edits, and supported MCP confirmations in non-plan turns without prompts.",
-    ),
-];
+fn permissions() -> [(AccessMode, &'static str, &'static str); 4] {
+    use crate::i18n::t;
+    [
+        (AccessMode::Supervised, "lock", t("quick.perm.supervised")),
+        (AccessMode::AutoAcceptEdits, "pencil", t("quick.perm.auto_edits")),
+        (AccessMode::Auto, "sparkles", t("quick.perm.auto")),
+        (AccessMode::FullAccess, "shield", t("quick.perm.full")),
+    ]
+}
 
 #[derive(Clone)]
 pub(crate) struct Launch {
@@ -241,8 +222,14 @@ impl QuickComposer {
             input.enable_inline_commands(cx);
             input
         });
-        let query =
-            cx.new(|cx| input::Input::field("Find a project", "Find a project", content(0.35), cx));
+        let query = cx.new(|cx| {
+            input::Input::field(
+                crate::i18n::t("quick.find_project"),
+                crate::i18n::t("quick.find_project"),
+                content(0.35),
+                cx,
+            )
+        });
         let subscriptions = vec![
             cx.subscribe(&input, |this, _, _: &input::Submitted, cx| {
                 this.launch(false, cx)
@@ -337,12 +324,14 @@ impl QuickComposer {
     }
     fn update_placeholder(&mut self, cx: &mut Context<Self>) {
         let text = if self.cwd.is_empty() {
-            "Open a project in MonoCode first".to_owned()
+            crate::i18n::t("quick.placeholder.open_project").to_owned()
         } else {
-            format!(
-                "Start a {} session in {}…",
-                self.kind.label(),
-                crate::workspace::project_name(&self.cwd)
+            crate::i18n::tf(
+                "quick.placeholder.start_in",
+                &[
+                    ("provider", self.kind.label()),
+                    ("project", &crate::workspace::project_name(&self.cwd)),
+                ],
             )
         };
         self.input
@@ -554,7 +543,7 @@ impl QuickComposer {
                 self.models = Some(list);
             }
             Picker::Permissions => {
-                self.highlight = PERMISSIONS
+                self.highlight = permissions()
                     .iter()
                     .position(|(mode, ..)| *mode == self.access)
                     .unwrap_or(0);
@@ -630,7 +619,7 @@ impl QuickComposer {
     fn command_options(&self, cx: &App) -> Vec<(Command, &'static str)> {
         let content = self.input.read(cx).content.clone();
         let query = content.strip_prefix('/').unwrap_or("").to_lowercase();
-        COMMANDS
+        commands()
             .into_iter()
             .filter(|(command, _)| command.name().contains(&query))
             .collect()
@@ -667,7 +656,7 @@ impl QuickComposer {
         let count = match self.picker {
             Some(Picker::Commands) => self.command_options(cx).len(),
             Some(Picker::Project) => self.project_options(cx).len(),
-            Some(Picker::Permissions) => PERMISSIONS.len(),
+            Some(Picker::Permissions) => permissions().len(),
             _ => return,
         };
         if count > 0 {
@@ -683,7 +672,7 @@ impl QuickComposer {
         self.close_picker(window, cx);
     }
     fn choose_permission(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some((mode, ..)) = PERMISSIONS.get(ix) {
+        if let Some((mode, ..)) = permissions().get(ix) {
             self.access = *mode;
         }
         self.close_picker(window, cx);
@@ -941,9 +930,9 @@ impl QuickComposer {
             && !matches!(self.picker, Some(p) if !matches!(p, Picker::Workspace | Picker::Branch))
             && self.git.as_ref().is_some_and(|g| g.current.is_some());
         let label = if new {
-            "New worktree"
+            crate::i18n::t("composer.workspace.new_worktree")
         } else {
-            "Current checkout"
+            crate::i18n::t("composer.workspace.current_checkout")
         };
         let current = self.git.as_ref().and_then(|g| g.current.clone());
         let base = self
@@ -953,13 +942,13 @@ impl QuickComposer {
             .or(current.clone())
             .unwrap_or_else(|| "HEAD".into());
         let branch = if new {
-            format!("From {base}")
+            crate::i18n::tf("quick.branch.from", &[("base", &base)])
         } else {
             current.unwrap_or_else(|| {
                 if self.git_settled {
-                    "No repo".into()
+                    crate::i18n::t("quick.branch.no_repo").into()
                 } else {
-                    "Loading…".into()
+                    crate::i18n::t("quick.branch.loading").into()
                 }
             })
         };
@@ -971,7 +960,7 @@ impl QuickComposer {
                     .any(|w| !w.main && Some(w.path.as_str()) == self.workspace.tree.as_deref())
             });
         let project = if self.cwd.is_empty() {
-            "No project".to_owned()
+            crate::i18n::t("quick.no_project").to_owned()
         } else {
             self.project_label(&self.cwd)
         };
@@ -986,7 +975,7 @@ impl QuickComposer {
             .child(
                 pill(
                     "quick-workspace",
-                    format!("Workspace {label}"),
+                    crate::i18n::tf("composer.workspace_aria", &[("label", label)]),
                     self.picker == Some(Picker::Workspace),
                     0.55,
                 )
@@ -1017,9 +1006,9 @@ impl QuickComposer {
                 pill(
                     "quick-branch",
                     if new {
-                        format!("Create worktree from {base}")
+                        crate::i18n::tf("quick.branch.create_from", &[("base", &base)])
                     } else {
-                        "Choose branch".into()
+                        crate::i18n::t("quick.branch.choose").into()
                     },
                     self.picker == Some(Picker::Branch),
                     0.55,
@@ -1059,7 +1048,7 @@ impl QuickComposer {
                             .bg(content(0.08))
                             .text_size(px(10.))
                             .text_color(content(0.45))
-                            .child("Worktree"),
+                            .child(crate::i18n::t("composer.workspace.worktree")),
                     )
                 })
                 .on_click(cx.listener(move |this, _, window, cx| {
@@ -1071,7 +1060,7 @@ impl QuickComposer {
             .child(
                 pill(
                     "quick-project",
-                    "Project (⌘P)",
+                    crate::i18n::t("quick.project_pill"),
                     self.picker == Some(Picker::Project),
                     0.55,
                 )
@@ -1246,14 +1235,14 @@ impl QuickComposer {
                 .on_click(cx.listener(|this, _, window, cx| this.open(Picker::Model, window, cx))),
             )
             .when(self.kind != Kind::Fx, |d| {
-                let permission = PERMISSIONS
+                let permission = permissions()
                     .iter()
                     .find(|(mode, ..)| *mode == self.access)
                     .map_or("lock", |(_, icon, _)| *icon);
                 d.child(
                     pill(
                         "quick-permissions",
-                        "Permissions",
+                        crate::i18n::t("quick.permissions"),
                         self.picker == Some(Picker::Permissions),
                         0.7,
                     )
@@ -1290,7 +1279,7 @@ impl QuickComposer {
                                 div()
                                     .id("quick-attaching")
                                     .role(Role::Status)
-                                    .child("Adding attachment…"),
+                                    .child(crate::i18n::t("quick.adding_attachment")),
                             )
                         } else if let Some(error) = self.error.clone() {
                             d.child(
@@ -1307,7 +1296,7 @@ impl QuickComposer {
                                     .items_center()
                                     .gap_1()
                                     .child(kbd("↵"))
-                                    .child("start"),
+                                    .child(crate::i18n::t("quick.hint.start")),
                             )
                             .child(
                                 div()
@@ -1315,7 +1304,7 @@ impl QuickComposer {
                                     .items_center()
                                     .gap_1()
                                     .child(kbd("⌘↵"))
-                                    .child("start and open"),
+                                    .child(crate::i18n::t("quick.hint.start_and_open")),
                             )
                         }
                     })
@@ -1323,7 +1312,11 @@ impl QuickComposer {
                         div()
                             .id("quick-send")
                             .role(Role::Button)
-                            .aria_label(if draft { "Save draft" } else { "Start" })
+                            .aria_label(if draft {
+                                crate::i18n::t("composer.save_draft")
+                            } else {
+                                crate::i18n::t("quick.start")
+                            })
                             .px(px(10.))
                             .py_1()
                             .rounded(px(6.))
@@ -1333,7 +1326,11 @@ impl QuickComposer {
                             .text_color(white(1.))
                             .when(!can_submit, |d| d.opacity(0.4))
                             .when(can_submit, |d| d.cursor_pointer())
-                            .child(if draft { "Save draft" } else { "Start" })
+                            .child(if draft {
+                                crate::i18n::t("composer.save_draft")
+                            } else {
+                                crate::i18n::t("quick.start")
+                            })
                             .on_click(cx.listener(|this, _, _, cx| this.launch(false, cx))),
                     ),
             )
@@ -1373,7 +1370,7 @@ impl QuickComposer {
         div()
             .id("quick-composer-commands")
             .role(Role::ListBox)
-            .aria_label("Commands")
+            .aria_label(crate::i18n::t("quick.commands_aria"))
             .flex_shrink_0()
             .border_t_1()
             .border_color(content(0.08))
@@ -1385,7 +1382,7 @@ impl QuickComposer {
                         .py_2()
                         .text_size(px(12.))
                         .text_color(content(0.45))
-                        .child("No matching commands"),
+                        .child(crate::i18n::t("quick.no_matching_commands")),
                 )
             })
             .children(
@@ -1428,7 +1425,7 @@ impl QuickComposer {
         div()
             .id("quick-permissions-list")
             .role(Role::ListBox)
-            .aria_label("Permissions")
+            .aria_label(crate::i18n::t("quick.permissions"))
             .track_focus(&self.permissions_focus)
             .flex_shrink_0()
             .border_t_1()
@@ -1444,7 +1441,7 @@ impl QuickComposer {
                 cx.stop_propagation();
             }))
             .children(
-                PERMISSIONS
+                permissions()
                     .into_iter()
                     .enumerate()
                     .map(|(ix, (mode, glyph, hint))| {
@@ -1534,7 +1531,7 @@ impl QuickComposer {
                 div()
                     .id("quick-project-list")
                     .role(Role::ListBox)
-                    .aria_label("Projects")
+                    .aria_label(crate::i18n::t("rail.projects"))
                     .max_h(px(256.))
                     .overflow_y_scroll()
                     .px_2()
@@ -1546,7 +1543,7 @@ impl QuickComposer {
                                 .py_2()
                                 .text_size(px(12.))
                                 .text_color(content(0.45))
-                                .child("No matches"),
+                                .child(crate::i18n::t("quick.no_matches")),
                         )
                     })
                     .children(options.into_iter().enumerate().map(|(ix, path)| {
@@ -1616,7 +1613,7 @@ impl QuickComposer {
                         row(
                             "quick-workspace-current",
                             "folder",
-                            "Current checkout",
+                            crate::i18n::t("composer.workspace.current_checkout"),
                             current,
                         )
                         .on_click(cx.listener(|this, _, window, cx| {
@@ -1624,11 +1621,15 @@ impl QuickComposer {
                         })),
                     )
                     .child(
-                        row("quick-workspace-new", "folder-tree", "New worktree", new).on_click(
-                            cx.listener(|this, _, window, cx| {
-                                this.choose_workspace(true, window, cx)
-                            }),
-                        ),
+                        row(
+                            "quick-workspace-new",
+                            "folder-tree",
+                            crate::i18n::t("composer.workspace.new_worktree"),
+                            new,
+                        )
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.choose_workspace(true, window, cx)
+                        })),
                     ),
             )
             .child(
@@ -1638,7 +1639,7 @@ impl QuickComposer {
                     .pb_1()
                     .text_size(px(11.))
                     .text_color(content(0.45))
-                    .child("Existing worktrees"),
+                    .child(crate::i18n::t("composer.workspace.existing_worktrees")),
             )
             .children(
                 self.git_picker
@@ -1710,7 +1711,7 @@ impl QuickComposer {
                                 div()
                                     .id("quick-fast")
                                     .role(Role::Button)
-                                    .aria_label("Fast mode")
+                                    .aria_label(crate::i18n::t("quick.fast_mode"))
                                     .aria_toggled(if fast {
                                         gpui::Toggled::True
                                     } else {
@@ -1749,7 +1750,7 @@ impl QuickComposer {
                             div()
                                 .id("quick-effort-reset")
                                 .role(Role::Button)
-                                .aria_label("Reset to saved defaults")
+                                .aria_label(crate::i18n::t("quick.reset_defaults"))
                                 .group("quick-effort-reset")
                                 .cursor_pointer()
                                 .size(px(28.))
@@ -1778,9 +1779,9 @@ impl QuickComposer {
                         .id("quick-effort")
                         .role(Role::Slider)
                         .aria_label(if self.kind == Kind::Codex {
-                            "Reasoning"
+                            crate::i18n::t("quick.effort.reasoning")
                         } else {
-                            "Effort"
+                            crate::i18n::t("quick.effort.effort")
                         })
                         .aria_value(effort_label)
                         .relative()
@@ -2004,7 +2005,7 @@ impl Render for QuickComposer {
                         div()
                             .id("quick-close")
                             .role(Role::Button)
-                            .aria_label("Close composer")
+                            .aria_label(crate::i18n::t("quick.close_aria"))
                             .group("quick-close")
                             .cursor_pointer()
                             .absolute()
@@ -2045,7 +2046,7 @@ impl Render for QuickComposer {
                                 .text_size(px(12.))
                                 .text_color(amber(1.))
                                 .child(
-                                    "Choose a provider that supports attachments, or remove the attached files.",
+                                    crate::i18n::t("quick.attachment_warning"),
                                 ),
                         )
                     })
@@ -2094,7 +2095,7 @@ impl Render for QuickComposer {
                                 .justify_center()
                                 .text_size(px(14.))
                                 .text_color(accent_color())
-                                .child("Drop to attach"),
+                                .child(crate::i18n::t("quick.drop_to_attach")),
                         )
                     }),
             );
@@ -2114,7 +2115,7 @@ impl Render for QuickComposer {
                                 div()
                                     .id("quick-choose-files")
                                     .role(Role::MenuItem)
-                                    .aria_label("Choose files…")
+                                    .aria_label(crate::i18n::t("quick.choose_files"))
                                     .cursor_pointer()
                                     .flex()
                                     .items_center()
@@ -2125,7 +2126,7 @@ impl Render for QuickComposer {
                                     .text_size(px(12.))
                                     .hover(|s| s.bg(content(0.08)))
                                     .child(icon("image-add", 14.).text_color(content(0.75)))
-                                    .child("Choose files…")
+                                    .child(crate::i18n::t("quick.choose_files"))
                                     .on_click(cx.listener(|this, _, window, cx| {
                                         this.choose_files(window, cx)
                                     })),
@@ -2134,7 +2135,7 @@ impl Render for QuickComposer {
                                 div()
                                     .id("quick-screenshot")
                                     .role(Role::MenuItem)
-                                    .aria_label("Take screenshot…")
+                                    .aria_label(crate::i18n::t("quick.take_screenshot"))
                                     .cursor_pointer()
                                     .flex()
                                     .items_center()
@@ -2145,7 +2146,7 @@ impl Render for QuickComposer {
                                     .text_size(px(12.))
                                     .hover(|s| s.bg(content(0.08)))
                                     .child(icon("maximize-2", 14.).text_color(content(0.75)))
-                                    .child("Take screenshot…")
+                                    .child(crate::i18n::t("quick.take_screenshot"))
                                     .on_click(cx.listener(|this, _, window, cx| {
                                         this.take_screenshot(window, cx)
                                     })),

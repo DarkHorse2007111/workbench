@@ -4,17 +4,18 @@ use monocode_core::session_filters::{Status, TimeFilter};
 
 impl Shell {
     pub(super) fn filter_menu_items(&self, cx: &App) -> Vec<MenuItem> {
+        use crate::i18n::t;
         let filters = &self.workspace.session_filters;
         let mut items = vec![
-            MenuAction::new("archived", "Archived")
+            MenuAction::new("archived", t("filter.archived"))
                 .checked(self.workspace.preferences.show_archived)
                 .into(),
-            MenuItem::Header("Status".into()),
+            MenuItem::Header(t("filter.status").into()),
         ];
         for (id, label, checked) in [
-            ("working", "Working", filters.status.working),
-            ("approval", "Needs approval", filters.status.needs_approval),
-            ("done", "Done", filters.status.done),
+            ("working", t("filter.status.working"), filters.status.working),
+            ("approval", t("filter.status.needs_approval"), filters.status.needs_approval),
+            ("done", t("filter.status.done"), filters.status.done),
         ] {
             items.push(
                 MenuAction::new(id, label)
@@ -23,8 +24,14 @@ impl Shell {
                     .into(),
             );
         }
-        items.push(MenuItem::Header("Time".into()));
-        for (time, id, label) in TimeFilter::OPTIONS {
+        items.push(MenuItem::Header(t("filter.time").into()));
+        for (time, id, _) in TimeFilter::OPTIONS {
+            let label = match time {
+                TimeFilter::All => t("filter.time.all"),
+                TimeFilter::Today => t("filter.time.today"),
+                TimeFilter::Week => t("filter.time.7d"),
+                TimeFilter::Month => t("filter.time.30d"),
+            };
             items.push(
                 MenuAction::new(format!("time:{id}"), label)
                     .checked(filters.time == time)
@@ -45,7 +52,7 @@ impl Shell {
             })
             .collect();
         if !providers.is_empty() {
-            items.push(MenuItem::Header("Provider".into()));
+            items.push(MenuItem::Header(t("filter.provider").into()));
             for kind in providers {
                 items.push(
                     MenuAction::new(format!("provider:{}", kind.id()), kind.label())
@@ -58,7 +65,7 @@ impl Shell {
         }
         if filters.active(self.workspace.preferences.show_archived) {
             items.push(MenuItem::Separator);
-            items.push(MenuAction::new("clear", "Clear filters").keep_open().into());
+            items.push(MenuAction::new("clear", t("filter.clear")).keep_open().into());
         }
         items
     }
