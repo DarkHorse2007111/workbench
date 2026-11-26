@@ -538,6 +538,12 @@ pub(super) fn run(
                 }
                 Err(mpsc::RecvTimeoutError::Timeout) => {}
             }
+            if state.reconcile_due(Instant::now()) {
+                let events = state.reconcile(&client);
+                if !events.is_empty() {
+                    emit(events)?;
+                }
+            }
             if let Some(result) = state.terminal.take() {
                 result?;
                 return emit(vec![Event::Done]);

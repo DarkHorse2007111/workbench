@@ -11,6 +11,9 @@ enum Outcome {
     Failed(String),
 }
 impl Outcome {
+    fn from_result(result: Result<(), String>) -> Self {
+        result.map_or_else(Self::Failed, |_| Self::Succeeded)
+    }
     fn result(&self, compact: bool) -> Result<(), String> {
         match self {
             Self::Succeeded => Ok(()),
@@ -90,6 +93,47 @@ pub(super) fn forget_session(session: &str, account: &str, cwd: &Path) {
         });
 }
 
+/// How often, and how many times without evidence either way, a terminal
+/// event that names no delivered request is checked against the session's
+/// saved messages before the turn stops waiting with an error.
+pub(super) const RECONCILE_EVERY: Duration = Duration::from_secs(2);
+const RECONCILE_ATTEMPTS: u32 = 4;
+
+/// OpenCode reported a finish or idle, but the current request's inboxID
+/// never arrived as delivered, so the finish cannot be attributed to it.
+struct Unconfirmed {
+    outcome: Outcome,
+    attempts: u32,
+    next: Instant,
+    last_error: Option<String>,
+}
+enum Reconciled {
+    /// The request's replies, all complete.
+    Done(Vec<Value>),
+    /// The request's reply is still being written.
+    Running,
+    /// The saved messages neither confirm nor deny the request.
+    Unknown,
+}
+fn message_info(row: &Value) -> &Value {
+    row.get("info").unwrap_or(row)
+}
+fn message_role(row: &Value) -> &str {
+    let info = message_info(row);
+    info["role"]
+        .as_str()
+        .or_else(|| info["type"].as_str())
+        .unwrap_or("")
+}
+fn message_completed(row: &Value) -> bool {
+    let info = message_info(row);
+    info["time"]["completed"].is_number()
+        || info["finish"]
+            .as_str()
+            .is_some_and(|finish| !finish.is_empty())
+        || !info["error"].is_null()
+}
+
 pub(super) struct Pending {
     pub session: String,
     pub wire: String,
@@ -111,6 +155,8 @@ pub(super) struct State {
     pub admitted: bool,
     pub terminal: Option<Result<(), String>>,
     early: Option<Result<(), String>>,
+    unconfirmed: Option<Unconfirmed>,
+    started_ms: u64,
     pub compact: bool,
 }
 impl State {
@@ -132,6 +178,8 @@ impl State {
             admitted: false,
             terminal: None,
             early: None,
+            unconfirmed: None,
+            started_ms: crate::time::now_ms(),
             compact,
         }
     }
@@ -143,6 +191,187 @@ impl State {
             self.terminal = Some(outcome.result(self.compact));
         } else if !inbox.reports_delivery || self.awaited.is_none() {
             self.terminal = self.early.take();
+        } else if let Some(early) = self.early.take() {
+            // The finish came before the HTTP receipt and names no delivered
+            // request. It may be the previous turn's, so check before using it.
+            drop(inbox);
+            self.unconfirmed_terminal(Outcome::from_result(early));
+        }
+    }
+    fn unconfirmed_terminal(&mut self, outcome: Outcome) {
+        if self.terminal.is_none() && self.unconfirmed.is_none() {
+            self.unconfirmed = Some(Unconfirmed {
+                outcome,
+                attempts: 0,
+                next: Instant::now(),
+                last_error: None,
+            });
+        }
+    }
+    /// Whether a finish without a delivery receipt awaits a message check.
+    pub fn reconcile_due(&self, now: Instant) -> bool {
+        self.terminal.is_none() && self.unconfirmed.as_ref().is_some_and(|u| now >= u.next)
+    }
+    pub fn reconcile(&mut self, client: &Client) -> Vec<Event> {
+        let messages = client.request_timeout(
+            "GET",
+            &client.path(&format!(
+                "/session/{}/message",
+                client::encode(&self.session)
+            )),
+            None,
+            Duration::from_secs(5),
+        );
+        self.reconcile_with(messages, Instant::now())
+    }
+    /// Match the awaited request ID against the session's saved messages.
+    /// A confirmed finish first restores any reply text the stream missed;
+    /// a request that stays unconfirmable ends the wait with an error rather
+    /// than leaving the turn pending forever.
+    pub(super) fn reconcile_with(
+        &mut self,
+        messages: Result<Value, String>,
+        now: Instant,
+    ) -> Vec<Event> {
+        let mut events = Vec::new();
+        let Some(mut pending) = self.unconfirmed.take() else {
+            return events;
+        };
+        if self.terminal.is_some() {
+            return events;
+        }
+        let found = match messages {
+            Ok(messages) => self.awaited_turn(&messages),
+            Err(error) => {
+                pending.last_error = Some(error);
+                Reconciled::Unknown
+            }
+        };
+        match found {
+            Reconciled::Done(replies) => {
+                for reply in &replies {
+                    self.backfill(reply, &mut events);
+                }
+                let error = replies
+                    .iter()
+                    .map(|reply| &message_info(reply)["error"])
+                    .rfind(|error| !error.is_null());
+                let outcome = match error {
+                    Some(error) => Outcome::Failed(error_message(error)),
+                    None => pending.outcome,
+                };
+                if let Some(id) = self.awaited.clone() {
+                    self.inbox
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .settle(id, outcome.clone());
+                }
+                self.terminal = Some(outcome.result(self.compact));
+                return events;
+            }
+            Reconciled::Running => pending.attempts = 0,
+            Reconciled::Unknown => pending.attempts += 1,
+        }
+        if pending.attempts >= RECONCILE_ATTEMPTS {
+            let id = self.awaited.as_deref().unwrap_or("unknown");
+            let detail = pending
+                .last_error
+                .map(|error| format!(" Last check failed: {error}"))
+                .unwrap_or_default();
+            self.terminal = Some(Err(format!(
+                "OpenCode went idle but never confirmed delivery of this message (request {id}), \
+                 so Monocode stopped waiting. The reply may be incomplete; reopen the chat to \
+                 load what OpenCode saved.{detail}"
+            )));
+        } else {
+            pending.next = now + RECONCILE_EVERY;
+            self.unconfirmed = Some(pending);
+        }
+        events
+    }
+    fn awaited_turn(&self, messages: &Value) -> Reconciled {
+        let Some(id) = self.awaited.as_deref() else {
+            return Reconciled::Unknown;
+        };
+        let rows: Vec<&Value> = messages.as_array().into_iter().flatten().collect();
+        let names = |row: &Value| {
+            let info = message_info(row);
+            [
+                &info["id"],
+                &info["inboxID"],
+                &row["inboxID"],
+                &info["inputID"],
+            ]
+            .iter()
+            .any(|value| value.as_str() == Some(id))
+        };
+        let start = rows
+            .iter()
+            .position(|row| message_role(row) == "user" && names(row))
+            .or_else(|| {
+                // Some servers give the saved message its own ID. Accept only
+                // a newest prompt created after this turn began, so an older
+                // turn's finished reply never confirms this request.
+                rows.iter()
+                    .rposition(|row| message_role(row) == "user")
+                    .filter(|&at| {
+                        message_info(rows[at])["time"]["created"]
+                            .as_f64()
+                            .is_some_and(|created| created >= self.started_ms as f64)
+                    })
+            });
+        let Some(start) = start else {
+            return Reconciled::Unknown;
+        };
+        let replies: Vec<Value> = rows[start + 1..]
+            .iter()
+            .take_while(|row| message_role(row) != "user")
+            .filter(|row| message_role(row) == "assistant")
+            .map(|row| (*row).clone())
+            .collect();
+        if replies.is_empty() {
+            Reconciled::Unknown
+        } else if replies.iter().any(|reply| !message_completed(reply)) {
+            Reconciled::Running
+        } else {
+            Reconciled::Done(replies)
+        }
+    }
+    /// Feed a saved reply's text through the same keys the v2 deltas use, so
+    /// only words the stream never delivered are added.
+    fn backfill(&mut self, reply: &Value, events: &mut Vec<Event>) {
+        let info = message_info(reply);
+        let Some(message) = info["id"].as_str() else {
+            return;
+        };
+        if matches!(
+            info["agent"].as_str(),
+            Some("compaction" | "summary" | "title")
+        ) {
+            return;
+        }
+        let prefix = format!("{message}:text:");
+        let streamed: Vec<u64> = self
+            .protocol
+            .emitted
+            .keys()
+            .filter_map(|key| key.strip_prefix(&prefix)?.parse().ok())
+            .collect();
+        let last = streamed.iter().max().copied();
+        let texts = reply["parts"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|part| part["type"] == "text")
+            .filter_map(|part| part["text"].as_str());
+        for (ordinal, text) in texts.enumerate() {
+            let ordinal = ordinal as u64;
+            if !streamed.contains(&ordinal) && last.is_some_and(|last| ordinal <= last) {
+                continue;
+            }
+            let part = json!({"id":format!("{prefix}{ordinal}"),"type":"text","messageID":message,"text":text});
+            let session = self.session.clone();
+            self.part(&part, &session, false, events);
         }
     }
     fn finish(&mut self, outcome: Outcome, v2: bool, execution: bool) {
@@ -160,10 +389,18 @@ impl State {
         }
         if v2 && inbox.reports_delivery {
             if let Some(id) = &self.awaited {
-                self.terminal = inbox
+                let terminal = inbox
                     .outcomes
                     .get(id)
                     .map(|outcome| outcome.result(self.compact));
+                drop(inbox);
+                if terminal.is_some() {
+                    self.terminal = terminal;
+                } else {
+                    // The current request's delivery receipt is missing, so
+                    // this finish may be an older turn's. Reconcile by ID.
+                    self.unconfirmed_terminal(outcome);
+                }
                 return;
             }
         }
@@ -918,4 +1155,148 @@ pub(super) fn error_message(value: &Value) -> String {
         .or_else(|| value["error"]["message"].as_str())
         .unwrap_or("OpenCode session failed.")
         .into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn state(session: &str) -> (State, Client) {
+        let request = Request {
+            kind: Kind::OpenCode,
+            binary: PathBuf::from("opencode"),
+            cwd: PathBuf::from("/project"),
+            prompt: "hello".into(),
+            provider_id: None,
+            model: None,
+            settings: Settings::default(),
+        };
+        // Nothing here performs HTTP: main-session frames only read `v2`.
+        let client = Client::new("http://127.0.0.1:9".into(), String::new(), true, None);
+        (State::new(request, session.into(), false), client)
+    }
+    fn frame(state: &mut State, client: &Client, kind: &str, properties: Value) -> Vec<Event> {
+        state
+            .frame(client, json!({"type":kind,"properties":properties}), true)
+            .unwrap()
+    }
+    fn text(events: &[Event]) -> String {
+        events
+            .iter()
+            .filter_map(|event| match event {
+                Event::Text(text) => Some(text.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
+    /// A delivered, finished turn A, then turn B whose inboxID never arrives
+    /// as delivered while its text streams and OpenCode reports it idle.
+    fn idle_without_delivery(session: &str) -> (State, Client, String) {
+        let (mut state, client) = state(session);
+        let s = json!(session);
+        frame(
+            &mut state,
+            &client,
+            "session.inbox.delivered",
+            json!({"sessionID":s,"inboxID":"inbox_a"}),
+        );
+        frame(
+            &mut state,
+            &client,
+            "session.execution.succeeded",
+            json!({"sessionID":s}),
+        );
+        state.admit(Some("inbox_b".into()));
+        let streamed = text(&frame(
+            &mut state,
+            &client,
+            "session.text.delta",
+            json!({"sessionID":s,"assistantMessageID":"msg_b","delta":"Hello "}),
+        ));
+        frame(
+            &mut state,
+            &client,
+            "session.execution.succeeded",
+            json!({"sessionID":s}),
+        );
+        frame(&mut state, &client, "session.idle", json!({"sessionID":s}));
+        (state, client, streamed)
+    }
+
+    #[test]
+    fn v2_idle_without_inbox_delivery_reconciles_by_request_id() {
+        let (mut state, _client, streamed) = idle_without_delivery("ses_reconcile_ok");
+        assert_eq!(streamed, "Hello ");
+        // Before the fix this finish could never reach the turn.
+        assert!(state.terminal.is_none());
+        assert!(state.reconcile_due(Instant::now()));
+        let saved = json!([
+            {"info":{"id":"inbox_a","role":"user","time":{"created":1}},"parts":[]},
+            {"info":{"id":"msg_a","role":"assistant","time":{"created":2,"completed":3}},
+             "parts":[{"id":"prt_a","type":"text","text":"Old reply"}]},
+            {"info":{"id":"inbox_b","role":"user","time":{"created":4}},"parts":[]},
+            {"info":{"id":"msg_b","role":"assistant","parentID":"inbox_b",
+                     "time":{"created":5,"completed":6}},
+             "parts":[{"id":"prt_b","type":"text","text":"Hello world"}]}
+        ]);
+        let events = state.reconcile_with(Ok(saved), Instant::now());
+        // Only the words the stream missed are added, never the old reply.
+        assert_eq!(text(&events), "world");
+        assert_eq!(state.terminal, Some(Ok(())));
+        assert!(!state.reconcile_due(Instant::now()));
+    }
+
+    #[test]
+    fn v2_idle_without_inbox_delivery_errors_when_unconfirmable() {
+        let (mut state, _client, _) = idle_without_delivery("ses_reconcile_fail");
+        let mut now = Instant::now();
+        for attempt in 1..=RECONCILE_ATTEMPTS {
+            assert!(state.reconcile_due(now), "attempt {attempt}");
+            state.reconcile_with(Err("OpenCode HTTP 500: busy".into()), now);
+            if attempt < RECONCILE_ATTEMPTS {
+                assert!(state.terminal.is_none());
+                assert!(!state.reconcile_due(now));
+            }
+            now += RECONCILE_EVERY;
+        }
+        let Some(Err(error)) = &state.terminal else {
+            panic!("the wait must end with an error, got {:?}", state.terminal);
+        };
+        assert!(error.contains("inbox_b"), "{error}");
+        assert!(error.contains("OpenCode HTTP 500"), "{error}");
+    }
+
+    #[test]
+    fn late_idle_of_an_older_turn_keeps_a_running_turn_open() {
+        let (mut state, _client, _) = idle_without_delivery("ses_reconcile_running");
+        let running = json!([
+            {"info":{"id":"inbox_b","role":"user","time":{"created":4}},"parts":[]},
+            {"info":{"id":"msg_b","role":"assistant","time":{"created":5}},
+             "parts":[{"id":"prt_b","type":"text","text":"Hello"}]}
+        ]);
+        let mut now = Instant::now();
+        for _ in 0..RECONCILE_ATTEMPTS * 2 {
+            assert!(state.reconcile_due(now));
+            assert!(text(&state.reconcile_with(Ok(running.clone()), now)).is_empty());
+            assert!(state.terminal.is_none());
+            now += RECONCILE_EVERY;
+        }
+    }
+
+    #[test]
+    fn v2_finish_before_the_receipt_without_delivery_is_reconciled() {
+        let (mut state, client) = state("ses_reconcile_early");
+        let s = json!("ses_reconcile_early");
+        frame(
+            &mut state,
+            &client,
+            "session.inbox.delivered",
+            json!({"sessionID":s,"inboxID":"inbox_a"}),
+        );
+        frame(&mut state, &client, "session.idle", json!({"sessionID":s}));
+        assert!(!state.reconcile_due(Instant::now()));
+        state.admit(Some("inbox_b".into()));
+        assert!(state.terminal.is_none());
+        assert!(state.reconcile_due(Instant::now()));
+    }
 }
