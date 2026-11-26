@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-26
+
+工作台（Workbench）第一个长期维护版本，基于 Monocode Native 0.16.0。
+
+### Added
+
+- 独立 i18n 词条层：`crates/monocode-gpui/src/i18n.rs` + `assets/i18n/{zh-CN,en}.toml`，key 严格对齐、缺词回退英文。
+- 界面语言设置：跟随系统 / 中文 / English，默认跟随系统 locale。
+- 主流程简体中文：菜单、会话列表、聊天输入、模型选择、设置、文档、笔记、定时任务、常见错误提示。
+- 中英双语 README、`docs/i18n.md` 词条维护说明。
+
+### Fixed
+
+- 修复消息卡片「一直显示等待、正文永不渲染」的问题：所有终态（完成 / 出错 / 取消，含零 delta 的 turn）都会清除 pending 并触发重绘，最后一条消息不再丢失。
+
+### Changed
+
+- 版本号统一到 1.0.0（Cargo workspace、native crate、package.json、tauri.conf.json）。
+
 ## [0.16.0] - 2026-10-19
 
 ### Added
