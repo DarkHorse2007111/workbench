@@ -437,7 +437,8 @@ impl Shell {
         use crate::i18n::{t, tf};
         let mut items = Vec::new();
         if self.reminders.iter().any(|r| ids.contains(&r.session_id)) {
-            items.push(MenuAction::new("reminder:cancel", t("session_menu.cancel_reminder")).into());
+            items
+                .push(MenuAction::new("reminder:cancel", t("session_menu.cancel_reminder")).into());
             items.push(MenuItem::Separator);
         }
         items.push(
@@ -458,9 +459,15 @@ impl Shell {
                     .into(),
                 MenuAction::new("copy-session-id", t("session_menu.copy_id"))
                     .submenu(vec![
-                        MenuAction::new("copy-harness-session-id", t("session_menu.copy_harness_id"))
-                            .disabled(summary.provider_id.is_none()),
-                        MenuAction::new("copy-monocode-session-id", t("session_menu.copy_monocode_id")),
+                        MenuAction::new(
+                            "copy-harness-session-id",
+                            t("session_menu.copy_harness_id"),
+                        )
+                        .disabled(summary.provider_id.is_none()),
+                        MenuAction::new(
+                            "copy-monocode-session-id",
+                            t("session_menu.copy_monocode_id"),
+                        ),
                     ])
                     .into(),
                 MenuAction::new(
@@ -900,12 +907,8 @@ impl Shell {
                 .unwrap_or_default(),
         };
         let input = cx.new(|cx| {
-            let mut input = input::Input::field(
-                crate::i18n::t("sidebar.rename.hint"),
-                "",
-                content(0.35),
-                cx,
-            );
+            let mut input =
+                input::Input::field(crate::i18n::t("sidebar.rename.hint"), "", content(0.35), cx);
             input.set_font_size(if self.workspace.classic_layout {
                 13.
             } else {
@@ -1849,23 +1852,23 @@ impl Shell {
                                                     div()
                                                         .font_weight(FontWeight::MEDIUM)
                                                         .text_color(content(0.8))
-                                                        .child(crate::i18n::t("link_dialog.field_title")),
+                                                        .child(crate::i18n::t(
+                                                            "link_dialog.field_title",
+                                                        )),
                                                 )
                                                 .child(field)
                                                 .child(match &dialog.error {
                                                     Some(error) => div()
-                                                            .id("link-error")
+                                                        .id("link-error")
                                                         .role(Role::Alert)
                                                         .text_size(px(11.))
                                                         .text_color(rgb(0xf87171))
                                                         .child(error.clone()),
                                                     None => div()
-                                                            .id("link-help")
+                                                        .id("link-help")
                                                         .text_size(px(11.))
                                                         .text_color(content(0.45))
-                                                        .child(
-                                                            crate::i18n::t("link_dialog.help"),
-                                                        ),
+                                                        .child(crate::i18n::t("link_dialog.help")),
                                                 }),
                                         )
                                         .child(
@@ -1876,21 +1879,29 @@ impl Shell {
                                                 .gap_2()
                                                 .when(dialog.editing, |d| {
                                                     d.child(
-                                                        button("link-remove", crate::i18n::t("link_dialog.remove"))
-                                                            .text_color(rgb(0xf87171))
-                                                            .hover(|s| s.bg(rgba(0xf871711a)))
-                                                            .on_click(cx.listener(|this, _, window, cx| {
+                                                        button(
+                                                            "link-remove",
+                                                            crate::i18n::t("link_dialog.remove"),
+                                                        )
+                                                        .text_color(rgb(0xf87171))
+                                                        .hover(|s| s.bg(rgba(0xf871711a)))
+                                                        .on_click(cx.listener(
+                                                            |this, _, window, cx| {
                                                                 this.save_link(false, window, cx)
-                                                            })),
+                                                            },
+                                                        )),
                                                     )
                                                     .child(div().flex_1())
                                                 })
                                                 .child(
-                                                    crate::modal::ghost_button("link-cancel", crate::i18n::t("common.cancel"))
-                                                        .cursor_pointer()
-                                                        .on_click(cx.listener(|this, _, window, cx| {
-                                                            this.close_link_dialog(window, cx)
-                                                        })),
+                                                    crate::modal::ghost_button(
+                                                        "link-cancel",
+                                                        crate::i18n::t("common.cancel"),
+                                                    )
+                                                    .cursor_pointer()
+                                                    .on_click(cx.listener(|this, _, window, cx| {
+                                                        this.close_link_dialog(window, cx)
+                                                    })),
                                                 )
                                                 .child(
                                                     crate::modal::primary_button(

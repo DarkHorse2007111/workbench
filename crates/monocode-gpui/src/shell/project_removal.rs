@@ -28,9 +28,7 @@ impl Shell {
         }
         match &self.external_editors {
             None => item.disabled(true).submenu(none(t("editor_menu.looking"))),
-            Some(editors) if editors.is_empty() => {
-                item.submenu(none(t("editor_menu.none_found")))
-            }
+            Some(editors) if editors.is_empty() => item.submenu(none(t("editor_menu.none_found"))),
             Some(editors) => item.submenu(
                 editors
                     .iter()
@@ -99,9 +97,15 @@ impl Shell {
         } + crate::i18n::t("project.delete.disk_stays");
         let prompt = window.prompt(
             gpui::PromptLevel::Warning,
-            &crate::i18n::tf("dialog.delete_quoted", &[("name", &self.project_label(&path))]),
+            &crate::i18n::tf(
+                "dialog.delete_quoted",
+                &[("name", &self.project_label(&path))],
+            ),
             Some(&detail),
-            &[crate::i18n::t("common.delete"), crate::i18n::t("common.cancel")],
+            &[
+                crate::i18n::t("common.delete"),
+                crate::i18n::t("common.cancel"),
+            ],
             cx,
         );
         cx.spawn(async move |this, cx| {
@@ -141,7 +145,10 @@ impl Shell {
             gpui::PromptLevel::Warning,
             &crate::i18n::tf("dialog.delete_quoted", &[("name", &title)]),
             Some(crate::i18n::t("session.delete.detail")),
-            &[crate::i18n::t("common.delete"), crate::i18n::t("common.cancel")],
+            &[
+                crate::i18n::t("common.delete"),
+                crate::i18n::t("common.cancel"),
+            ],
             cx,
         );
         cx.spawn(async move |this, cx| {

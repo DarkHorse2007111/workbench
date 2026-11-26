@@ -696,7 +696,13 @@ impl Shell {
                                 .text_color(content(0.35))
                                 .group_hover("rail-search", |s| s.text_color(content(0.7))),
                         )
-                        .child(div().flex_1().min_w_0().h(px(20.)).child(crate::i18n::t("sidebar.nav.search")))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .h(px(20.))
+                                .child(crate::i18n::t("sidebar.nav.search")),
+                        )
                         .child(
                             // The shortcut span sits outside the label's `font-medium`.
                             div()

@@ -49,7 +49,11 @@ fn permissions() -> [(AccessMode, &'static str, &'static str); 4] {
     use crate::i18n::t;
     [
         (AccessMode::Supervised, "lock", t("quick.perm.supervised")),
-        (AccessMode::AutoAcceptEdits, "pencil", t("quick.perm.auto_edits")),
+        (
+            AccessMode::AutoAcceptEdits,
+            "pencil",
+            t("quick.perm.auto_edits"),
+        ),
         (AccessMode::Auto, "sparkles", t("quick.perm.auto")),
         (AccessMode::FullAccess, "shield", t("quick.perm.full")),
     ]
@@ -1958,127 +1962,135 @@ impl Render for QuickComposer {
                     // lists are revealed rather than squeezed.
                     .when(held, |d| d.h(px(height)))
                     .child(
-                div()
-                    .relative()
-                    .w_full()
-                    .flex()
-                    .flex_col()
-                    .flex_shrink_0()
-                    .child(self.card.layout_probe())
-                    .when(picker == Some(Picker::Commands), |d| {
-                        d.capture_action(cx.listener(|this, _: &input::Up, _, cx| {
-                            this.step(-1, cx);
-                            cx.stop_propagation();
-                        }))
-                        .capture_action(cx.listener(|this, _: &input::Down, _, cx| {
-                            this.step(1, cx);
-                            cx.stop_propagation();
-                        }))
-                    })
-                    .child(
                         div()
-                            .id("quick-drag")
-                            .group("quick-drag")
-                            .absolute()
-                            .top_0()
-                            .left_0()
-                            .right_0()
-                            .h(px(12.))
+                            .relative()
+                            .w_full()
                             .flex()
-                            .justify_center()
-                            .pt_1()
-                            .cursor_grab()
-                            .on_mouse_down(MouseButton::Left, |_, window, cx| {
-                                cx.stop_propagation();
-                                window.start_window_move();
+                            .flex_col()
+                            .flex_shrink_0()
+                            .child(self.card.layout_probe())
+                            .when(picker == Some(Picker::Commands), |d| {
+                                d.capture_action(cx.listener(|this, _: &input::Up, _, cx| {
+                                    this.step(-1, cx);
+                                    cx.stop_propagation();
+                                }))
+                                .capture_action(cx.listener(|this, _: &input::Down, _, cx| {
+                                    this.step(1, cx);
+                                    cx.stop_propagation();
+                                }))
                             })
                             .child(
                                 div()
-                                    .w(px(24.))
-                                    .h(px(2.))
-                                    .rounded_full()
-                                    .bg(content(0.15))
-                                    .group_hover("quick-drag", |s| s.bg(content(0.35))),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .id("quick-close")
-                            .role(Role::Button)
-                            .aria_label(crate::i18n::t("quick.close_aria"))
-                            .group("quick-close")
-                            .cursor_pointer()
-                            .absolute()
-                            .right_2()
-                            .top(px(14.))
-                            .size(px(20.))
-                            .rounded(px(4.))
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .hover(|s| s.bg(content(0.08)))
-                            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                            .child(
-                                icon("close", 12.)
-                                    .text_color(content(0.35))
-                                    .group_hover("quick-close", |s| s.text_color(content(1.))),
+                                    .id("quick-drag")
+                                    .group("quick-drag")
+                                    .absolute()
+                                    .top_0()
+                                    .left_0()
+                                    .right_0()
+                                    .h(px(12.))
+                                    .flex()
+                                    .justify_center()
+                                    .pt_1()
+                                    .cursor_grab()
+                                    .on_mouse_down(MouseButton::Left, |_, window, cx| {
+                                        cx.stop_propagation();
+                                        window.start_window_move();
+                                    })
+                                    .child(
+                                        div()
+                                            .w(px(24.))
+                                            .h(px(2.))
+                                            .rounded_full()
+                                            .bg(content(0.15))
+                                            .group_hover("quick-drag", |s| s.bg(content(0.35))),
+                                    ),
                             )
-                            .on_click(cx.listener(|this, _, window, cx| this.dismiss(window, cx))),
-                    )
-                    .child(self.header(cx))
-                    .children(self.attachment_chips(cx))
-                    .child(
-                        div()
-                            .flex_shrink_0()
-                            .pl(px(20.))
-                            .pr(px(36.))
-                            .pt_4()
-                            .pb_2()
-                            .child(self.input.clone()),
-                    )
-                    .when(warning, |d| {
-                        d.child(
-                            div()
-                                .id("quick-attachment-warning")
-                                .role(Role::Alert)
-                                .px(px(20.))
-                                .pb_2()
-                                .text_size(px(12.))
-                                .text_color(amber(1.))
-                                .child(
-                                    crate::i18n::t("quick.attachment_warning"),
-                                ),
-                        )
-                    })
-                    .child(self.toolbar(cx))
-                    .child(div().flex().flex_col().flex_shrink_0().opacity(fade).map(|d| match picker {
-                        Some(Picker::Commands) => d.child(self.commands(cx)),
-                        Some(Picker::Permissions) => d.child(self.permissions(cx)),
-                        Some(Picker::Project) => d.child(self.project_list(window, cx)),
-                        Some(Picker::Workspace) => d.child(self.workspace_list(cx)),
-                        Some(Picker::Branch) => d.children(self.git_picker.clone().map(|p| {
-                            div()
-                                .flex_shrink_0()
-                                .h(px(280.))
-                                .flex()
-                                .flex_col()
-                                .border_t_1()
-                                .border_color(content(0.08))
-                                .child(p)
-                        })),
-                        Some(Picker::Model) => {
-                            let effort = self.effort(cx);
-                            d.children(self.models.clone().map(|list| {
+                            .child(
+                                div()
+                                    .id("quick-close")
+                                    .role(Role::Button)
+                                    .aria_label(crate::i18n::t("quick.close_aria"))
+                                    .group("quick-close")
+                                    .cursor_pointer()
+                                    .absolute()
+                                    .right_2()
+                                    .top(px(14.))
+                                    .size(px(20.))
+                                    .rounded(px(4.))
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .hover(|s| s.bg(content(0.08)))
+                                    .on_mouse_down(MouseButton::Left, |_, _, cx| {
+                                        cx.stop_propagation()
+                                    })
+                                    .child(
+                                        icon("close", 12.)
+                                            .text_color(content(0.35))
+                                            .group_hover("quick-close", |s| {
+                                                s.text_color(content(1.))
+                                            }),
+                                    )
+                                    .on_click(
+                                        cx.listener(|this, _, window, cx| this.dismiss(window, cx)),
+                                    ),
+                            )
+                            .child(self.header(cx))
+                            .children(self.attachment_chips(cx))
+                            .child(
                                 div()
                                     .flex_shrink_0()
-                                    .border_t_1()
-                                    .border_color(content(0.08))
-                                    .child(list)
-                            }))
-                            .children(effort)
-                        }
-                        _ => d,
-                    })),
+                                    .pl(px(20.))
+                                    .pr(px(36.))
+                                    .pt_4()
+                                    .pb_2()
+                                    .child(self.input.clone()),
+                            )
+                            .when(warning, |d| {
+                                d.child(
+                                    div()
+                                        .id("quick-attachment-warning")
+                                        .role(Role::Alert)
+                                        .px(px(20.))
+                                        .pb_2()
+                                        .text_size(px(12.))
+                                        .text_color(amber(1.))
+                                        .child(crate::i18n::t("quick.attachment_warning")),
+                                )
+                            })
+                            .child(self.toolbar(cx))
+                            .child(div().flex().flex_col().flex_shrink_0().opacity(fade).map(
+                                |d| match picker {
+                                    Some(Picker::Commands) => d.child(self.commands(cx)),
+                                    Some(Picker::Permissions) => d.child(self.permissions(cx)),
+                                    Some(Picker::Project) => d.child(self.project_list(window, cx)),
+                                    Some(Picker::Workspace) => d.child(self.workspace_list(cx)),
+                                    Some(Picker::Branch) => {
+                                        d.children(self.git_picker.clone().map(|p| {
+                                            div()
+                                                .flex_shrink_0()
+                                                .h(px(280.))
+                                                .flex()
+                                                .flex_col()
+                                                .border_t_1()
+                                                .border_color(content(0.08))
+                                                .child(p)
+                                        }))
+                                    }
+                                    Some(Picker::Model) => {
+                                        let effort = self.effort(cx);
+                                        d.children(self.models.clone().map(|list| {
+                                            div()
+                                                .flex_shrink_0()
+                                                .border_t_1()
+                                                .border_color(content(0.08))
+                                                .child(list)
+                                        }))
+                                        .children(effort)
+                                    }
+                                    _ => d,
+                                },
+                            )),
                     )
                     .when(self.dragging, |d| {
                         d.child(

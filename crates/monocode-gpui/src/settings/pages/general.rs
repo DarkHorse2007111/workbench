@@ -131,27 +131,35 @@ impl SettingsView {
         ];
         if cfg!(target_os = "macos") {
             let shortcut = super::keybindings::quick_composer_label(&p);
-            workspace.push(self.row(
-                Some("quick-composer"),
-                false,
-                t("settings.general.quick_composer.title"),
-                Some(tf("settings.general.quick_composer.desc", &[("shortcut", &shortcut)]).into()),
-                {
-                    let mut controls = Vec::new();
-                    if let Some(error) = &self.ctx.quick_error {
-                        controls.push(super::super::widgets::note(error.clone()));
-                    }
-                    controls.push(self.toggle(
-                        "quick-composer",
-                        t("settings.general.quick_composer.title"),
-                        p.quick_composer,
-                        false,
-                        cx,
-                        |this, on, cx| this.update(cx, |p| p.quick_composer = on),
-                    ));
-                    controls
-                },
-            ));
+            workspace.push(
+                self.row(
+                    Some("quick-composer"),
+                    false,
+                    t("settings.general.quick_composer.title"),
+                    Some(
+                        tf(
+                            "settings.general.quick_composer.desc",
+                            &[("shortcut", &shortcut)],
+                        )
+                        .into(),
+                    ),
+                    {
+                        let mut controls = Vec::new();
+                        if let Some(error) = &self.ctx.quick_error {
+                            controls.push(super::super::widgets::note(error.clone()));
+                        }
+                        controls.push(self.toggle(
+                            "quick-composer",
+                            t("settings.general.quick_composer.title"),
+                            p.quick_composer,
+                            false,
+                            cx,
+                            |this, on, cx| this.update(cx, |p| p.quick_composer = on),
+                        ));
+                        controls
+                    },
+                ),
+            );
         }
         workspace.push(self.row(
             Some("search-panel"),
@@ -230,63 +238,72 @@ impl SettingsView {
             ));
         }
         let version = crate::notifications::updater::version();
-        let about = vec![self.row(
-            Some("update"),
-            true,
-            div()
-                .flex()
-                .items_baseline()
-                .gap_2()
-                .child(t("settings.general.version.title"))
-                .child(
-                    div()
-                        .font_family(crate::fonts::mono())
-                        .text_size(px(12.))
-                        .font_weight(FontWeight::NORMAL)
-                        .text_color(content(0.45))
-                        .child(version),
-                ),
-            Some(
-                cx.try_global::<updater::Shared>()
-                    .and_then(|shared| updater::status(&shared.0, cx))
-                    .unwrap_or_else(|| t("settings.general.version.desc").into())
-                    .into(),
-            ),
-            vec![
+        let about = vec![
+            self.row(
+                Some("update"),
+                true,
                 div()
                     .flex()
-                    .items_center()
+                    .items_baseline()
                     .gap_2()
+                    .child(t("settings.general.version.title"))
                     .child(
-                        secondary_button(
-                            "whats-new",
-                            t("settings.general.whats_new"),
-                            false,
-                            false,
+                        div()
+                            .font_family(crate::fonts::mono())
+                            .text_size(px(12.))
+                            .font_weight(FontWeight::NORMAL)
+                            .text_color(content(0.45))
+                            .child(version),
+                    ),
+                Some(
+                    cx.try_global::<updater::Shared>()
+                        .and_then(|shared| updater::status(&shared.0, cx))
+                        .unwrap_or_else(|| t("settings.general.version.desc").into())
+                        .into(),
+                ),
+                vec![
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .child(
+                            secondary_button(
+                                "whats-new",
+                                t("settings.general.whats_new"),
+                                false,
+                                false,
+                            )
+                            .child(t("settings.general.whats_new"))
+                            .on_click(cx.listener(|_, _, _, cx| {
+                                cx.emit(crate::settings::SettingsEvent::WhatsNew)
+                            })),
                         )
-                        .child(t("settings.general.whats_new"))
-                        .on_click(cx.listener(|_, _, _, cx| {
-                            cx.emit(crate::settings::SettingsEvent::WhatsNew)
-                        })),
-                    )
-                    .child(
-                        secondary_button(
-                            "check-harness-updates",
-                            t("settings.general.check_harness"),
-                            false,
-                            false,
+                        .child(
+                            secondary_button(
+                                "check-harness-updates",
+                                t("settings.general.check_harness"),
+                                false,
+                                false,
+                            )
+                            .child(t("settings.general.check_harness"))
+                            .on_click(cx.listener(|_, _, _, cx| {
+                                cx.emit(crate::settings::SettingsEvent::CheckHarnessUpdates)
+                            })),
                         )
-                        .child(t("settings.general.check_harness"))
-                        .on_click(cx.listener(|_, _, _, cx| {
-                            cx.emit(crate::settings::SettingsEvent::CheckHarnessUpdates)
-                        })),
-                    )
-                    .child(self.app_update_button(cx))
-                    .into_any_element(),
-            ],
-        )];
+                        .child(self.app_update_button(cx))
+                        .into_any_element(),
+                ],
+            ),
+        ];
         vec![
-            self.group(None, true, t("settings.general.group.alerts"), None, None, alerts),
+            self.group(
+                None,
+                true,
+                t("settings.general.group.alerts"),
+                None,
+                None,
+                alerts,
+            ),
             self.group(
                 None,
                 false,
@@ -295,7 +312,14 @@ impl SettingsView {
                 None,
                 workspace,
             ),
-            self.group(None, false, t("settings.general.group.about"), None, None, about),
+            self.group(
+                None,
+                false,
+                t("settings.general.group.about"),
+                None,
+                None,
+                about,
+            ),
         ]
     }
 }
@@ -334,9 +358,9 @@ impl SettingsView {
             )
             .child(icon("refresh-cw", 14.).text_color(content(0.7)))
             .child(t("settings.general.check_updates"))
-            .on_click(cx.listener(|_, _, _, cx| {
-                cx.emit(crate::settings::SettingsEvent::CheckAppUpdates)
-            }))
+            .on_click(
+                cx.listener(|_, _, _, cx| cx.emit(crate::settings::SettingsEvent::CheckAppUpdates)),
+            )
             .into_any_element(),
         }
     }

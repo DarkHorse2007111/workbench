@@ -102,7 +102,8 @@ pub(crate) fn install(prefs: &crate::settings::Preferences, cx: &mut App) {
             MenuItem::action(t("menu.edit.find"), Find),
             MenuItem::action(t("menu.edit.replace"), Replace),
             MenuItem::action(t("menu.edit.format_document"), Format),
-            MenuItem::action(t("menu.edit.word_wrap"), ToggleWordWrap).checked(prefs.file_word_wrap),
+            MenuItem::action(t("menu.edit.word_wrap"), ToggleWordWrap)
+                .checked(prefs.file_word_wrap),
             MenuItem::separator(),
             MenuItem::action(t("menu.edit.fold"), input::FoldCode),
             MenuItem::action(t("menu.edit.unfold"), input::UnfoldCode),

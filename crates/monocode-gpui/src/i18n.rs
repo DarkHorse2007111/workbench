@@ -184,8 +184,7 @@ mod tests {
 
     #[test]
     fn locale_files_have_identical_keys_and_non_empty_values() {
-        let en: BTreeMap<String, String> =
-            serde_json::from_str(EN_JSON).expect("valid en.json");
+        let en: BTreeMap<String, String> = serde_json::from_str(EN_JSON).expect("valid en.json");
         let zh: BTreeMap<String, String> =
             serde_json::from_str(ZH_CN_JSON).expect("valid zh-CN.json");
         let en_keys: Vec<&String> = en.keys().collect();
@@ -204,7 +203,11 @@ mod tests {
         for (k, v) in &zh {
             assert!(!v.trim().is_empty(), "empty zh-CN.json value for {k}");
         }
-        assert!(en.len() >= 200, "expected at least 200 i18n keys, found {}", en.len());
+        assert!(
+            en.len() >= 200,
+            "expected at least 200 i18n keys, found {}",
+            en.len()
+        );
     }
 
     #[test]
@@ -240,7 +243,9 @@ mod tests {
 
     #[test]
     fn tf_replaces_placeholders() {
-        let raw = "Add {name} to {target}".replace("{name}", "Sonnet").replace("{target}", "favorites");
+        let raw = "Add {name} to {target}"
+            .replace("{name}", "Sonnet")
+            .replace("{target}", "favorites");
         assert_eq!(raw, "Add Sonnet to favorites");
         let fallback = tf("__missing_{x}__", &[("x", "val")]);
         assert_eq!(fallback, "__missing_val__");

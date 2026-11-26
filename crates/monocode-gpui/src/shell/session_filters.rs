@@ -13,8 +13,16 @@ impl Shell {
             MenuItem::Header(t("filter.status").into()),
         ];
         for (id, label, checked) in [
-            ("working", t("filter.status.working"), filters.status.working),
-            ("approval", t("filter.status.needs_approval"), filters.status.needs_approval),
+            (
+                "working",
+                t("filter.status.working"),
+                filters.status.working,
+            ),
+            (
+                "approval",
+                t("filter.status.needs_approval"),
+                filters.status.needs_approval,
+            ),
             ("done", t("filter.status.done"), filters.status.done),
         ] {
             items.push(
@@ -65,7 +73,11 @@ impl Shell {
         }
         if filters.active(self.workspace.preferences.show_archived) {
             items.push(MenuItem::Separator);
-            items.push(MenuAction::new("clear", t("filter.clear")).keep_open().into());
+            items.push(
+                MenuAction::new("clear", t("filter.clear"))
+                    .keep_open()
+                    .into(),
+            );
         }
         items
     }

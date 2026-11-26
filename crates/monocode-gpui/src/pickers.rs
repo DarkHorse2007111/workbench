@@ -905,7 +905,10 @@ impl ModelList {
     fn tab(&self, tab: ModelTab, cx: &mut Context<Self>) -> AnyElement {
         let selected = self.tab == tab;
         let (id, label): (&'static str, SharedString) = match tab {
-            ModelTab::Favorites => ("model-tab-favorites", crate::i18n::t("picker.models.favorites").into()),
+            ModelTab::Favorites => (
+                "model-tab-favorites",
+                crate::i18n::t("picker.models.favorites").into(),
+            ),
             ModelTab::Harness(kind) => (
                 if kind == Kind::Claude {
                     "model-tab-claude"
@@ -967,7 +970,9 @@ impl Render for ModelList {
                 .map(|(_, error)| error.clone())
         });
         let empty = match (self.tab, self.query(cx).is_empty()) {
-            (ModelTab::Favorites, true) if entries.is_empty() => Some(crate::i18n::t("picker.models.no_favorites")),
+            (ModelTab::Favorites, true) if entries.is_empty() => {
+                Some(crate::i18n::t("picker.models.no_favorites"))
+            }
             _ if entries.is_empty() => Some(crate::i18n::t("picker.models.no_matching")),
             _ => None,
         };

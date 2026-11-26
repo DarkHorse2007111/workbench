@@ -1024,29 +1024,177 @@ impl gpui::Render for Notes {
             .filter(|note| note.matches(&query))
             .cloned()
             .collect();
-        let list = div().relative().w(px(self.list_width)).h_full().flex_shrink_0().min_h_0().flex().flex_col().border_r_1().border_color(content(0.07))
-            .child(div().h(px(36.)).flex_shrink_0().px_2().flex().items_center().gap_1().border_b_1().border_color(content(0.07)).child(icon("search", 12.))
-                .child(div().flex_1().min_w_0().child(self.query.clone()))
-                .child(icon_button("create-note", crate::i18n::t("notes.new_note"), "plus").on_click(cx.listener(|this, _, window, cx| this.create(window, cx)))))
-            .child(div().id("notes-list").role(Role::ListBox).aria_label(crate::i18n::t("notes.saved_notes")).flex_1().min_h_0().overflow_y_scroll().p(px(6.))
-                .when(visible.is_empty(), |d| d.child(div().px_1p5().py_2().text_size(px(12.)).text_color(content(0.5)).child(if self.loading { crate::i18n::t("notes.loading") } else if !query.trim().is_empty() { crate::i18n::t("notes.empty_search") } else { crate::i18n::t("notes.empty") })))
-                .children(visible.iter().enumerate().map(|(ix, note)| {
-                    let id = note.id.clone();
-                    let active = self.selected.as_ref() == Some(&id);
-                    let preview = note.preview();
-                    div().id(("saved-note", ix)).role(Role::Button).aria_label(note.title.clone()).aria_selected(active).mb(px(2.)).px(px(10.)).py_2().rounded_md().text_color(content(0.8)).hover(|style| style.bg(content(0.05))).when(active, |d| d.bg(content(0.1)))
-                        .child(div().flex().items_center().gap_2().text_size(px(11.)).text_color(content(0.45))
-                            .child(div().flex_1().truncate().when_some(note.project_name(), |d, name| d.child(div().flex().items_center().gap_1p5().child(self.project_mark(note.source_cwd.as_deref().unwrap_or(""), 12.)).child(name))))
-                            .child(relative_time(note.updated_at)))
-                        .child(div().mt_1().truncate().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).text_color(content(1.)).child(note.title.clone()))
-                        .when(!preview.is_empty(), |d| d.child(div().mt_1().truncate().text_size(px(12.)).text_color(content(0.45)).child(preview)))
-                        .when(!note.tags.is_empty(), |d| d.child(div().mt_1p5().flex().items_center().gap_1().overflow_hidden()
-                            .children(note.tags.iter().take(3).map(|tag| div().max_w(px(96.)).truncate().rounded_sm().bg(content(0.08)).px_1p5().py(px(2.)).text_size(px(10.)).text_color(content(0.55)).child(format!("#{tag}"))))
-                            .when(note.tags.len() > 3, |d| d.child(div().text_size(px(10.)).text_color(content(0.4)).child(format!("+{}", note.tags.len() - 3))))))
-                        .on_click(cx.listener(move |this, _, _, cx| this.select(id.clone(), cx)))
-                })))
-            .child(div().id("resize-notes-list").role(Role::Splitter).aria_label(crate::i18n::t("notes.resize_list")).absolute().top_0().bottom_0().right(px(-3.)).w(px(6.)).cursor(CursorStyle::ResizeLeftRight).hover(|style| style.bg(content(0.1)))
-                .on_mouse_down(MouseButton::Left, cx.listener(|this, event: &gpui::MouseDownEvent, _, cx| { if event.click_count == 2 { this.list_width = 280.; } else { this.resize = Some((event.position.x.as_f32(), this.list_width)); } cx.notify(); })));
+        let list = div()
+            .relative()
+            .w(px(self.list_width))
+            .h_full()
+            .flex_shrink_0()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .border_r_1()
+            .border_color(content(0.07))
+            .child(
+                div()
+                    .h(px(36.))
+                    .flex_shrink_0()
+                    .px_2()
+                    .flex()
+                    .items_center()
+                    .gap_1()
+                    .border_b_1()
+                    .border_color(content(0.07))
+                    .child(icon("search", 12.))
+                    .child(div().flex_1().min_w_0().child(self.query.clone()))
+                    .child(
+                        icon_button("create-note", crate::i18n::t("notes.new_note"), "plus")
+                            .on_click(cx.listener(|this, _, window, cx| this.create(window, cx))),
+                    ),
+            )
+            .child(
+                div()
+                    .id("notes-list")
+                    .role(Role::ListBox)
+                    .aria_label(crate::i18n::t("notes.saved_notes"))
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .p(px(6.))
+                    .when(visible.is_empty(), |d| {
+                        d.child(
+                            div()
+                                .px_1p5()
+                                .py_2()
+                                .text_size(px(12.))
+                                .text_color(content(0.5))
+                                .child(if self.loading {
+                                    crate::i18n::t("notes.loading")
+                                } else if !query.trim().is_empty() {
+                                    crate::i18n::t("notes.empty_search")
+                                } else {
+                                    crate::i18n::t("notes.empty")
+                                }),
+                        )
+                    })
+                    .children(visible.iter().enumerate().map(|(ix, note)| {
+                        let id = note.id.clone();
+                        let active = self.selected.as_ref() == Some(&id);
+                        let preview = note.preview();
+                        div()
+                            .id(("saved-note", ix))
+                            .role(Role::Button)
+                            .aria_label(note.title.clone())
+                            .aria_selected(active)
+                            .mb(px(2.))
+                            .px(px(10.))
+                            .py_2()
+                            .rounded_md()
+                            .text_color(content(0.8))
+                            .hover(|style| style.bg(content(0.05)))
+                            .when(active, |d| d.bg(content(0.1)))
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap_2()
+                                    .text_size(px(11.))
+                                    .text_color(content(0.45))
+                                    .child(div().flex_1().truncate().when_some(
+                                        note.project_name(),
+                                        |d, name| {
+                                            d.child(
+                                                div()
+                                                    .flex()
+                                                    .items_center()
+                                                    .gap_1p5()
+                                                    .child(self.project_mark(
+                                                        note.source_cwd.as_deref().unwrap_or(""),
+                                                        12.,
+                                                    ))
+                                                    .child(name),
+                                            )
+                                        },
+                                    ))
+                                    .child(relative_time(note.updated_at)),
+                            )
+                            .child(
+                                div()
+                                    .mt_1()
+                                    .truncate()
+                                    .text_size(px(13.))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(content(1.))
+                                    .child(note.title.clone()),
+                            )
+                            .when(!preview.is_empty(), |d| {
+                                d.child(
+                                    div()
+                                        .mt_1()
+                                        .truncate()
+                                        .text_size(px(12.))
+                                        .text_color(content(0.45))
+                                        .child(preview),
+                                )
+                            })
+                            .when(!note.tags.is_empty(), |d| {
+                                d.child(
+                                    div()
+                                        .mt_1p5()
+                                        .flex()
+                                        .items_center()
+                                        .gap_1()
+                                        .overflow_hidden()
+                                        .children(note.tags.iter().take(3).map(|tag| {
+                                            div()
+                                                .max_w(px(96.))
+                                                .truncate()
+                                                .rounded_sm()
+                                                .bg(content(0.08))
+                                                .px_1p5()
+                                                .py(px(2.))
+                                                .text_size(px(10.))
+                                                .text_color(content(0.55))
+                                                .child(format!("#{tag}"))
+                                        }))
+                                        .when(note.tags.len() > 3, |d| {
+                                            d.child(
+                                                div()
+                                                    .text_size(px(10.))
+                                                    .text_color(content(0.4))
+                                                    .child(format!("+{}", note.tags.len() - 3)),
+                                            )
+                                        }),
+                                )
+                            })
+                            .on_click(
+                                cx.listener(move |this, _, _, cx| this.select(id.clone(), cx)),
+                            )
+                    })),
+            )
+            .child(
+                div()
+                    .id("resize-notes-list")
+                    .role(Role::Splitter)
+                    .aria_label(crate::i18n::t("notes.resize_list"))
+                    .absolute()
+                    .top_0()
+                    .bottom_0()
+                    .right(px(-3.))
+                    .w(px(6.))
+                    .cursor(CursorStyle::ResizeLeftRight)
+                    .hover(|style| style.bg(content(0.1)))
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|this, event: &gpui::MouseDownEvent, _, cx| {
+                            if event.click_count == 2 {
+                                this.list_width = 280.;
+                            } else {
+                                this.resize = Some((event.position.x.as_f32(), this.list_width));
+                            }
+                            cx.notify();
+                        }),
+                    ),
+            );
         let detail = if let Some(note) = self.draft(cx) {
             self.detail(note, cx)
         } else {

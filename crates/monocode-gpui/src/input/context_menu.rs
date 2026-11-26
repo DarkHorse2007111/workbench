@@ -27,7 +27,12 @@ impl Input {
         let mut items = Vec::new();
         if self.code.is_some() {
             items.extend([
-                action("undo", t("menu.edit.undo"), "Z", self.history_available(false)),
+                action(
+                    "undo",
+                    t("menu.edit.undo"),
+                    "Z",
+                    self.history_available(false),
+                ),
                 action(
                     "redo",
                     t("menu.edit.redo"),
@@ -46,9 +51,19 @@ impl Input {
             action("copy", t("menu.edit.copy"), "C", selected),
             // Dispatch Paste through the focused field's ancestors, just as
             // the shortcut does: composers also accept clipboard images.
-            action("paste", t("menu.edit.paste"), "V", clipboard && !self.read_only),
+            action(
+                "paste",
+                t("menu.edit.paste"),
+                "V",
+                clipboard && !self.read_only,
+            ),
             MenuItem::Separator,
-            action("select-all", t("menu.edit.select_all"), "A", !self.content.is_empty()),
+            action(
+                "select-all",
+                t("menu.edit.select_all"),
+                "A",
+                !self.content.is_empty(),
+            ),
         ]);
         items
     }
@@ -70,7 +85,14 @@ impl Input {
             self.move_to(index, cx);
         }
         let items = self.editing_menu_items(cx.read_from_clipboard().is_some());
-        let menu = cx.new(|cx| Menu::new(crate::i18n::t("input.context_menu.title"), items, window, cx));
+        let menu = cx.new(|cx| {
+            Menu::new(
+                crate::i18n::t("input.context_menu.title"),
+                items,
+                window,
+                cx,
+            )
+        });
         let events = cx.subscribe_in(&menu, window, |this, _, event, window, cx| {
             this.context_menu = None;
             if let MenuEvent::Picked(id, _) = event {

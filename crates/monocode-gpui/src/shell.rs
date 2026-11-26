@@ -5642,9 +5642,12 @@ impl Shell {
             MenuTarget::ProjectRailAdd => (
                 crate::i18n::t("rail.open_project").into(),
                 vec![
-                    MenuAction::new("open-project", crate::i18n::t("shell.project_menu.open_folder"))
-                        .icon("folder-add")
-                        .into(),
+                    MenuAction::new(
+                        "open-project",
+                        crate::i18n::t("shell.project_menu.open_folder"),
+                    )
+                    .icon("folder-add")
+                    .into(),
                     MenuAction::new(
                         "open-remote-project",
                         crate::i18n::t("shell.project_menu.open_remote"),
@@ -5832,12 +5835,18 @@ impl Shell {
                 let mut items: Vec<MenuItem> = vec![
                     MenuItem::Custom(controls.clone().into(), controls.read(cx).focus(cx)),
                     MenuItem::Separator,
-                    MenuAction::new("project-theme", crate::i18n::t("shell.project_menu.theme_colors"))
-                        .icon("palette")
-                        .into(),
-                    MenuAction::new("background", crate::i18n::t("shell.project_menu.background"))
-                        .icon("image-add")
-                        .into(),
+                    MenuAction::new(
+                        "project-theme",
+                        crate::i18n::t("shell.project_menu.theme_colors"),
+                    )
+                    .icon("palette")
+                    .into(),
+                    MenuAction::new(
+                        "background",
+                        crate::i18n::t("shell.project_menu.background"),
+                    )
+                    .icon("image-add")
+                    .into(),
                 ];
                 if *rail {
                     let mut groups = vec![MenuAction::new(
@@ -6671,7 +6680,9 @@ impl Shell {
                     .gap_1()
                     .text_color(rgb(0xfbbf24))
                     .child(icon("circle-alert", 14.))
-                    .when(detailed, |d| d.child(crate::i18n::t("filter.status.needs_approval")))
+                    .when(detailed, |d| {
+                        d.child(crate::i18n::t("filter.status.needs_approval"))
+                    })
                     .into_any()
             } else if detailed && session.responding() {
                 div()
@@ -6700,7 +6711,9 @@ impl Shell {
                     .items_center()
                     .gap_1()
                     .child(icon("circle-dashed-hi", 14.).text_color(content(0.4)))
-                    .when(detailed, |d| d.child(crate::i18n::t("sidebar.status.draft")))
+                    .when(detailed, |d| {
+                        d.child(crate::i18n::t("sidebar.status.draft"))
+                    })
                     .into_any()
             } else if let Some(reminder) = self.reminders.iter().find(|r| r.session_id == id) {
                 div()
@@ -6933,7 +6946,10 @@ impl Shell {
                                             .role(Role::Button)
                                             .aria_label(crate::i18n::tf(
                                                 "rail.switch_project",
-                                                &[("label", &self.project_label(&self.workspace.project))],
+                                                &[(
+                                                    "label",
+                                                    &self.project_label(&self.workspace.project),
+                                                )],
                                             ))
                                             .aria_description(self.workspace.project.clone())
                                             .aria_expanded(self.menu_open(&MenuTarget::Header))
@@ -6977,7 +6993,10 @@ impl Shell {
                                                                     .branch
                                                                     .clone()
                                                                     .unwrap_or_else(|| {
-                                                                        crate::i18n::t("sidebar.detached").into()
+                                                                        crate::i18n::t(
+                                                                            "sidebar.detached",
+                                                                        )
+                                                                        .into()
                                                                     }),
                                                             ),
                                                     )
@@ -7008,15 +7027,17 @@ impl Shell {
                                             crate::i18n::t("sidebar.nav.search"),
                                             "search",
                                         )
-                                            .debug_selector(|| "sidebar-search-button".into())
-                                            .when(self.app_search.is_some(), |d| d.bg(content(0.1)))
-                                            .on_click(cx.listener(|this, _, window, cx| {
+                                        .debug_selector(|| "sidebar-search-button".into())
+                                        .when(self.app_search.is_some(), |d| d.bg(content(0.1)))
+                                        .on_click(
+                                            cx.listener(|this, _, window, cx| {
                                                 if this.app_search.is_some() {
                                                     this.close_app_search(window, cx)
                                                 } else {
                                                     this.focus_search(window, cx)
                                                 }
-                                            })),
+                                            }),
+                                        ),
                                     )
                                 })
                                 .child(
@@ -7192,15 +7213,19 @@ impl Shell {
             .items_center()
             .gap_1()
             .child(
-                icon_button("previous-projects", crate::i18n::t("shell.previous_projects"), "chevron-left")
-                    .size(px(20.))
-                    .opacity(if first == 0 { 0.3 } else { 1. })
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        if this.spaces_start > 0 {
-                            this.spaces_start -= 1;
-                            this.nudge_spaces(-1., cx);
-                        }
-                    })),
+                icon_button(
+                    "previous-projects",
+                    crate::i18n::t("shell.previous_projects"),
+                    "chevron-left",
+                )
+                .size(px(20.))
+                .opacity(if first == 0 { 0.3 } else { 1. })
+                .on_click(cx.listener(|this, _, _, cx| {
+                    if this.spaces_start > 0 {
+                        this.spaces_start -= 1;
+                        this.nudge_spaces(-1., cx);
+                    }
+                })),
             )
             .child(
                 div()
@@ -7287,15 +7312,19 @@ impl Shell {
                     })),
             )
             .child(
-                icon_button("more-projects", crate::i18n::t("shell.more_projects"), "chevron-right")
-                    .size(px(20.))
-                    .opacity(if first >= last { 0.3 } else { 1. })
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        if this.spaces_start < last {
-                            this.spaces_start += 1;
-                            this.nudge_spaces(1., cx);
-                        }
-                    })),
+                icon_button(
+                    "more-projects",
+                    crate::i18n::t("shell.more_projects"),
+                    "chevron-right",
+                )
+                .size(px(20.))
+                .opacity(if first >= last { 0.3 } else { 1. })
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if this.spaces_start < last {
+                        this.spaces_start += 1;
+                        this.nudge_spaces(1., cx);
+                    }
+                })),
             )
             .children(tooltip)
             .into_any()

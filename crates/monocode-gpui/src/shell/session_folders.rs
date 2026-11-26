@@ -127,8 +127,12 @@ impl Render for Picker {
                     .child(icon("folder", 14.).text_color(content(0.5)))
                     .child(div().min_w_0().flex_1().child(self.input.clone()))
                     .child(
-                        icon_button("cancel-session-folder", crate::i18n::t("common.cancel"), "x")
-                            .on_click(cx.listener(|_, _, _, cx| cx.emit(Target::Dismiss))),
+                        icon_button(
+                            "cancel-session-folder",
+                            crate::i18n::t("common.cancel"),
+                            "x",
+                        )
+                        .on_click(cx.listener(|_, _, _, cx| cx.emit(Target::Dismiss))),
                     ),
             )
             .child(

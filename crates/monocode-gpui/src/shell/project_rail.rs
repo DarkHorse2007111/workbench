@@ -480,8 +480,9 @@ impl Shell {
                         crate::i18n::t("rail.new_group_btn"),
                         "folder-tree",
                     )
-                        .size(px(20.))
-                        .on_click(cx.listener(|this, e: &gpui::ClickEvent, w, cx| {
+                    .size(px(20.))
+                    .on_click(cx.listener(
+                        |this, e: &gpui::ClickEvent, w, cx| {
                             let id = this.create_project_rail_group(None, cx);
                             this.open_menu(
                                 MenuTarget::ProjectRailGroup(id),
@@ -489,7 +490,8 @@ impl Shell {
                                 w,
                                 cx,
                             );
-                        })),
+                        },
+                    )),
                 )
             })
             .when(key == "projects", |d| {
@@ -500,25 +502,25 @@ impl Shell {
                         crate::i18n::t("rail.open_project"),
                         "plus",
                     )
-                        .debug_selector(|| "rail-open-project".into())
-                        .child(anchor.probe())
-                        .aria_expanded(self.menu_open(&MenuTarget::ProjectRailAdd))
-                        .size(px(20.))
-                        .when(self.menu_open(&MenuTarget::ProjectRailAdd), |d| {
-                            d.bg(content(0.08)).text_color(content(1.))
-                        })
-                        .on_click(cx.listener(move |this, _, window, cx| {
-                            if this.menu_open(&MenuTarget::ProjectRailAdd) {
-                                this.close_menu(cx);
-                            } else {
-                                this.open_menu(
-                                    MenuTarget::ProjectRailAdd,
-                                    Anchor::Slot(anchor.clone()),
-                                    window,
-                                    cx,
-                                );
-                            }
-                        })),
+                    .debug_selector(|| "rail-open-project".into())
+                    .child(anchor.probe())
+                    .aria_expanded(self.menu_open(&MenuTarget::ProjectRailAdd))
+                    .size(px(20.))
+                    .when(self.menu_open(&MenuTarget::ProjectRailAdd), |d| {
+                        d.bg(content(0.08)).text_color(content(1.))
+                    })
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        if this.menu_open(&MenuTarget::ProjectRailAdd) {
+                            this.close_menu(cx);
+                        } else {
+                            this.open_menu(
+                                MenuTarget::ProjectRailAdd,
+                                Anchor::Slot(anchor.clone()),
+                                window,
+                                cx,
+                            );
+                        }
+                    })),
                 )
             })
             .into_any()
@@ -554,17 +556,18 @@ impl Shell {
                     .hover(|s| s.bg(content(0.1)).text_color(content(1.)))
                     .child(icon("settings", 16.).text_color(content(0.35)))
                     .when(!compact, |d| {
-                        d.child(div().flex_1().child(crate::i18n::t("rail.settings"))).child(
-                            div()
-                                .font_weight(FontWeight::NORMAL)
-                                .text_size(px(11.))
-                                .text_color(content(0.4))
-                                .child(if cfg!(target_os = "macos") {
-                                    "⌘,"
-                                } else {
-                                    "Ctrl ,"
-                                }),
-                        )
+                        d.child(div().flex_1().child(crate::i18n::t("rail.settings")))
+                            .child(
+                                div()
+                                    .font_weight(FontWeight::NORMAL)
+                                    .text_size(px(11.))
+                                    .text_color(content(0.4))
+                                    .child(if cfg!(target_os = "macos") {
+                                        "⌘,"
+                                    } else {
+                                        "Ctrl ,"
+                                    }),
+                            )
                     })
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.open_settings(crate::settings::Section::General, window, cx)
@@ -612,7 +615,12 @@ impl Shell {
                         .text_color(content(0.5))
                         .hover(|s| s.bg(content(0.1)).text_color(content(1.)))
                         .child(icon("search", 16.).text_color(content(0.35)))
-                        .child(div().flex_1().min_w_0().child(crate::i18n::t("sidebar.nav.search")))
+                        .child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .child(crate::i18n::t("sidebar.nav.search")),
+                        )
                         .child(
                             div()
                                 .text_size(px(11.))
@@ -791,8 +799,12 @@ impl Shell {
             .children(tabs.into_iter().map(|tab| {
                 let (label, glyph) = match tab {
                     ClassicSidebarTab::Sessions => (crate::i18n::t("sidebar.sessions"), "chatting"),
-                    ClassicSidebarTab::Files => (crate::i18n::t("right_panel.tab.files"), "file-script"),
-                    ClassicSidebarTab::Changes => (crate::i18n::t("right_panel.tab.changes"), "git-branch"),
+                    ClassicSidebarTab::Files => {
+                        (crate::i18n::t("right_panel.tab.files"), "file-script")
+                    }
+                    ClassicSidebarTab::Changes => {
+                        (crate::i18n::t("right_panel.tab.changes"), "git-branch")
+                    }
                 };
                 let selected = workspace_active
                     && self.workspace.sidebar_visible
@@ -846,15 +858,15 @@ impl Shell {
                     crate::i18n::t("sidebar.nav.search"),
                     "search",
                 )
-                    .size(px(32.))
-                    .when(self.app_search.is_some(), |d| d.bg(content(0.1)))
-                    .on_click(cx.listener(|this, _, w, cx| {
-                        if this.app_search.is_some() {
-                            this.close_app_search(w, cx)
-                        } else {
-                            this.focus_search(w, cx)
-                        }
-                    })),
+                .size(px(32.))
+                .when(self.app_search.is_some(), |d| d.bg(content(0.1)))
+                .on_click(cx.listener(|this, _, w, cx| {
+                    if this.app_search.is_some() {
+                        this.close_app_search(w, cx)
+                    } else {
+                        this.focus_search(w, cx)
+                    }
+                })),
             )
             .children(
                 [

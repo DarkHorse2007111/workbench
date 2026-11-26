@@ -959,26 +959,28 @@ impl Shell {
                                         .gap_1()
                                         .when_some(worker, |d, worker| {
                                             d.child(
-                                                solid("rail-agent-open", crate::i18n::t("rail.agent.see_details")).on_click(
-                                                    cx.listener(move |this, _, window, cx| {
+                                                solid(
+                                                    "rail-agent-open",
+                                                    crate::i18n::t("rail.agent.see_details"),
+                                                )
+                                                .on_click(cx.listener(
+                                                    move |this, _, window, cx| {
                                                         this.open(worker, window, cx)
-                                                    }),
-                                                ),
+                                                    },
+                                                )),
                                             )
                                         })
                                         .when_some(worker.filter(|_| running), |d, worker| {
                                             d.child(
-                                                solid("rail-agent-cancel", crate::i18n::t("rail.agent.cancel_task")).on_click(
-                                                    cx.listener(move |this, _, _, cx| {
-                                                        if let Some(view) =
-                                                            this.sessions.get(&worker)
-                                                        {
-                                                            view.update(cx, |v, cx| {
-                                                                v.stop_if_busy(cx)
-                                                            });
-                                                        }
-                                                    }),
-                                                ),
+                                                solid(
+                                                    "rail-agent-cancel",
+                                                    crate::i18n::t("rail.agent.cancel_task"),
+                                                )
+                                                .on_click(cx.listener(move |this, _, _, cx| {
+                                                    if let Some(view) = this.sessions.get(&worker) {
+                                                        view.update(cx, |v, cx| v.stop_if_busy(cx));
+                                                    }
+                                                })),
                                             )
                                         }),
                                 )

@@ -615,7 +615,10 @@ impl Automations {
             gpui::PromptLevel::Warning,
             crate::i18n::t("automations.delete.title"),
             Some(crate::i18n::t("automations.delete.detail")),
-            &[crate::i18n::t("common.delete"), crate::i18n::t("common.cancel")],
+            &[
+                crate::i18n::t("common.delete"),
+                crate::i18n::t("common.cancel"),
+            ],
             cx,
         );
         cx.spawn(async move |this, cx| {

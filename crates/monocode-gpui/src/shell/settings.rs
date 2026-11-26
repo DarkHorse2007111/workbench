@@ -512,26 +512,90 @@ impl Shell {
         let work = cx.background_executor().spawn(async move {
             monocode_core::worktree_management::check(Path::new(&check_cwd), Path::new(&check_path))
         });
-        cx.spawn(async move|this,cx|{
-            let result=work.await;
-            if let Err(e)=result {let _=this.update(cx,|this,cx|this.finish_worktree_action(Err(e),cx));return;}
-            let pending=match this.update_in(cx,|this,window,cx| {
+        cx.spawn(async move |this, cx| {
+            let result = work.await;
+            if let Err(e) = result {
+                let _ = this.update(cx, |this, cx| this.finish_worktree_action(Err(e), cx));
+                return;
+            }
+            let pending = match this.update_in(cx, |this, window, cx| {
                 // Recheck before deleting any conversations after the preflight worker.
-                if this.terminals.values().flatten().any(|t|is_equal_or_inside(&t.read(cx).cwd,&path))||ids.iter().any(|id|this.sessions.get(id).is_some_and(|s|s.read(cx).busy)) {return Err(crate::i18n::t("error.worktree.now_in_use").to_owned());}
-                if delete_sessions {for id in &ids{this.delete_session(*id,window,cx);}}
-                Ok((this.group_writes.take(),this.store.clone()))
-            }) {Ok(Ok(v))=>v,Ok(Err(e))=>{let _=this.update(cx,|this,cx|this.finish_worktree_action(Err(e),cx));return;},Err(_)=>return};
-            if let Some(task)=pending.0 {task.await;}
-            let worker_cwd=cwd.clone();let worker_path=path.clone();let store=pending.1;
-            let work=cx.background_executor().spawn(async move{
-                if delete_sessions {let store=locked(&store)?;let paths=store.session_worktrees()?;if store.sessions()?.iter().any(|s|is_equal_or_inside(paths.get(&s.id).and_then(|p|p.as_deref()).unwrap_or(&s.cwd),&worker_path)){return Err(crate::i18n::t("error.worktree.sessions_kept").into());}}
-                let snapshot=monocode_core::git::snapshot(Path::new(&worker_cwd))?;
-                let main=snapshot.worktrees.first().ok_or(crate::i18n::t("error.worktree.no_main"))?;
-                monocode_core::worktree_management::remove(Path::new(&main.path),Path::new(&worker_path))?;
-                locked(&store)?.detach_worktree(&worker_path,&main.path)
-            });let result=work.await;
-            let _=this.update(cx,|this,cx|{let result=result.map(|detached|{for(summary,settings)in detached{this.session_summaries.insert(summary.id, summary.clone());this.session_worktrees.insert(summary.id,settings.worktree_cwd.clone());if let Some(view)=this.sessions.get(&summary.id){view.update(cx,|v,cx|v.worktree_deleted(summary,settings,cx));}}this.worktree_focus.retain(|_,focus|!is_equal_or_inside(&focus.path,&path));});this.finish_worktree_action(result,cx);});
-        }).detach();
+                if this
+                    .terminals
+                    .values()
+                    .flatten()
+                    .any(|t| is_equal_or_inside(&t.read(cx).cwd, &path))
+                    || ids
+                        .iter()
+                        .any(|id| this.sessions.get(id).is_some_and(|s| s.read(cx).busy))
+                {
+                    return Err(crate::i18n::t("error.worktree.now_in_use").to_owned());
+                }
+                if delete_sessions {
+                    for id in &ids {
+                        this.delete_session(*id, window, cx);
+                    }
+                }
+                Ok((this.group_writes.take(), this.store.clone()))
+            }) {
+                Ok(Ok(v)) => v,
+                Ok(Err(e)) => {
+                    let _ = this.update(cx, |this, cx| this.finish_worktree_action(Err(e), cx));
+                    return;
+                }
+                Err(_) => return,
+            };
+            if let Some(task) = pending.0 {
+                task.await;
+            }
+            let worker_cwd = cwd.clone();
+            let worker_path = path.clone();
+            let store = pending.1;
+            let work = cx.background_executor().spawn(async move {
+                if delete_sessions {
+                    let store = locked(&store)?;
+                    let paths = store.session_worktrees()?;
+                    if store.sessions()?.iter().any(|s| {
+                        is_equal_or_inside(
+                            paths
+                                .get(&s.id)
+                                .and_then(|p| p.as_deref())
+                                .unwrap_or(&s.cwd),
+                            &worker_path,
+                        )
+                    }) {
+                        return Err(crate::i18n::t("error.worktree.sessions_kept").into());
+                    }
+                }
+                let snapshot = monocode_core::git::snapshot(Path::new(&worker_cwd))?;
+                let main = snapshot
+                    .worktrees
+                    .first()
+                    .ok_or(crate::i18n::t("error.worktree.no_main"))?;
+                monocode_core::worktree_management::remove(
+                    Path::new(&main.path),
+                    Path::new(&worker_path),
+                )?;
+                locked(&store)?.detach_worktree(&worker_path, &main.path)
+            });
+            let result = work.await;
+            let _ = this.update(cx, |this, cx| {
+                let result = result.map(|detached| {
+                    for (summary, settings) in detached {
+                        this.session_summaries.insert(summary.id, summary.clone());
+                        this.session_worktrees
+                            .insert(summary.id, settings.worktree_cwd.clone());
+                        if let Some(view) = this.sessions.get(&summary.id) {
+                            view.update(cx, |v, cx| v.worktree_deleted(summary, settings, cx));
+                        }
+                    }
+                    this.worktree_focus
+                        .retain(|_, focus| !is_equal_or_inside(&focus.path, &path));
+                });
+                this.finish_worktree_action(result, cx);
+            });
+        })
+        .detach();
         let _ = window;
     }
     fn delete_from_settings(&mut self, id: i64, window: &mut Window, cx: &mut Context<Self>) {
@@ -539,7 +603,10 @@ impl Shell {
             gpui::PromptLevel::Warning,
             crate::i18n::t("session.delete_perm.title"),
             Some(crate::i18n::t("session.delete_perm.detail")),
-            &[crate::i18n::t("common.delete"), crate::i18n::t("common.cancel")],
+            &[
+                crate::i18n::t("common.delete"),
+                crate::i18n::t("common.cancel"),
+            ],
             cx,
         );
         cx.spawn(async move |this, cx| {

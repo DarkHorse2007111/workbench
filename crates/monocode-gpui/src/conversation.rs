@@ -2517,23 +2517,29 @@ impl Conversation {
                                 !self.settings.new_worktree && self.settings.worktree_cwd.is_none(),
                             )
                             .into(),
-                        MenuAction::new("workspace:new", crate::i18n::t("composer.workspace.new_worktree"))
-                            .icon("folder-tree")
-                            .checked(self.settings.new_worktree)
-                            .into(),
+                        MenuAction::new(
+                            "workspace:new",
+                            crate::i18n::t("composer.workspace.new_worktree"),
+                        )
+                        .icon("folder-tree")
+                        .checked(self.settings.new_worktree)
+                        .into(),
                         MenuItem::Separator,
-                        MenuAction::new("workspace:existing", crate::i18n::t("composer.workspace.existing_worktrees"))
-                            .icon("folder-tree")
-                            .flyout(Flyout {
-                                view: picker.into(),
-                                width: 300.,
-                                padding: 0.,
-                                height: None,
-                                max_height: Some(320.),
-                                focus: Some(focus),
-                                surface: None,
-                            })
-                            .into(),
+                        MenuAction::new(
+                            "workspace:existing",
+                            crate::i18n::t("composer.workspace.existing_worktrees"),
+                        )
+                        .icon("folder-tree")
+                        .flyout(Flyout {
+                            view: picker.into(),
+                            width: 300.,
+                            padding: 0.,
+                            height: None,
+                            max_height: Some(320.),
+                            focus: Some(focus),
+                            surface: None,
+                        })
+                        .into(),
                     ],
                     240.,
                     MenuStyle::Settings,
@@ -2641,7 +2647,12 @@ impl Conversation {
                         })
                         .into(),
                 );
-                (crate::i18n::t("composer.model_and_settings"), items, 250., MenuStyle::Settings)
+                (
+                    crate::i18n::t("composer.model_and_settings"),
+                    items,
+                    250.,
+                    MenuStyle::Settings,
+                )
             }
             ComposerMenu::Recent => (
                 crate::i18n::t("composer.recent_models"),
@@ -2651,7 +2662,12 @@ impl Conversation {
             ),
             ComposerMenu::Access => {
                 let items = self.mono_access_options();
-                (crate::i18n::t("composer.access"), items, 288., MenuStyle::Access)
+                (
+                    crate::i18n::t("composer.access"),
+                    items,
+                    288.,
+                    MenuStyle::Access,
+                )
             }
             ComposerMenu::Setting(ix) => self.mono_setting_menu(ix),
         }
@@ -2846,12 +2862,48 @@ impl Conversation {
             .children(menu)
             .children(self.model_list_popover(cx))
             .children(self.orchestration_card(cx))
-            .children(if self.is_remote() { None } else { self.usage_notice(false, cx) })
+            .children(if self.is_remote() {
+                None
+            } else {
+                self.usage_notice(false, cx)
+            })
             .child(self.changes_shelf(window, cx))
             .child(self.background_shelf(window, cx))
             .child(self.message_queue(window, cx))
-            .children(if self.is_remote() { None } else { self.auth_notice(cx) })
-            .when(self.settings.worktree_removed,|d|d.child(div().mb_2().p_3().rounded_lg().border_1().border_color(content(0.1)).flex().items_center().gap_3().text_size(px(12.)).child(div().flex_1().child(crate::i18n::t("composer.worktree_deleted"))).child(tool_pill("reattach-worktree", crate::i18n::t("composer.select_worktree")).child(crate::i18n::t("composer.select_worktree")).on_click(cx.listener(|this,_,window,cx|this.open_git(GitMode::Worktree,window,cx))))))
+            .children(if self.is_remote() {
+                None
+            } else {
+                self.auth_notice(cx)
+            })
+            .when(self.settings.worktree_removed, |d| {
+                d.child(
+                    div()
+                        .mb_2()
+                        .p_3()
+                        .rounded_lg()
+                        .border_1()
+                        .border_color(content(0.1))
+                        .flex()
+                        .items_center()
+                        .gap_3()
+                        .text_size(px(12.))
+                        .child(
+                            div()
+                                .flex_1()
+                                .child(crate::i18n::t("composer.worktree_deleted")),
+                        )
+                        .child(
+                            tool_pill(
+                                "reattach-worktree",
+                                crate::i18n::t("composer.select_worktree"),
+                            )
+                            .child(crate::i18n::t("composer.select_worktree"))
+                            .on_click(cx.listener(
+                                |this, _, window, cx| this.open_git(GitMode::Worktree, window, cx),
+                            )),
+                        ),
+                )
+            })
             .when_some(self.settings.handoff.clone(), |d, handoff| {
                 d.child(
                     div()
@@ -2871,13 +2923,16 @@ impl Conversation {
                             &[("provider", Kind::from_id(&handoff.from).label())],
                         )))
                         .child(
-                            tool_pill("dismiss-handoff", crate::i18n::t("composer.dismiss_handoff"))
-                                .child(icon("close", 12.))
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.settings.handoff = None;
-                                    this.save_settings(cx);
-                                    cx.notify();
-                                })),
+                            tool_pill(
+                                "dismiss-handoff",
+                                crate::i18n::t("composer.dismiss_handoff"),
+                            )
+                            .child(icon("close", 12.))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.settings.handoff = None;
+                                this.save_settings(cx);
+                                cx.notify();
+                            })),
                         ),
                 )
             })
@@ -2917,9 +2972,13 @@ impl Conversation {
                     .relative()
                     .rounded(px(radius))
                     .border_1()
-                    .border_color(composer_border(self.input.focus_handle(cx).is_focused(window)))
+                    .border_color(composer_border(
+                        self.input.focus_handle(cx).is_focused(window),
+                    ))
                     .shadow(composer_shadow())
-                    .when(self.file_drag, |d| d.border_color(accent_color().opacity(0.6)))
+                    .when(self.file_drag, |d| {
+                        d.border_color(accent_color().opacity(0.6))
+                    })
                     .flex()
                     .flex_col()
                     .on_mouse_down(
@@ -2977,96 +3036,102 @@ impl Conversation {
                                     .items_center()
                                     .gap_1()
                                     .child(
-                                        tool_pill("composer-model", crate::i18n::t("composer.model"))
-                                            .min_w_0()
-                                            .max_w(px(220.))
-                                            .flex_shrink(1.)
-                                            .aria_label(format!(
-                                                "{}, {}{}",
-                                                kind.label(),
-                                                self.model_label(),
-                                                trigger_effort
-                                                    .as_ref()
-                                                    .map(|effort| crate::i18n::tf(
-                                                        "composer.effort_suffix",
-                                                        &[("effort", effort)],
-                                                    ))
-                                                    .unwrap_or_default()
-                                            ))
-                                            .child(self.model_anchor.probe())
-                                            .aria_expanded(self.menu_is(ComposerMenu::Model) || self.menu_is(ComposerMenu::Recent) || self.mono_ui.models.is_some())
-                                            .on_click(cx.listener(|this, _, window, cx| {
-                                                this.toggle_menu(ComposerMenu::Model, window, cx)
-                                            }))
-                                            .on_mouse_down(
-                                                MouseButton::Right,
-                                                cx.listener(|this, _, window, cx| {
-                                                    cx.stop_propagation();
-                                                    this.open_recent_models(window, cx)
-                                                }),
+                                        tool_pill(
+                                            "composer-model",
+                                            crate::i18n::t("composer.model"),
+                                        )
+                                        .min_w_0()
+                                        .max_w(px(220.))
+                                        .flex_shrink(1.)
+                                        .aria_label(format!(
+                                            "{}, {}{}",
+                                            kind.label(),
+                                            self.model_label(),
+                                            trigger_effort
+                                                .as_ref()
+                                                .map(|effort| crate::i18n::tf(
+                                                    "composer.effort_suffix",
+                                                    &[("effort", effort)],
+                                                ))
+                                                .unwrap_or_default()
+                                        ))
+                                        .child(self.model_anchor.probe())
+                                        .aria_expanded(
+                                            self.menu_is(ComposerMenu::Model)
+                                                || self.menu_is(ComposerMenu::Recent)
+                                                || self.mono_ui.models.is_some(),
+                                        )
+                                        .on_click(cx.listener(|this, _, window, cx| {
+                                            this.toggle_menu(ComposerMenu::Model, window, cx)
+                                        }))
+                                        .on_mouse_down(
+                                            MouseButton::Right,
+                                            cx.listener(|this, _, window, cx| {
+                                                cx.stop_propagation();
+                                                this.open_recent_models(window, cx)
+                                            }),
+                                        )
+                                        .child(provider_icon(&self.summary.provider, 16.))
+                                        .child(pill_label(self.model_label()))
+                                        .when_some(trigger_effort, |d, effort| {
+                                            d.child(
+                                                div()
+                                                    .debug_selector(|| {
+                                                        "composer-model-effort".into()
+                                                    })
+                                                    .flex_shrink_0()
+                                                    .text_size(px(11.))
+                                                    .text_color(content(0.5))
+                                                    .child(effort),
                                             )
-                                            .child(provider_icon(&self.summary.provider, 16.))
-                                            .child(pill_label(self.model_label()))
-                                            .when_some(trigger_effort, |d, effort| {
-                                                d.child(
-                                                    div()
-                                                        .debug_selector(|| "composer-model-effort".into())
-                                                        .flex_shrink_0()
-                                                        .text_size(px(11.))
-                                                        .text_color(content(0.5))
-                                                        .child(effort),
-                                                )
-                                            })
-                                            .when(trigger_fast, |d| {
-                                                d.child(fast_bolt())
-                                            })
-                                            .child(icon("chevron-down", 12.)),
+                                        })
+                                        .when(trigger_fast, |d| d.child(fast_bolt()))
+                                        .child(icon("chevron-down", 12.)),
                                     )
                                     .children(controls)
                                     .child(
-                                        tool_pill("composer-access", crate::i18n::t("composer.access"))
-                                            .aria_label(crate::i18n::tf(
-                                                "composer.access_aria",
-                                                &[("value", self.settings.access.label())],
-                                            ))
-                                            .aria_expanded(self.menu_is(ComposerMenu::Access))
-                                            .child(self.access_anchor.probe())
-                                            .on_click(cx.listener(|this, _, window, cx| {
-                                                this.toggle_menu(ComposerMenu::Access, window, cx)
-                                            }))
-                                            .child(
-                                                icon(
-                                                    match self.settings.access {
-                                                        AccessMode::FullAccess => "shield-alert",
-                                                        AccessMode::AutoAcceptEdits => {
-                                                            "pencil-edit"
-                                                        }
-                                                        AccessMode::Auto => "sparkles",
-                                                        _ => "square-lock",
-                                                    },
-                                                    14.,
-                                                )
-                                                .text_color(
-                                                    if self.settings.access
-                                                        == AccessMode::FullAccess
-                                                    {
-                                                        tint(AMBER_400, 0.9)
-                                                    } else {
-                                                        content(1.)
-                                                    },
-                                                ),
+                                        tool_pill(
+                                            "composer-access",
+                                            crate::i18n::t("composer.access"),
+                                        )
+                                        .aria_label(crate::i18n::tf(
+                                            "composer.access_aria",
+                                            &[("value", self.settings.access.label())],
+                                        ))
+                                        .aria_expanded(self.menu_is(ComposerMenu::Access))
+                                        .child(self.access_anchor.probe())
+                                        .on_click(cx.listener(|this, _, window, cx| {
+                                            this.toggle_menu(ComposerMenu::Access, window, cx)
+                                        }))
+                                        .child(
+                                            icon(
+                                                match self.settings.access {
+                                                    AccessMode::FullAccess => "shield-alert",
+                                                    AccessMode::AutoAcceptEdits => "pencil-edit",
+                                                    AccessMode::Auto => "sparkles",
+                                                    _ => "square-lock",
+                                                },
+                                                14.,
                                             )
-                                            .child(pill_label(self.settings.access.label()))
-                                            .child(icon("chevron-down", 12.)),
+                                            .text_color(
+                                                if self.settings.access == AccessMode::FullAccess {
+                                                    tint(AMBER_400, 0.9)
+                                                } else {
+                                                    content(1.)
+                                                },
+                                            ),
+                                        )
+                                        .child(pill_label(self.settings.access.label()))
+                                        .child(icon("chevron-down", 12.)),
                                     ),
                             )
                             .child(self.action(has_value, window, cx)),
                     )
                     .children(self.attachment_drop_overlay(12.)),
             )
-            .children(runner.map(|runner| {
-                runner.cached(crate::composer_runner::Runner::placement())
-            }))
+            .children(
+                runner.map(|runner| runner.cached(crate::composer_runner::Runner::placement())),
+            )
             .children(self.remote_notice(cx))
             .child(self.workspace_bar(cx))
             .into_any_element()
@@ -3096,7 +3161,10 @@ impl Conversation {
                 },
                 label.into(),
             )
-            .aria_label(crate::i18n::tf("composer.workspace_aria", &[("label", label)]))
+            .aria_label(crate::i18n::tf(
+                "composer.workspace_aria",
+                &[("label", label)],
+            ))
             .aria_expanded(self.menu_is(ComposerMenu::Workspace))
             .child(self.workspace_anchor.probe())
             .when(dimmed, |d| d.opacity(0.4))
@@ -3112,7 +3180,10 @@ impl Conversation {
             div()
                 .id("composer-workspace")
                 .role(Role::Group)
-                .aria_label(crate::i18n::tf("composer.workspace_aria", &[("label", label)]))
+                .aria_label(crate::i18n::tf(
+                    "composer.workspace_aria",
+                    &[("label", label)],
+                ))
                 .flex_shrink_0()
                 .h(px(24.))
                 .ml(px(-6.))
