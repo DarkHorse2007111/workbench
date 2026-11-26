@@ -63,6 +63,14 @@ npm run native:build   # 构建优化版，使用已安装的数据
 
 同步策略：上游功能不主动魔改，汉化与修复尽量做成独立提交，方便 rebase/merge；每次合并上游后跑一次 i18n key 对齐测试，补上新出现的英文词条。
 
+## 文档
+
+- [使用指南](docs/usage.md)：安装、首次启动、多标签/分屏、worktree、笔记与定时任务、`/operator`、语言切换、数据目录
+- [常见问题](docs/troubleshooting.md)：消息卡住、Agent 未登录、图标异常、构建失败
+- [汉化维护](docs/i18n.md)：词条结构、新增文案流程、合并上游后补词
+- [发版流程](docs/release.md)：本地构建 DMG、签名、打 tag 与上传
+- [剩余英文清单](docs/audit-english-leftovers.md)：P0/P1 待汉化台账
+
 ## 反馈
 
 - Bug / 建议：开 issue，附上版本号、系统和复现步骤
