@@ -1570,7 +1570,10 @@ impl Shell {
                         }
                     }
                     Err(error) => {
-                        this.error = Some(crate::i18n::tf("error.update_archive", &[("error", &error.to_string())]));
+                        this.error = Some(crate::i18n::tf(
+                            "error.update_archive",
+                            &[("error", &error.to_string())],
+                        ));
                         this.invalidate_chrome(cx);
                         cx.notify();
                     }
@@ -3256,9 +3259,15 @@ impl Shell {
             };
             let answer = window.prompt(
                 gpui::PromptLevel::Warning,
-                &crate::i18n::tf("dialog.terminal_stop_panel", &[("process", &process), ("label", &label)]),
+                &crate::i18n::tf(
+                    "dialog.terminal_stop_panel",
+                    &[("process", &process), ("label", &label)],
+                ),
                 None,
-                &[crate::i18n::t("dialog.stop"), crate::i18n::t("common.cancel")],
+                &[
+                    crate::i18n::t("dialog.stop"),
+                    crate::i18n::t("common.cancel"),
+                ],
                 cx,
             );
             cx.spawn_in(window, async move |this, cx| {
@@ -3278,9 +3287,15 @@ impl Shell {
         };
         let answer = window.prompt(
             gpui::PromptLevel::Warning,
-            &crate::i18n::tf("dialog.terminal_close", &[("process", &process), ("label", &label)]),
+            &crate::i18n::tf(
+                "dialog.terminal_close",
+                &[("process", &process), ("label", &label)],
+            ),
             None,
-            &[crate::i18n::t("common.close"), crate::i18n::t("common.cancel")],
+            &[
+                crate::i18n::t("common.close"),
+                crate::i18n::t("common.cancel"),
+            ],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -4161,7 +4176,10 @@ impl Shell {
         cx.spawn(async move |this, cx| {
             if let Err(error) = work.await {
                 let _ = this.update(cx, |this, cx| {
-                    this.error = Some(crate::i18n::tf("error.save_workspace", &[("error", &error.to_string())]));
+                    this.error = Some(crate::i18n::tf(
+                        "error.save_workspace",
+                        &[("error", &error.to_string())],
+                    ));
                     cx.notify();
                 });
             }
@@ -4603,7 +4621,10 @@ impl Shell {
             Ok(Ok(None)) => {}
             error => {
                 let _ = this.update(cx, |this, cx| {
-                    this.error = Some(crate::i18n::tf("error.open_folder", &[("error", &format!("{error:?}"))]));
+                    this.error = Some(crate::i18n::tf(
+                        "error.open_folder",
+                        &[("error", &format!("{error:?}"))],
+                    ));
                     cx.notify();
                 });
             }

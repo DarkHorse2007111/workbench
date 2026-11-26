@@ -200,13 +200,19 @@ pub(crate) fn message_label(status: &str) -> &str {
         "Native session store unavailable" => "run.store_unavailable",
         "Conversation was not loaded" => "run.not_loaded",
         "Select a branch or worktree to continue this conversation." => "run.select_worktree",
-        "This provider account was removed. Choose another account to continue." => "run.account_removed",
-        "This provider account is no longer signed in. Choose another account to continue." => "run.account_signed_out",
+        "This provider account was removed. Choose another account to continue." => {
+            "run.account_removed"
+        }
+        "This provider account is no longer signed in. Choose another account to continue." => {
+            "run.account_signed_out"
+        }
         "The provider is no longer waiting for this answer" => "run.not_waiting_answer",
         "The provider is no longer waiting for this approval" => "run.not_waiting_approval",
         "The provider disconnected before accepting this message" => "run.disconnected",
         "Wait for the current turn and queued messages before /visualize." => "run.wait_visualize",
-        "Wait for the current turn and queued messages before compacting context." => "run.wait_compact",
+        "Wait for the current turn and queued messages before compacting context." => {
+            "run.wait_compact"
+        }
         "Send a message before compacting this chat." => "run.send_before_compact",
         "Finish or cancel the current message edit to continue" => "run.finish_edit",
         "Editing the last message is not supported by this remote host." => "run.edit_unsupported",
@@ -214,7 +220,9 @@ pub(crate) fn message_label(status: &str) -> &str {
         "Composer or conversation changed; edit cancelled" => "run.edit_cancelled",
         "Cancel message editing before running a local command" => "run.cancel_edit_command",
         "Conversation changed; cancel the edit before sending" => "run.cancel_edit_send",
-        "Last turn rewound; the edited prompt was saved as a draft because the composer changed" => "run.rewound_draft",
+        "Last turn rewound; the edited prompt was saved as a draft because the composer changed" => {
+            "run.rewound_draft"
+        }
         "No completion result was received before the turn ended." => "run.no_completion",
         "Not a git repository" => "error.not_git",
         "File too large" => "error.file_too_large",
