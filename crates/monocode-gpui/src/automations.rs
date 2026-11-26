@@ -526,7 +526,7 @@ impl Automations {
         let work = cx.background_executor().spawn(async move {
             service
                 .lock()
-                .map_err(|_| "Automations unavailable".to_string())?
+                .map_err(|_| crate::i18n::t("automations.unavailable").to_string())?
                 .upsert(draft)
         });
         cx.spawn(async move |this, cx| {
@@ -552,7 +552,7 @@ impl Automations {
         let work = cx.background_executor().spawn(async move {
             service
                 .lock()
-                .map_err(|_| "Automations unavailable".to_string())?
+                .map_err(|_| crate::i18n::t("automations.unavailable").to_string())?
                 .set_enabled(&id, enabled)
         });
         cx.spawn(async move |this, cx| {
@@ -591,7 +591,7 @@ impl Automations {
         let work = cx.background_executor().spawn(async move {
             let run = service
                 .lock()
-                .map_err(|_| "Automations unavailable".to_string())?
+                .map_err(|_| crate::i18n::t("automations.unavailable").to_string())?
                 .run_now(&automation.id, monocode_core::time::now_ms() as i64)?;
             Ok::<_, String>(DueAutomationRun { automation, run })
         });
@@ -613,9 +613,9 @@ impl Automations {
     fn ask_delete(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let prompt = window.prompt(
             gpui::PromptLevel::Warning,
-            "Delete this automation?",
-            Some("Its run history will be deleted too."),
-            &["Delete", "Cancel"],
+            crate::i18n::t("automations.delete.title"),
+            Some(crate::i18n::t("automations.delete.detail")),
+            &[crate::i18n::t("common.delete"), crate::i18n::t("common.cancel")],
             cx,
         );
         cx.spawn(async move |this, cx| {
@@ -633,7 +633,7 @@ impl Automations {
         let work = cx.background_executor().spawn(async move {
             service
                 .lock()
-                .map_err(|_| "Automations unavailable".to_string())?
+                .map_err(|_| crate::i18n::t("automations.unavailable").to_string())?
                 .delete(&id)
         });
         cx.spawn(async move |this, cx| {
@@ -823,7 +823,7 @@ impl Automations {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Choose project".into()),
+            prompt: Some(crate::i18n::t("automations.choose_project").into()),
         });
         cx.spawn(async move |this, cx| {
             let result = prompt.await;
@@ -896,7 +896,7 @@ impl Render for Automations {
         let mut list = div()
             .id("automations-list")
             .role(Role::ListBox)
-            .aria_label("Automations")
+            .aria_label(crate::i18n::t("app_view.automations"))
             .flex_1()
             .min_h_0()
             .overflow_y_scroll()
@@ -912,11 +912,11 @@ impl Render for Automations {
                     .text_size(px(12.))
                     .text_color(content(0.45))
                     .child(if self.loading {
-                        "Loading automations…"
+                        crate::i18n::t("automations.loading")
                     } else if query.trim().is_empty() {
-                        "No automations yet"
+                        crate::i18n::t("automations.empty")
                     } else {
-                        "No matching automations"
+                        crate::i18n::t("automations.empty_search")
                     }),
             );
         }

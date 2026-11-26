@@ -17,17 +17,20 @@ impl Shell {
         .detach();
     }
     pub(super) fn external_editor_menu(&self, path: &str) -> MenuAction {
-        let item = MenuAction::new("external-editor", "Open in editor").icon("app-window");
+        use crate::i18n::t;
+        let item = MenuAction::new("external-editor", t("editor_menu.open_in")).icon("app-window");
         let none =
             |label: &str| vec![MenuAction::new("external-editor:none", label).disabled(true)];
         if path.starts_with("remote://") {
             return item
                 .disabled(true)
-                .submenu(none("Remote folders stay on their host"));
+                .submenu(none(t("editor_menu.remote_host")));
         }
         match &self.external_editors {
-            None => item.disabled(true).submenu(none("Looking for editors…")),
-            Some(editors) if editors.is_empty() => item.submenu(none("No supported editors found")),
+            None => item.disabled(true).submenu(none(t("editor_menu.looking"))),
+            Some(editors) if editors.is_empty() => {
+                item.submenu(none(t("editor_menu.none_found")))
+            }
             Some(editors) => item.submenu(
                 editors
                     .iter()
@@ -91,14 +94,14 @@ impl Shell {
         let count = self.project_sessions(&path).len();
         let detail = match count {
             0 => String::new(),
-            1 => "Its 1 saved conversation will be deleted. ".into(),
-            n => format!("Its {n} saved conversations will be deleted. "),
-        } + "The folder on disk stays put, and opening it again brings the project back empty.";
+            1 => crate::i18n::t("project.delete.one").into(),
+            n => crate::i18n::tf("project.delete.many", &[("count", &n.to_string())]),
+        } + crate::i18n::t("project.delete.disk_stays");
         let prompt = window.prompt(
             gpui::PromptLevel::Warning,
-            &format!("Delete “{}”?", self.project_label(&path)),
+            &crate::i18n::tf("dialog.delete_quoted", &[("name", &self.project_label(&path))]),
             Some(&detail),
-            &["Delete", "Cancel"],
+            &[crate::i18n::t("common.delete"), crate::i18n::t("common.cancel")],
             cx,
         );
         cx.spawn(async move |this, cx| {
@@ -136,9 +139,9 @@ impl Shell {
         let title = self.session_metadata(id, cx).display_title();
         let prompt = window.prompt(
             gpui::PromptLevel::Warning,
-            &format!("Delete “{title}”?"),
-            Some("This conversation and its saved settings will be removed permanently."),
-            &["Delete", "Cancel"],
+            &crate::i18n::tf("dialog.delete_quoted", &[("name", &title)]),
+            Some(crate::i18n::t("session.delete.detail")),
+            &[crate::i18n::t("common.delete"), crate::i18n::t("common.cancel")],
             cx,
         );
         cx.spawn(async move |this, cx| {

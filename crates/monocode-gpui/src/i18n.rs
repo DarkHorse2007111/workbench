@@ -204,6 +204,7 @@ mod tests {
         for (k, v) in &zh {
             assert!(!v.trim().is_empty(), "empty zh-CN.json value for {k}");
         }
+        assert!(en.len() >= 200, "expected at least 200 i18n keys, found {}", en.len());
     }
 
     #[test]
