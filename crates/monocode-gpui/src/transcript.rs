@@ -2647,10 +2647,42 @@ impl TranscriptView {
         cx.notify();
     }
 
+    /// A finished, stopped or failed turn delivers every received word now.
+    /// Once streaming is false nothing guarantees another reveal frame, so
+    /// text still pacing toward its target would otherwise stay hidden until
+    /// a tab switch settled it. Returns the earliest source row it settled.
+    fn settle_finished_text(&mut self) -> Option<usize> {
+        // A frame callback lost before the turn ended must not block the next.
+        self.frame_scheduled = false;
+        let now = Instant::now();
+        let mut from = None;
+        for (&at, reveal) in self.reveals.iter_mut() {
+            if reveal.behind() {
+                reveal.settle(now);
+                from = Some(from.map_or(at, |old: usize| old.min(at)));
+            }
+        }
+        from.filter(|_| !self.source.is_empty())
+            .map(|at| at.min(self.source.len() - 1))
+    }
+
     pub(crate) fn streaming(&mut self, streaming: bool, cx: &mut Context<Self>) {
         if self.streaming == streaming {
+            if !streaming {
+                // A repeated terminal call (Stop, then the final batch) still
+                // settles text that arrived in between and redraws once.
+                if let Some(start) = self.settle_finished_text() {
+                    self.rebuild(start, cx);
+                }
+                cx.notify();
+            }
             return;
         }
+        let settled = if streaming {
+            None
+        } else {
+            self.settle_finished_text()
+        };
         // What the user already reads while the Mono works, such as its
         // opening sentence, must not enter again when the run settles.
         let shown: HashSet<usize> = if self.mono && !streaming {
@@ -2745,10 +2777,15 @@ impl TranscriptView {
                 .iter()
                 .rposition(|r| r.is_prompt())
                 .map_or(0, |i| i + 1);
+            // Earlier replies of this turn, such as one a steer split off,
+            // rebuild too when they still had text to reveal.
+            let start = settled.map_or(start, |at| at.min(start));
             self.rebuild(start, cx);
-        } else {
-            cx.notify();
+        } else if let Some(start) = settled {
+            self.rebuild(start, cx);
         }
+        // Every terminal state redraws, including a turn without any delta.
+        cx.notify();
     }
     pub(crate) fn visible(&mut self, visible: bool, cx: &mut Context<Self>) {
         if self.visible == visible {
@@ -4376,7 +4413,9 @@ impl TranscriptView {
         self.list
             .remeasure_items(self.footer_ix()..self.footer_ix() + 1);
         self.index_messages();
-        resized |= self.agent_panels.animating() || !self.motions.is_empty();
+        // Rebuilt reveal rows change their parsed blocks, so the layout and
+        // its height cache must refresh, not only the paint.
+        resized |= changed.is_some() || self.agent_panels.animating() || !self.motions.is_empty();
         if resized {
             cx.notify();
         } else {
@@ -6411,6 +6450,67 @@ mod scroll_tests {
                     .iter()
                     .any(|row| matches!(&row.body, Body::Markdown(md)
                 if crate::markdown::selection_text(md).contains("Updated while hidden.")))
+            );
+        });
+    }
+
+    #[gpui::test]
+    fn ending_a_turn_settles_its_last_delta_without_a_tab_switch(cx: &mut TestAppContext) {
+        let view = cx.new(|_| TranscriptView::new());
+        view.update(cx, |view, cx| {
+            let full = "短い回答です。The last delta arrived with the terminal event.";
+            view.streaming = true;
+            view.live_start = 1;
+            view.patch(0, vec![row("user", "Question")], cx);
+            // The final delta and the terminal batch land in one UI update:
+            // the source holds every word while the reveal has shown none.
+            view.patch(1, vec![row("assistant", full)], cx);
+            view.reveals
+                .insert(1, PacedText::new(full, true, Instant::now()));
+            // A frame callback that never ran must not keep blocking frames.
+            view.frame_scheduled = true;
+            assert!(view.reveals[&1].behind());
+            view.streaming(false, cx);
+            assert!(!view.streaming);
+            assert!(!view.frame_scheduled);
+            assert!(view.visible, "no tab switch is involved");
+            assert!(view.reveals.get(&1).is_none_or(|reveal| !reveal.behind()));
+            assert!(
+                view.rows
+                    .iter()
+                    .any(|row| matches!(&row.body, Body::Markdown(md)
+                if crate::markdown::selection_text(md).contains(full))),
+                "the whole reply must be parsed when the turn ends"
+            );
+        });
+    }
+
+    #[gpui::test]
+    fn ending_a_turn_without_any_delta_still_finishes_and_redraws(cx: &mut TestAppContext) {
+        let view = cx.new(|_| TranscriptView::new());
+        view.update(cx, |view, cx| {
+            view.streaming = true;
+            view.live_start = 1;
+            view.patch(0, vec![row("user", "Question")], cx);
+            view.frame_scheduled = true;
+            view.streaming(false, cx);
+            assert!(!view.streaming);
+            assert!(!view.frame_scheduled);
+            assert!(view.reveals.values().all(|reveal| !reveal.behind()));
+            // A second terminal call, as Stop followed by the final batch
+            // makes, settles text that arrived in between.
+            view.patch(1, vec![row("assistant", "Late reply after Stop.")], cx);
+            view.reveals.insert(
+                1,
+                PacedText::new("Late reply after Stop.", true, Instant::now()),
+            );
+            view.streaming(false, cx);
+            assert!(view.reveals.get(&1).is_none_or(|reveal| !reveal.behind()));
+            assert!(
+                view.rows
+                    .iter()
+                    .any(|row| matches!(&row.body, Body::Markdown(md)
+                if crate::markdown::selection_text(md).contains("Late reply after Stop.")))
             );
         });
     }
