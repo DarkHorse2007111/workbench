@@ -1025,7 +1025,7 @@ fn run_turn_using(
             std::time::Instant::now(),
         ) {
             Ok(()) => error,
-            Err(storage) => format!("{error} · Saving failed: {storage}"),
+            Err(storage) => crate::i18n::tf("error.save_failed", &[("error", &error.to_string()), ("storage", &storage.to_string())]),
         };
         (start, transcript.rows[start..].to_vec(), error)
     } else {
@@ -1041,7 +1041,7 @@ fn run_turn_using(
                 std::time::Instant::now(),
             )
             .map(|_| "Ready".into())
-            .unwrap_or_else(|error| format!("Saving failed: {error}"));
+            .unwrap_or_else(|error| crate::i18n::tf("error.saving_failed", &[("error", &error.to_string())]));
         (final_start, transcript.rows[final_start..].to_vec(), status)
     };
     // Settle provenance in storage before notifying the view, including when

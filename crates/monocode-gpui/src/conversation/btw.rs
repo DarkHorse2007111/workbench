@@ -174,7 +174,7 @@ impl Btw {
             if let Some(value) = store.setting(&format!("btw:{session}"))? {
                 return serde_json::from_str::<Saved>(&value)
                     .map(Some)
-                    .map_err(|error| format!("Could not restore side questions: {error}"));
+                    .map_err(|error| crate::i18n::tf("error.restore_side", &[("error", &error.to_string())]));
             }
             let imported = store.desktop_side_threads(session)?;
             let accounts = store.provider_accounts()?;
@@ -615,7 +615,7 @@ impl Btw {
         cx.spawn(async move |this, cx| {
             if let Err(error) = work.await {
                 let _ = this.update(cx, |this, cx| {
-                    this.error = Some(format!("Could not save side questions: {error}"));
+                    this.error = Some(crate::i18n::tf("error.save_side", &[("error", &error.to_string())]));
                     cx.notify();
                 });
             }
