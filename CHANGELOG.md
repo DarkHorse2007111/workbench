@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-11-26
+
+### Added
+
+- 队列可见性：Grok / Antigravity / Fx / Devin 等不支持中途插话的 Agent 在运行中收到消息时，输入框上方显示「已排队 · 当前回合结束后发送」以及消息摘要，可编辑、可删除。
+- 「立即发送（打断当前回合）」按钮：先停当前回合，再由队列把这条消息发出去；不可安全停止的场景不显示该按钮。
+- 词条新增 `run.queued_hint` / `run.queued_held_hint` / `run.queued_send_now`，总计 909 条。
+
+### Notes
+
+- `can_steer` 白名单未扩大：Rust 侧这四家没有 `steer()` 分支（直接加入会命中 `unreachable!()`），React 适配器里也是 `canSteer: false`。要让它们真正支持插队需要各自 CLI 的注入实现。
+
 ## [1.0.0] - 2026-11-26
 
 工作台（Workbench）第一个长期维护版本，基于 Monocode Native 0.16.0。
