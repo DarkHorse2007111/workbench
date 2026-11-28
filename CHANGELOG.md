@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-11-28
+
+### Added
+
+- DeepSeek 模型所在的 harness（`devin`，以及 `deepseek` / `dsh` 别名）改用鲸鱼图标 `assets/deepseek-whale.svg`，不再显示成单色小点。
+
+### Changed
+
+- 新增图标守护测试 `theme::icon_tests::every_provider_has_an_icon_file`：遍历全部 harness，断言每个都对应一个真实存在的图标文件，以后重命名或误删 SVG 会直接测试失败，不会再悄悄变成空白。
+
 ## [1.0.2] - 2026-11-28
 
 ### Fixed

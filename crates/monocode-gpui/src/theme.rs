@@ -487,8 +487,10 @@ pub(crate) fn provider_glyph(provider: &str, side: f32) -> AnyElement {
         .into_any_element()
 }
 
-pub(crate) fn provider_icon(provider: &str, side: f32) -> Div {
-    let (path, monochrome, scale) = match provider {
+/// The asset and tint for a provider mark. Kept separate from rendering so a
+/// test can prove every provider still has an icon file on disk.
+pub(crate) fn provider_icon_spec(provider: &str) -> (&'static str, bool, f32) {
+    match provider {
         "claude" => ("claude.svg", false, 1.),
         "cursor" => ("cursor.svg", true, 1.),
         "grok" => ("grok.svg", true, 1.),
@@ -498,9 +500,15 @@ pub(crate) fn provider_icon(provider: &str, side: f32) -> Div {
         "omp" => ("omp.svg", false, 1.),
         "fx" => ("fx.svg", true, 1.),
         "hermes" => ("hermes.svg", true, 0.72),
-        "devin" => ("devin.svg", true, 0.88),
+        // The Devin harness serves the DeepSeek models here, so it carries the
+        // whale mark instead of Devin's monochrome glyph.
+        "devin" | "deepseek" | "dsh" => ("deepseek-whale.svg", true, 0.92),
         _ => ("codex.svg", false, 1.),
-    };
+    }
+}
+
+pub(crate) fn provider_icon(provider: &str, side: f32) -> Div {
+    let (path, monochrome, scale) = provider_icon_spec(provider);
     // Like React's currentColor / CSS masks, GPUI's SVG mask follows the theme.
     // Image rendering preserves brand colors but has no inherited currentColor.
     let mark = if monochrome {
@@ -713,5 +721,36 @@ mod composer_tests {
         assert!(configure_project(&preferences, None, false, false));
         assert!(!tweening());
         assert_eq!(accent_color(), app_accent);
+    }
+}
+
+#[cfg(test)]
+mod icon_tests {
+    use super::provider_icon_spec;
+
+    /// Every harness the app can show must resolve to an asset that exists on
+    /// disk. This is the guard for "the icon disappeared" regressions: renaming
+    /// or dropping an SVG now fails the test instead of shipping a blank mark.
+    #[test]
+    fn every_provider_has_an_icon_file() {
+        let assets = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
+        for kind in monocode_core::provider::Kind::ALL {
+            let (path, _, _) = provider_icon_spec(kind.id());
+            assert!(
+                assets.join(path).exists(),
+                "missing icon for provider {}: assets/{}",
+                kind.id(),
+                path
+            );
+        }
+        // Aliases used by Mono cards and stored sessions.
+        for alias in ["deepseek", "dsh"] {
+            let (path, _, _) = provider_icon_spec(alias);
+            assert!(
+                assets.join(path).exists(),
+                "missing icon for alias {alias}: assets/{path}"
+            );
+        }
+        assert_eq!(provider_icon_spec("devin").0, "deepseek-whale.svg");
     }
 }
