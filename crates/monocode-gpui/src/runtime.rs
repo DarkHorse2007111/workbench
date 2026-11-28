@@ -1,3 +1,4 @@
+use crate::i18n::{message_label, t, tf};
 use monocode_core::agent::{Approval, Control, Settings};
 use monocode_core::{
     provider::{self, Event, Kind, Request},
@@ -9,6 +10,39 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use std::time::Duration;
+fn missing_binary_message(kind: Kind) -> String {
+    // Core supplies the platform-specific binary name and install instructions.
+    let hint = kind.unavailable_hint();
+    let translated = hint
+        .strip_suffix(". Install it, or restart MonoCode if it is already installed.")
+        .and_then(|message| {
+            if let Some(name) = message.strip_suffix(" not found") {
+                return Some(tf("error.cli_missing", &[("name", name)]));
+            }
+            let (name, install) = message.strip_suffix("`)")?.split_once(" not found (`")?;
+            let install = if kind == Kind::Hermes {
+                t("error.cli_hermes_install")
+            } else {
+                install
+            };
+            Some(tf(
+                "error.cli_missing_install",
+                &[("name", name), ("install", install)],
+            ))
+        })
+        .unwrap_or(hint);
+    tf(
+        "error.cli_binary_path",
+        &[
+            ("hint", &translated),
+            (
+                "variable",
+                &format!("MONOCODE_{}_BINARY", kind.id().to_uppercase()),
+            ),
+        ],
+    )
+}
+
 pub(crate) mod contributions;
 #[cfg(all(test, unix))]
 mod follow_up_tests;
@@ -423,14 +457,8 @@ fn run_turn_using(
             )?;
         }
         let kind = Kind::parse(&summary.provider)
-            .ok_or_else(|| format!("Unknown provider: {}", summary.provider))?;
-        let binary = resolve_binary(kind).ok_or_else(|| {
-            format!(
-                "{} Set MONOCODE_{}_BINARY to choose a different path.",
-                kind.unavailable_hint(),
-                kind.id().to_uppercase()
-            )
-        })?;
+            .ok_or_else(|| tf("error.unknown_provider", &[("provider", &summary.provider)]))?;
+        let binary = resolve_binary(kind).ok_or_else(|| missing_binary_message(kind))?;
         // These providers parse slash arguments themselves. App context before
         // the command would turn it into an ordinary message instead.
         let prompt = settings.prepared_prompt.take().unwrap_or(prompt);
@@ -976,11 +1004,13 @@ fn run_turn_using(
             };
             if tool.output.is_empty() {
                 tool.output = if cancelled {
-                    "Cancelled".into()
+                    t("run.cancelled").into()
                 } else {
-                    result.as_ref().err().cloned().unwrap_or_else(|| {
-                        "No completion result was received before the turn ended.".into()
-                    })
+                    result
+                        .as_ref()
+                        .err()
+                        .cloned()
+                        .unwrap_or_else(|| t("run.no_completion").into())
                 };
             }
             row.text = serde_json::to_string(&tool).unwrap();
@@ -1028,7 +1058,7 @@ fn run_turn_using(
             Err(storage) => crate::i18n::tf(
                 "error.save_failed",
                 &[
-                    ("error", &error.to_string()),
+                    ("error", message_label(&error)),
                     ("storage", &storage.to_string()),
                 ],
             ),
@@ -1061,11 +1091,23 @@ fn run_turn_using(
         info.completed_at = info.started_at.map(|_| completed);
         info.stopped = cancelled;
         if let Err(error) = persistence::save_turn_receipt(&store, summary.id, turn, info) {
-            status = format!("{status} · Saving turn metadata failed: {error}");
+            status = tf(
+                "error.save_turn_metadata",
+                &[
+                    ("status", message_label(&status)),
+                    ("error", &error.to_string()),
+                ],
+            );
         }
     }
     if let Err(error) = handoff_save {
-        status = format!("{status} · Saving handoff failed: {error}");
+        status = tf(
+            "error.save_handoff",
+            &[
+                ("status", message_label(&status)),
+                ("error", &error.to_string()),
+            ],
+        );
     }
     // Final status must still arrive after cancellation. Dropping a window closes
     // the receiver, so the worker never keeps a closed viewport alive.

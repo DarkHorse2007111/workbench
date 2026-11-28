@@ -97,6 +97,31 @@ actions!(
     ]
 );
 
+fn explorer_error(message: &str) -> String {
+    use crate::i18n::{message_label, t, tf};
+
+    if let Some(name) = message.strip_prefix("A file or folder ").and_then(|s| {
+        s.strip_suffix(" already exists at this location. Please choose a different name.")
+    }) {
+        return tf("error.explorer_name_exists", &[("name", name)]);
+    }
+    if let Some(name) = message.strip_prefix("The name ").and_then(|s| {
+        s.strip_suffix(" is not valid as a file or folder name. Please choose a different name.")
+    }) {
+        return tf("error.explorer_name_invalid", &[("name", name)]);
+    }
+    if let Some(path) = message.strip_suffix(": No such file or directory") {
+        return tf("error.explorer_missing", &[("path", path)]);
+    }
+    if let Some(path) = message.strip_suffix(" is not a folder") {
+        return tf("error.explorer_not_folder", &[("path", path)]);
+    }
+    if message == "File has no parent directory." {
+        return t("error.explorer_no_parent").into();
+    }
+    message_label(message).to_owned()
+}
+
 pub(crate) fn bind(cx: &mut App) {
     let m = if cfg!(target_os = "macos") {
         "cmd"
@@ -518,7 +543,7 @@ impl Explorer {
         if let Some(Err(error)) = listing {
             lines.push(Line::Note {
                 depth,
-                text: error.clone(),
+                text: explorer_error(error),
             });
         }
         if creating == Some(true) {
@@ -577,7 +602,7 @@ impl Explorer {
             return;
         }
         let text: Vec<(String, bool)> = if let Some(error) = &self.name_error {
-            vec![(crate::i18n::message_label(error).to_owned(), false)]
+            vec![(explorer_error(error), false)]
         } else if let Some(issue) = &issue {
             match issue.kind {
                 NameIssueKind::Empty => {
@@ -815,7 +840,7 @@ impl Explorer {
         }
     }
     fn set_operation_error(&mut self, error: Option<String>, cx: &mut Context<Self>) {
-        let error = error.map(|e| crate::i18n::message_label(&e).to_owned());
+        let error = error.map(|e| explorer_error(&e));
         self.op_error = error.clone();
         cx.emit(FileActionError(error));
     }
