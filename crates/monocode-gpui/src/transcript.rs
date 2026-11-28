@@ -219,6 +219,8 @@ const PROMPT_TEXT_SIZE: Pixels = px(14.);
 const PROMPT_BUBBLE_MAX: Pixels = px(576.);
 /// Horizontal padding on both sides together.
 const PROMPT_PAD_X: Pixels = px(24.);
+/// Shown for a Mono card event whose contents cannot be drawn.
+pub(crate) const CARD_UNREADABLE: &str = "This card could not be displayed.";
 /// Text width that leaves room for "Show less" on a blank last chunk.
 const PROMPT_DISCLOSURE_MIN: Pixels = px(72.);
 /// `.turn-actions-hover`'s 120ms opacity transition, in seconds.
@@ -3569,10 +3571,20 @@ impl TranscriptView {
                     });
                 }
             } else if matches!(role.as_str(), "mono-card" | "mono-note") {
-                if let Ok(value) = serde_json::from_str(&text) {
+                // An empty event draws nothing; one the card renderer cannot
+                // read says so in words instead of an empty frame.
+                let body = (!text.trim().is_empty()).then(|| {
+                    match serde_json::from_str::<serde_json::Value>(&text) {
+                        Ok(value) if crate::monos::cards::readable(&value) => {
+                            Body::MonoCard(value)
+                        }
+                        _ => Body::Plain(CARD_UNREADABLE.into()),
+                    }
+                });
+                if let Some(body) = body {
                     self.rows.push(UiRow {
                         key: (0, 0),
-                        body: Body::MonoCard(value),
+                        body,
                         message,
                         first: false,
                         last: false,

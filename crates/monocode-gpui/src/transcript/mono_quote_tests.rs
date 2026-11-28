@@ -113,3 +113,40 @@ fn interim_prose_before_later_words_still_folds_into_the_work(cx: &mut TestAppCo
         assert!(!view.mono_prose_hidden(6), "the final answer shows");
     });
 }
+
+#[gpui::test]
+fn a_lone_card_event_never_leaves_an_empty_frame(cx: &mut TestAppContext) {
+    let view = mono(cx);
+    view.update(cx, |view, cx| {
+        view.patch(
+            0,
+            vec![
+                row("user", "发个卡片"),
+                row("mono-card", "{}"),
+                row("mono-card", "not json"),
+                row("mono-card", "  "),
+                row("mono-card", r#"{"type":"habit","title":"每天背单词"}"#),
+            ],
+            cx,
+        );
+        let cards: Vec<_> = view
+            .rows
+            .iter()
+            .filter(|r| (1..=4).contains(&r.key.0))
+            .map(|r| match &r.body {
+                Body::MonoCard(v) => format!("card {}", v["title"]),
+                Body::Plain(t) => format!("plain {t}"),
+                _ => "other".into(),
+            })
+            .collect();
+        assert_eq!(
+            cards,
+            vec![
+                format!("plain {CARD_UNREADABLE}"),
+                format!("plain {CARD_UNREADABLE}"),
+                "card \"每天背单词\"".to_string(),
+            ],
+            "unreadable cards say so, blank ones draw nothing"
+        );
+    });
+}

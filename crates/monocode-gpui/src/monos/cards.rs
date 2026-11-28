@@ -236,6 +236,17 @@ pub(crate) fn launch(
         .into_any_element()
 }
 /// `chosen` is the reply sent after the card, if any, which answers it.
+/// Whether [`render`] can draw `value` as something the user can read: a
+/// kind it knows, or at least a title or note. Anything else would be an
+/// empty frame.
+pub(crate) fn readable(value: &Value) -> bool {
+    let text = |key: &str| value[key].as_str().is_some_and(|s| !s.trim().is_empty());
+    value.is_object()
+        && (matches!(
+            value["type"].as_str(),
+            Some("document" | "choices" | "session" | "pr" | "habit")
+        ) || ["title", "name", "note", "summary"].into_iter().any(text))
+}
 pub(crate) fn render(
     value: &Value,
     chosen: Option<&str>,
