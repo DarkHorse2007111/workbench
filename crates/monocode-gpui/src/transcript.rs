@@ -4,6 +4,8 @@ pub(crate) mod dates;
 mod drafts;
 #[cfg(test)]
 mod follow_tests;
+#[cfg(test)]
+mod mono_quote_tests;
 pub(crate) mod git_turns;
 mod history;
 pub(crate) use history::{HistoryPager, PreparedHistory};
@@ -134,6 +136,9 @@ struct Message {
     /// parseUserMessageLink: the prompt's first web link, with the index of
     /// the text chunk that holds it.
     user_link: Option<(usize, Arc<UserMessageLink>)>,
+    /// The quote a Mono prompt opens with (Quote response), drawn above its
+    /// bubble so the user's own words never sit inside the quote.
+    quote: Option<SharedString>,
 }
 struct RenderedBlock {
     source: Arc<crate::markdown_model::TopBlock>,
@@ -217,6 +222,8 @@ const PROMPT_TEXT_SIZE: Pixels = px(14.);
 const PROMPT_BUBBLE_MAX: Pixels = px(576.);
 /// Horizontal padding on both sides together.
 const PROMPT_PAD_X: Pixels = px(24.);
+/// Shown for a Mono card event whose contents cannot be drawn.
+pub(crate) const CARD_UNREADABLE: &str = "This card could not be displayed.";
 /// Text width that leaves room for "Show less" on a blank last chunk.
 const PROMPT_DISCLOSURE_MIN: Pixels = px(72.);
 /// `.turn-actions-hover`'s 120ms opacity transition, in seconds.
@@ -1842,23 +1849,51 @@ impl TranscriptView {
             .unwrap_or(at);
         let complete = (start + 1..self.source.len()).any(|i| self.source[i].first)
             || !(self.streaming && start >= self.live_start);
+        // An empty assistant row (a provider handoff opens one before its
+        // transfer step) says nothing, so it is neither the opening sentence
+        // nor a later message.
         if !internal
-            && self.source[turn..start]
-                .iter()
-                .all(|r| !r.first || r.role == "reasoning")
+            && (turn..start).all(|i| {
+                let r = &self.source[i];
+                !r.first || r.role == "reasoning" || self.blank_assistant(i)
+            })
         {
             return !complete;
         }
         // Starting a request precedes delivery of its prompt. History remains
         // settled during that gap, even though it is still the source's tail.
-        (self.streaming && at >= self.live_start && end == self.source.len())
+        if (self.streaming && at >= self.live_start && end == self.source.len())
             || (self.source.get(end).is_some_and(|row| row.role == "user")
                 && self.mono_next_run_continues(turn, end))
-            || self.source[at + 1..end].iter().any(|r| {
-                r.first
-                    && (matches!(r.role.as_str(), "tool" | "reasoning")
-                        || (internal && r.role == "assistant"))
-            })
+        {
+            return true;
+        }
+        // A settled run's last words are its answer, even when the provider
+        // reports a step after them: hiding them left the turn blank.
+        let later_words = (at + 1..end).any(|i| {
+            self.source[i].first && self.source[i].role == "assistant" && !self.blank_assistant(i)
+        });
+        if !later_words {
+            return false;
+        }
+        self.source[at + 1..end].iter().any(|r| {
+            r.first
+                && (matches!(r.role.as_str(), "tool" | "reasoning")
+                    || (internal && r.role == "assistant"))
+        })
+    }
+    /// An assistant message with no text in any of its chunks.
+    fn blank_assistant(&self, at: usize) -> bool {
+        let Some(row) = self.source.get(at) else {
+            return false;
+        };
+        row.first
+            && row.role == "assistant"
+            && self.source[at..]
+                .iter()
+                .enumerate()
+                .take_while(|(ix, r)| *ix == 0 || !r.first)
+                .all(|(_, r)| r.text.trim().is_empty())
     }
     /// monoSpawnedSessions: sessions a run's `sessions.start` calls accepted.
     fn run_launches(&self, turn: usize, end: usize) -> Vec<i64> {
@@ -3303,11 +3338,21 @@ impl TranscriptView {
                 .collect();
             // Older native versions saved user cancellation as an error row.
             let stopped_notice = role == "error" && text.trim() == "Stopped";
-            let (display_text, attachments) = if role == "user" {
+            let (mut display_text, attachments) = if role == "user" {
                 attachments::message(&self.source, end, &text)
             } else {
                 (None, Arc::default())
             };
+            let mut quote = None;
+            if self.mono
+                && role == "user"
+                && let Some((quoted, words)) = monocode_core::composer::split_leading_quote(
+                    display_text.as_deref().unwrap_or(&text),
+                )
+            {
+                quote = Some(SharedString::from(quoted));
+                display_text = Some(words);
+            }
             let old = previous.remove(&at).filter(|p| p.role == role);
             let mut user_link = None;
             let (mut parser, mut markdown_blocks) = old
@@ -3539,10 +3584,20 @@ impl TranscriptView {
                     });
                 }
             } else if matches!(role.as_str(), "mono-card" | "mono-note") {
-                if let Ok(value) = serde_json::from_str(&text) {
+                // An empty event draws nothing; one the card renderer cannot
+                // read says so in words instead of an empty frame.
+                let body = (!text.trim().is_empty()).then(|| {
+                    match serde_json::from_str::<serde_json::Value>(&text) {
+                        Ok(value) if crate::monos::cards::readable(&value) => {
+                            Body::MonoCard(value)
+                        }
+                        _ => Body::Plain(CARD_UNREADABLE.into()),
+                    }
+                });
+                if let Some(body) = body {
                     self.rows.push(UiRow {
                         key: (0, 0),
-                        body: Body::MonoCard(value),
+                        body,
                         message,
                         first: false,
                         last: false,
@@ -3781,6 +3836,7 @@ impl TranscriptView {
                 parser,
                 markdown_blocks,
                 user_link,
+                quote,
                 // Only a settled turn folds its work under the receipt line.
                 // While it streams, the newest reply is the answer so far but
                 // still follows open tool rows, so it keeps prose's 12px gap
@@ -5482,7 +5538,7 @@ impl TranscriptView {
                                 || self.hovered_prompt_actions == Some(message_start)),
                         |d| d.child(self.prompt_actions(message_start, cx)),
                     );
-                match photo_body {
+                let bubble = match photo_body {
                     // Photos and their bubble enter as one message.
                     Some(photos) => div()
                         .min_w_0()
@@ -5495,6 +5551,30 @@ impl TranscriptView {
                         .child(bubble)
                         .into_any_element(),
                     None => bubble.into_any_element(),
+                };
+                match self.messages[row.message].quote.clone().filter(|_| user && first) {
+                    Some(quote) => div()
+                        .w_full()
+                        .flex()
+                        .flex_col()
+                        .items_end()
+                        .gap_1()
+                        .child(
+                            div()
+                                .max_w_full()
+                                .pl_2()
+                                .border_l_2()
+                                .border_color(content(0.2))
+                                .text_size(px(12.))
+                                .line_height(px(16.))
+                                .text_color(content(0.55))
+                                .line_clamp(2)
+                                .text_ellipsis()
+                                .child(quote),
+                        )
+                        .child(bubble)
+                        .into_any_element(),
+                    None => bubble,
                 }
             }
         };

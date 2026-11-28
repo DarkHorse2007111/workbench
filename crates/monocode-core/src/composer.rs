@@ -9,6 +9,30 @@ use std::{
 pub const MAX_ATTACHMENTS: usize = 20;
 pub const MAX_EMBED_BYTES: u64 = 20 * 1024 * 1024;
 
+/// The inverse of [`append_selection_quote`] for display: a message that opens
+/// with a `> ` quote block followed by the user's own words, split into the
+/// quoted text (markers removed) and those words. `None` when the message has
+/// no leading quote or nothing besides it, so it is shown as written.
+pub fn split_leading_quote(message: &str) -> Option<(String, String)> {
+    let normalized = message.replace("\r\n", "\n");
+    let mut quote = Vec::new();
+    let mut rest = None;
+    let mut offset = 0;
+    for line in normalized.split_inclusive('\n') {
+        let bare = line.trim_end_matches('\n');
+        if let Some(body) = bare.strip_prefix('>') {
+            quote.push(body.strip_prefix(' ').unwrap_or(body).trim_end());
+            offset += line.len();
+        } else {
+            rest = Some(&normalized[offset..]);
+            break;
+        }
+    }
+    let rest = rest?.trim();
+    let quote = quote.join("\n").trim().to_owned();
+    (!quote.is_empty() && !rest.is_empty()).then(|| (quote, rest.to_owned()))
+}
+
 /// quoteDraft.ts: append selected rendered text without replacing a live draft.
 pub fn append_selection_quote(draft: &str, text: &str) -> String {
     let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
@@ -49,6 +73,25 @@ mod quote_tests {
         assert_eq!(append_selection_quote("draft\n", "x"), "draft\n\n> x\n\n");
         assert_eq!(append_selection_quote("draft\n\n", "x"), "draft\n\n> x\n\n");
         assert_eq!(append_selection_quote("unchanged", " \r\n "), "unchanged");
+    }
+    #[test]
+    fn a_quoted_follow_up_splits_into_the_quote_and_the_users_words() {
+        let sent = append_selection_quote("", "我已经并行启动了两个子代理\n\n请稍等") + "结果呢";
+        assert_eq!(
+            split_leading_quote(&sent),
+            Some(("我已经并行启动了两个子代理\n\n请稍等".into(), "结果呢".into()))
+        );
+        assert_eq!(
+            split_leading_quote("> a\r\n> b\r\n\r\nreply"),
+            Some(("a\nb".into(), "reply".into()))
+        );
+    }
+    #[test]
+    fn messages_without_a_leading_quote_or_words_are_left_alone() {
+        assert_eq!(split_leading_quote("结果呢"), None);
+        assert_eq!(split_leading_quote("see\n> later quote"), None);
+        assert_eq!(split_leading_quote("> only a quote\n"), None);
+        assert_eq!(split_leading_quote(">\n\nwords"), None);
     }
 }
 
