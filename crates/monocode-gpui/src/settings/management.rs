@@ -1,6 +1,7 @@
 //! React Settings forms and their asynchronous actions.
 use super::widgets::{note, secondary_button};
 use super::*;
+use crate::i18n::{message_label, t, tf};
 use monocode_core::provider::Kind;
 
 #[derive(Clone)]
@@ -40,10 +41,13 @@ impl SettingsView {
         }
         self.management_generation += 1;
         let (label, placeholder) = match target {
-            Target::Cli(_) => ("CLI path", "Auto-detected path"),
-            Target::Mcp => ("Name (optional with mcpServers)", "my-server"),
-            Target::Skill => ("Skill name", "skill-name"),
-            _ => ("New branch name", "feature/my-task"),
+            Target::Cli(_) => (
+                t("settings.management.cli_path"),
+                t("settings.management.auto_path"),
+            ),
+            Target::Mcp => (t("settings.management.mcp_name"), "my-server"),
+            Target::Skill => (t("settings.management.skill_name"), "skill-name"),
+            _ => (t("settings.management.branch_name"), "feature/my-task"),
         };
         let name = cx.new(|cx| {
             let mut input = Input::field(label, placeholder, content(0.35), cx);
@@ -68,7 +72,7 @@ impl SettingsView {
                 input.set_text(monocode_core::skills::slug_name(&self.skill_query), cx);
             });
         }
-        let body=cx.new(|cx|Input::multiline_field("JSON configuration", "{\"mcpServers\":{\"my-server\":{\"command\":\"npx\",\"args\":[\"-y\",\"example-mcp\"]}}}",cx));
+        let body=cx.new(|cx|Input::multiline_field(t("settings.management.json"), "{\"mcpServers\":{\"my-server\":{\"command\":\"npx\",\"args\":[\"-y\",\"example-mcp\"]}}}",cx));
         let subscriptions = vec![
             cx.subscribe(&name, |_, _, _: &input::Changed, cx| cx.notify()),
             cx.subscribe(&body, |_, _, _: &input::Changed, cx| cx.notify()),
@@ -298,12 +302,15 @@ impl SettingsView {
                     ..Default::default()
                 }
                 .label();
-                rows.push(note(format!("Its soul goes back to the default and its name to {default}. Changes to its soul can't be recovered.")));
+                rows.push(note(tf(
+                    "settings.management.reset_detail",
+                    &[("default", &default)],
+                )));
                 rows.push(
                     div()
                         .text_size(px(12.))
                         .text_color(content(0.5))
-                        .child("Its conversation, projects, memory and habits will be kept.")
+                        .child(t("settings.management.reset_keeps"))
                         .into_any_element(),
                 );
             }
@@ -321,28 +328,31 @@ impl SettingsView {
                         .gap_3()
                         .text_size(px(12.))
                         .child(format!("{} CLI", kind.label()))
-                        .child(
-                            div()
-                                .text_size(px(10.))
-                                .text_color(content(0.5))
-                                .child(format!(
-                                    "Global path · {}",
-                                    if error.is_some() {
-                                        "Needs attention"
-                                    } else if pending {
-                                        "Restart required"
-                                    } else if overridden {
-                                        "Configured"
-                                    } else {
-                                        "Auto-detected"
-                                    }
-                                )),
-                        )
+                        .child(div().text_size(px(10.)).text_color(content(0.5)).child(tf(
+                            "settings.management.global_path",
+                            &[(
+                                "status",
+                                if error.is_some() {
+                                    t("settings.management.attention")
+                                } else if pending {
+                                    t("settings.management.restart")
+                                } else if overridden {
+                                    t("settings.management.configured")
+                                } else {
+                                    t("settings.management.detected")
+                                },
+                            )],
+                        )))
                         .into_any_element(),
                 );
                 if editing {
-                    rows.push(form_field("CLI path", name, 32.));
-                    rows.push(note("Enter the absolute path to the CLI executable. Changes apply after restarting MonoCode."));
+                    rows.push(form_field(
+                        t("settings.management.cli_path"),
+                        name,
+                        32.,
+                        false,
+                    ));
+                    rows.push(note(t("settings.management.cli_hint")));
                 } else {
                     rows.push(
                         div()
@@ -359,9 +369,9 @@ impl SettingsView {
                                         .map(|i| i.path.display().to_string())
                                         .unwrap_or_else(|| {
                                             if busy {
-                                                "Checking the selected CLI…".into()
+                                                t("settings.management.checking_cli").into()
                                             } else {
-                                                "CLI could not be resolved".into()
+                                                t("error.cli_unresolved").into()
                                             }
                                         }),
                                 ),
@@ -369,9 +379,9 @@ impl SettingsView {
                             .child(div().mt_1().text_color(content(0.4)).child(
                                 inspection.map(|i| i.version).unwrap_or_else(|| {
                                     if busy {
-                                        "Checking version…".into()
+                                        t("settings.management.checking_version").into()
                                     } else {
-                                        "Retry to check this CLI".into()
+                                        t("settings.management.retry_hint").into()
                                     }
                                 }),
                             ))
@@ -387,18 +397,16 @@ impl SettingsView {
                     560.
                 }) - 46.)
                     / 2.;
-                rows.push(note(
-                    "Paste a server configuration and choose where to add it.",
-                ));
+                rows.push(note(t("settings.management.server_hint")));
                 rows.push(
                     div()
                         .flex()
                         .gap_3()
                         .child(labeled_control(
-                            "Provider",
+                            t("settings.management.provider"),
                             self.select(
                                 "mcp-provider",
-                                "Provider",
+                                t("settings.management.provider"),
                                 &provider,
                                 [
                                     ("claude", "Claude Code"),
@@ -427,10 +435,10 @@ impl SettingsView {
                             ),
                         ))
                         .child(labeled_control(
-                            "Scope",
+                            t("settings.management.scope"),
                             self.select(
                                 "mcp-scope",
-                                "Scope",
+                                t("settings.management.scope"),
                                 &scope,
                                 scopes(&provider)
                                     .iter()
@@ -438,9 +446,9 @@ impl SettingsView {
                                         (
                                             s.to_string(),
                                             SharedString::from(match *s {
-                                                "local" => "Local",
-                                                "project" => "Project",
-                                                _ => "User",
+                                                "local" => t("settings.management.local"),
+                                                "project" => t("settings.management.project"),
+                                                _ => t("settings.management.user"),
                                             }),
                                             None,
                                         )
@@ -458,17 +466,30 @@ impl SettingsView {
                         ))
                         .into_any_element(),
                 );
-                rows.push(form_field("Name (optional with mcpServers)", name, 32.));
-                rows.push(form_field("JSON configuration", body, 140.));
-                rows.push(note("Paste one entry from an mcpServers block, or a single server object with a name above."));
+                rows.push(form_field(
+                    t("settings.management.mcp_name"),
+                    name,
+                    32.,
+                    false,
+                ));
+                rows.push(form_field(t("settings.management.json"), body, 140., true));
+                rows.push(note(t("settings.management.mcp_hint")));
             }
             Target::Skill => {
-                rows.push(form_field("Skill name", name, 32.));
+                rows.push(form_field(
+                    t("settings.management.skill_name"),
+                    name,
+                    32.,
+                    false,
+                ));
                 rows.push(self.segmented(
                     "skill-scope",
-                    "Skill scope",
+                    t("settings.management.skill_scope"),
                     &scope,
-                    &[("project", "Project"), ("user", "Personal")],
+                    &[
+                        ("project", t("settings.management.project")),
+                        ("user", t("settings.management.personal")),
+                    ],
                     cx,
                     |this, v, cx| {
                         if let Some(e) = &mut this.management {
@@ -477,21 +498,26 @@ impl SettingsView {
                         cx.notify();
                     },
                 ));
-                rows.push(note(
-                    "Creates a starter SKILL.md in .agents/skills. Edit it in your file editor.",
-                ));
+                rows.push(note(t("settings.management.skill_hint")));
             }
             Target::Worktree => {
-                rows.push(note(format!("An independent working copy of {}. Existing uncommitted changes stay in their current working copy.",self.selected_project)));
+                rows.push(note(tf(
+                    "settings.management.independent_copy",
+                    &[("project", &self.selected_project)],
+                )));
                 rows.push(self.select(
                     "worktree-type",
-                    "Branch type",
+                    t("settings.management.branch_type"),
                     if existing { "existing" } else { "new" },
                     vec![
-                        ("new".into(), "Create a new branch".into(), None),
+                        (
+                            "new".into(),
+                            t("settings.management.new_branch").into(),
+                            None,
+                        ),
                         (
                             "existing".into(),
-                            "Use an existing local branch".into(),
+                            t("settings.management.use_branch").into(),
                             None,
                         ),
                     ],
@@ -510,7 +536,7 @@ impl SettingsView {
                     rows.push(
                         self.select(
                             "worktree-branch",
-                            "Existing branch",
+                            t("settings.management.existing_branch"),
                             &selected,
                             self.discovery
                                 .worktrees
@@ -530,8 +556,17 @@ impl SettingsView {
                         ),
                     );
                 } else {
-                    rows.push(form_field("New branch name", name, 36.));
-                    let mut options = vec![("HEAD".into(), "Current commit".into(), None)];
+                    rows.push(form_field(
+                        t("settings.management.branch_name"),
+                        name,
+                        36.,
+                        false,
+                    ));
+                    let mut options = vec![(
+                        "HEAD".into(),
+                        t("settings.management.current_commit").into(),
+                        None,
+                    )];
                     options.extend(self.discovery.worktrees.branches.iter().map(|b| {
                         let label = b
                             .remote
@@ -542,7 +577,7 @@ impl SettingsView {
                     }));
                     rows.push(self.select(
                         "worktree-base",
-                        "Start from",
+                        t("settings.management.start_from"),
                         &base,
                         options,
                         None,
@@ -555,9 +590,12 @@ impl SettingsView {
                         },
                     ));
                 }
-                rows.push(note(format!(
-                    "Created in {}",
-                    self.discovery.worktrees.default_root.display()
+                rows.push(note(tf(
+                    "settings.management.created_in",
+                    &[(
+                        "path",
+                        &self.discovery.worktrees.default_root.display().to_string(),
+                    )],
                 )));
             }
             Target::DeleteTree(tree) => {
@@ -569,9 +607,7 @@ impl SettingsView {
                         monocode_core::files::is_equal_or_inside(p, &tree.tree.path)
                     })
                     .count();
-                rows.push(note(
-                    "This permanently deletes the working copy and everything inside it.",
-                ));
+                rows.push(note(t("settings.management.delete_warning")));
                 let mut consequences = div()
                     .rounded_lg()
                     .border_1()
@@ -584,30 +620,36 @@ impl SettingsView {
                     .gap_2()
                     .child(tree.tree.path.clone());
                 if count > 0 {
-                    consequences = consequences.child(format!(
-                        "{count} sessions using this worktree are {}",
+                    consequences = consequences.child(tf(
                         if deleting {
-                            "permanently deleted."
+                            "settings.management.sessions_deleted"
                         } else {
-                            "kept. Select a branch or worktree to continue them."
-                        }
+                            "settings.management.sessions_kept"
+                        },
+                        &[("count", &count.to_string())],
                     ));
                 }
                 if tree.dirty != Some(false) {
                     consequences = consequences.child(
                         div()
                             .text_color(gpui::rgb(0xfbbf24))
-                            .child("All uncommitted and untracked changes here are discarded."),
+                            .child(t("settings.management.discard_changes")),
                     );
                 }
-                consequences = consequences.child(format!(
-                    "The {} branch and its commits are kept.",
-                    tree.tree.branch.as_deref().unwrap_or("worktree")
+                consequences = consequences.child(tf(
+                    "settings.management.keep_branch",
+                    &[(
+                        "branch",
+                        tree.tree
+                            .branch
+                            .as_deref()
+                            .unwrap_or(t("settings.management.worktree_branch")),
+                    )],
                 ));
                 if tree.unpushed > 0 {
-                    consequences = consequences.child(format!(
-                        "{} unpublished commits stay on the branch.",
-                        tree.unpushed
+                    consequences = consequences.child(tf(
+                        "settings.management.unpublished",
+                        &[("count", &tree.unpushed.to_string())],
                     ));
                 }
                 rows.push(consequences.into_any_element());
@@ -623,10 +665,10 @@ impl SettingsView {
                             .border_1()
                             .border_color(content(0.1))
                             .text_size(px(12.5))
-                            .child("Also delete associated sessions")
+                            .child(t("settings.management.delete_sessions"))
                             .child(self.toggle(
                                 "delete-worktree-sessions",
-                                "Also delete associated sessions",
+                                t("settings.management.delete_sessions"),
                                 deleting,
                                 busy,
                                 cx,
@@ -649,7 +691,7 @@ impl SettingsView {
                     .role(Role::Alert)
                     .text_size(px(11.))
                     .text_color(gpui::rgb(0xf87171))
-                    .child(error)
+                    .child(message_label(&error).to_owned())
                     .into_any_element(),
             );
         }
@@ -657,14 +699,18 @@ impl SettingsView {
         if let Target::Cli(kind) = target {
             if !editing {
                 if self.management.as_ref().is_some_and(|e| e.error.is_some()) {
-                    actions =
-                        actions.child(
-                            secondary_button("retry-cli", "Retry CLI inspection", false, busy)
-                                .child("Retry")
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.inspect_cli(kind, false, cx)
-                                })),
-                        );
+                    actions = actions.child(
+                        secondary_button(
+                            "retry-cli",
+                            t("settings.management.retry_label"),
+                            false,
+                            busy,
+                        )
+                        .child(t("settings.management.retry"))
+                        .on_click(
+                            cx.listener(move |this, _, _, cx| this.inspect_cli(kind, false, cx)),
+                        ),
+                    );
                 }
                 let path = self
                     .management
@@ -673,24 +719,34 @@ impl SettingsView {
                     .map(|i| i.path.clone());
                 actions = actions
                     .child(
-                        secondary_button("reveal-cli", "Open CLI location", false, path.is_none())
-                            .child("Open location")
-                            .on_click(move |_, _, cx| {
-                                if let Some(path) = &path {
-                                    cx.reveal_path(path);
-                                }
-                            }),
+                        secondary_button(
+                            "reveal-cli",
+                            t("settings.management.open_cli"),
+                            false,
+                            path.is_none(),
+                        )
+                        .child(t("settings.management.open_location"))
+                        .on_click(move |_, _, cx| {
+                            if let Some(path) = &path {
+                                cx.reveal_path(path);
+                            }
+                        }),
                     )
                     .child(
-                        secondary_button("edit-cli", "Edit CLI path", false, busy)
-                            .child("Edit path")
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                if let Some(e) = &mut this.management {
-                                    e.editing = true;
-                                    window.focus(&e.name.read(cx).focus_handle(cx), cx);
-                                }
-                                cx.notify();
-                            })),
+                        secondary_button(
+                            "edit-cli",
+                            t("settings.management.edit_cli"),
+                            false,
+                            busy,
+                        )
+                        .child(t("settings.management.edit_path"))
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            if let Some(e) = &mut this.management {
+                                e.editing = true;
+                                window.focus(&e.name.read(cx).focus_handle(cx), cx);
+                            }
+                            cx.notify();
+                        })),
                     );
                 rows.push(actions.into_any_element());
                 return div()
@@ -701,8 +757,8 @@ impl SettingsView {
                     .into_any_element();
             } else if self.prefs.binary_paths.contains_key(kind.id()) {
                 actions = actions.child(
-                    secondary_button("auto-cli", "Use auto-detected path", false, busy)
-                        .child("Use auto-detected path")
+                    secondary_button("auto-cli", t("settings.management.use_auto"), false, busy)
+                        .child(t("settings.management.use_auto"))
                         .on_click(cx.listener(move |this, _, _, cx| {
                             if let Some(e) = &mut this.management {
                                 e.name.update(cx, |i, cx| i.set_text(String::new(), cx));
@@ -713,41 +769,41 @@ impl SettingsView {
             }
         }
         let label = match target {
-            Target::Cli(_) => "Save path",
+            Target::Cli(_) => t("settings.management.save_path"),
             Target::Mcp => {
                 if busy {
-                    "Adding…"
+                    t("settings.management.adding")
                 } else {
-                    "Add server"
+                    t("settings.management.add_server")
                 }
             }
             Target::Skill => {
                 if busy {
-                    "Creating…"
+                    t("settings.management.creating")
                 } else {
-                    "Create skill"
+                    t("settings.management.create_skill")
                 }
             }
-            Target::Worktree => "Create worktree",
+            Target::Worktree => t("settings.management.create_worktree"),
             Target::ResetMono(_) => {
                 if busy {
-                    "Resetting…"
+                    t("settings.management.resetting")
                 } else {
-                    "Reset Mono"
+                    t("settings.management.reset")
                 }
             }
             Target::DeleteTree(_) => {
                 if deleting {
-                    "Delete worktree and sessions"
+                    t("settings.management.delete_with_sessions")
                 } else {
-                    "Delete worktree"
+                    t("settings.management.delete_worktree")
                 }
             }
         };
         actions = actions
             .child(
                 crate::modal::disabled(
-                    crate::modal::ghost_button("cancel-management", "Cancel"),
+                    crate::modal::ghost_button("cancel-management", t("common.cancel")),
                     busy,
                 )
                 .on_click(cx.listener(|this, _, window, cx| this.close_management(window, cx))),
@@ -781,11 +837,16 @@ impl SettingsView {
             return None;
         }
         let title = match target {
-            Target::Cli(kind) => format!("{} CLI details", kind.label()),
-            Target::Mcp => "Add MCP server".into(),
-            Target::Worktree => "Create worktree".into(),
-            Target::DeleteTree(_) => "Delete worktree?".into(),
-            Target::ResetMono(ref mono) => format!("Reset {} to its defaults?", mono.name),
+            Target::Cli(kind) => tf(
+                "settings.management.cli_details",
+                &[("provider", kind.label())],
+            ),
+            Target::Mcp => t("settings.management.add_mcp").into(),
+            Target::Worktree => t("settings.management.create_worktree").into(),
+            Target::DeleteTree(_) => t("settings.management.confirm_delete").into(),
+            Target::ResetMono(ref mono) => {
+                tf("settings.management.reset_title", &[("name", &mono.name)])
+            }
             _ => String::new(),
         };
         let form = self.management_form(cx);
@@ -852,7 +913,7 @@ impl SettingsView {
                             .child(
                                 secondary_button(
                                     "close-management",
-                                    "Close dialog",
+                                    t("settings.management.close"),
                                     false,
                                     self.management.as_ref().is_some_and(|e| e.busy),
                                 )
@@ -878,7 +939,7 @@ fn scopes(provider: &str) -> &'static [&'static str] {
         _ => &["project", "user"],
     }
 }
-fn form_field(label: &str, input: Entity<Input>, height: f32) -> AnyElement {
+fn form_field(label: &str, input: Entity<Input>, height: f32, multiline: bool) -> AnyElement {
     div()
         .flex()
         .flex_col()
@@ -895,9 +956,7 @@ fn form_field(label: &str, input: Entity<Input>, height: f32) -> AnyElement {
                 .border_1()
                 .border_color(content(0.1))
                 .bg(content(0.04))
-                .when(label == "JSON configuration", |d| {
-                    d.font_family(crate::fonts::mono())
-                })
+                .when(multiline, |d| d.font_family(crate::fonts::mono()))
                 .child(input),
         )
         .into_any_element()

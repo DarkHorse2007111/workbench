@@ -258,6 +258,7 @@ impl SettingsView {
                 Some(
                     cx.try_global::<updater::Shared>()
                         .and_then(|shared| updater::status(&shared.0, cx))
+                        .map(update_label)
                         .unwrap_or_else(|| t("settings.general.version.desc").into())
                         .into(),
                 ),
@@ -345,6 +346,7 @@ impl SettingsView {
                     .into_any_element()
             }
             Some(Action::Busy(label)) => {
+                let label = update_label(label);
                 secondary_button("check-updates", label.clone(), false, true)
                     .child(icon("loader", 14.).text_color(content(0.7)))
                     .child(label)
@@ -363,5 +365,30 @@ impl SettingsView {
             )
             .into_any_element(),
         }
+    }
+}
+
+fn update_label(label: String) -> String {
+    match label.as_str() {
+        "Checking…" => t("run.checking").into(),
+        "You’re on the latest version." => t("settings.general.current").into(),
+        "Installing…" => t("settings.general.installing").into(),
+        "Downloading…" => t("settings.general.downloading").into(),
+        "Automatic updates aren’t configured for this build" => {
+            t("settings.general.updates_disabled").into()
+        }
+        "This build has no update verification key" => {
+            t("settings.general.update_key_missing").into()
+        }
+        other => match other
+            .strip_prefix("Downloading ")
+            .and_then(|s| s.strip_suffix('%'))
+        {
+            Some(percent) => tf(
+                "settings.general.download_progress",
+                &[("percent", percent)],
+            ),
+            None => label,
+        },
     }
 }

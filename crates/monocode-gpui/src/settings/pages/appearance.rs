@@ -1,4 +1,5 @@
 //! AppearancePage, ChatBackgroundCard, workspace themes and AccentColorPicker.
+use crate::i18n::{t, tf};
 use crate::popover::{Align, Anchor, Side, popover};
 use crate::settings::{
     SettingsEvent, SettingsView, SliderKind, preferences::UI_SCALE_PERCENTS,
@@ -20,22 +21,45 @@ pub(crate) const ACCENTS: [(u32, &str); 6] = [
     (0x10b981, "Green"),
 ];
 
+fn preset_label(label: &'static str) -> &'static str {
+    match label {
+        "Blue" => t("settings.appearance.preset_blue"),
+        "Violet" => t("settings.appearance.preset_violet"),
+        "Pink" => t("settings.appearance.preset_pink"),
+        "Red" => t("settings.appearance.preset_red"),
+        "Orange" => t("settings.appearance.preset_orange"),
+        "Green" => t("settings.appearance.preset_green"),
+        "Harbor" => t("settings.appearance.preset_harbor"),
+        "Moss" => t("settings.appearance.preset_moss"),
+        "Ember" => t("settings.appearance.preset_ember"),
+        "Orchid" => t("settings.appearance.preset_orchid"),
+        "Tidepool" => t("settings.appearance.preset_tidepool"),
+        "Dune" => t("settings.appearance.preset_dune"),
+        "Rosewood" => t("settings.appearance.preset_rosewood"),
+        "Glacier" => t("settings.appearance.preset_glacier"),
+        "Arcade" => t("settings.appearance.preset_arcade"),
+        "Ink" => t("settings.appearance.preset_ink"),
+        "Default" => t("settings.appearance.default"),
+        other => other,
+    }
+}
+
 const EFFECTS: [(&str, &str); 6] = [
-    ("none", "None"),
-    ("dither", "Dither"),
-    ("ascii", "ASCII"),
-    ("halftone", "Halftone"),
-    ("scanlines", "Scanlines"),
-    ("gradient-blur", "Haze"),
+    ("none", "settings.appearance.effect_none"),
+    ("dither", "settings.appearance.effect_dither"),
+    ("ascii", "settings.appearance.effect_ascii"),
+    ("halftone", "settings.appearance.effect_halftone"),
+    ("scanlines", "settings.appearance.effect_scanlines"),
+    ("gradient-blur", "settings.appearance.effect_haze"),
 ];
 fn effect_description(effect: &str) -> &'static str {
     match effect {
-        "dither" => "Rebuilds the artwork with a dithered color palette.",
-        "ascii" => "Recreates the artwork with colored characters on black.",
-        "halftone" => "Recreates the artwork with colored print dots on black.",
-        "scanlines" => "Adds a pronounced horizontal display-line texture.",
-        "gradient-blur" => "Blurs and fades the artwork into the background below.",
-        _ => "Shows the original artwork.",
+        "dither" => t("settings.appearance.effect_dither_desc"),
+        "ascii" => t("settings.appearance.effect_ascii_desc"),
+        "halftone" => t("settings.appearance.effect_halftone_desc"),
+        "scanlines" => t("settings.appearance.effect_scanlines_desc"),
+        "gradient-blur" => t("settings.appearance.effect_haze_desc"),
+        _ => t("settings.appearance.effect_none_desc"),
     }
 }
 
@@ -97,13 +121,17 @@ impl SettingsView {
         let mut theme = vec![self.row(
             Some("theme"),
             true,
-            "Theme",
-            Some("System follows the OS appearance.".into()),
+            t("settings.appearance.theme"),
+            Some(t("settings.appearance.theme_desc").into()),
             vec![self.segmented(
                 "theme",
-                "Theme",
+                t("settings.appearance.theme"),
                 &p.theme,
-                &[("system", "System"), ("dark", "Dark"), ("light", "Light")],
+                &[
+                    ("system", t("settings.appearance.system")),
+                    ("dark", t("settings.appearance.dark")),
+                    ("light", t("settings.appearance.light")),
+                ],
                 cx,
                 |this, v, cx| this.update(cx, |p| p.theme = v.into()),
             )],
@@ -114,7 +142,7 @@ impl SettingsView {
                 let palette = if light { pale } else { dark };
                 (
                     id.to_owned(),
-                    SharedString::from(label),
+                    SharedString::from(preset_label(label)),
                     Some(swatch(
                         palette.surface,
                         palette.panel,
@@ -127,11 +155,11 @@ impl SettingsView {
         theme.push(self.row(
             Some("workspace-theme"),
             false,
-            "Workspace theme",
-            Some("Choose a color preset.".into()),
+            t("settings.appearance.workspace_theme"),
+            Some(t("settings.appearance.preset_desc").into()),
             vec![self.select(
                 "workspace-theme",
-                "Workspace theme",
+                t("settings.appearance.workspace_theme"),
                 &p.workspace_theme,
                 options,
                 Some(192.),
@@ -144,11 +172,11 @@ impl SettingsView {
             theme.push(self.row(
                 Some("wayland-window-decorations"),
                 false,
-                "Wayland window decorations",
-                Some("Show compositor decorations. Monocode's title bar stays visible.".into()),
+                t("settings.appearance.wayland"),
+                Some(t("settings.appearance.wayland_desc").into()),
                 vec![self.toggle(
                     "wayland-window-decorations",
-                    "Wayland window decorations",
+                    t("settings.appearance.wayland"),
                     p.wayland_window_decorations,
                     false,
                     cx,
@@ -160,103 +188,117 @@ impl SettingsView {
         theme.push(self.row(
             Some("accent-color"),
             false,
-            "Accent color",
-            Some("Used for the composer send button and your message bubbles.".into()),
+            t("settings.appearance.accent"),
+            Some(t("settings.appearance.accent_desc").into()),
             vec![accent_picker],
         ));
         theme.push(self.row(
             Some("diff-colors"),
             false,
-            "Diff colors",
-            Some("Colorblind and High contrast use blue and orange for changes.".into()),
+            t("settings.appearance.diff"),
+            Some(t("settings.appearance.diff_desc").into()),
             vec![self.segmented(
                 "diff-colors",
-                "Diff colors",
+                t("settings.appearance.diff"),
                 &p.diff_palette,
                 &[
-                    ("default", "Default"),
-                    ("colorblind", "Colorblind"),
-                    ("high-contrast", "High contrast"),
+                    ("default", t("settings.appearance.default")),
+                    ("colorblind", t("settings.appearance.colorblind")),
+                    ("high-contrast", t("settings.appearance.contrast")),
                 ],
                 cx,
                 |this, v, cx| this.update(cx, |p| p.diff_palette = v.into()),
             )],
         ));
-        let mut page = vec![self.group(None, true, "Theme", None, None, theme)];
+        let mut page = vec![self.group(
+            None,
+            true,
+            t("settings.appearance.theme"),
+            None,
+            None,
+            theme,
+        )];
         let color = vec![
-                self.row(
-                    Some("hue"),
-                    true,
-                    "Hue",
-                    Some("Base hue for the window and main-pane surfaces.".into()),
-                    vec![self.slider(SliderKind::Hue, format!("{}°", p.theme_hue), false, cx)],
-                ),
-                self.row(
-                    Some("saturation"),
+            self.row(
+                Some("hue"),
+                true,
+                t("settings.appearance.hue"),
+                Some(t("settings.appearance.hue_desc").into()),
+                vec![self.slider(SliderKind::Hue, format!("{}°", p.theme_hue), false, cx)],
+            ),
+            self.row(
+                Some("saturation"),
+                false,
+                t("settings.appearance.saturation"),
+                Some(t("settings.appearance.saturation_desc").into()),
+                vec![self.slider(
+                    SliderKind::Saturation,
+                    format!("{}%", p.theme_saturation),
                     false,
-                    "Saturation",
-                    Some("How strongly the hue tints the interface. Zero keeps it neutral.".into()),
-                    vec![self.slider(
-                        SliderKind::Saturation,
-                        format!("{}%", p.theme_saturation),
-                        false,
-                        cx,
-                    )],
-                ),
-                self.row(
-                    Some("dark-lightness"),
-                    false,
-                    "Dark-mode lightness",
-                    Some(if light {
-                        "This only affects dark mode. Your dark-mode value is preserved.".into()
-                    } else {
-                        "Base brightness of the dark theme. Lower values are darker; zero is true black.".into()
-                    }),
-                    vec![self.slider(
-                        SliderKind::DarkLightness,
-                        format!("{}%", p.theme_dark_lightness),
-                        light,
-                        cx,
-                    )],
-                ),
-            ];
-        page.push(self.group(None, false, "Color", None, None, color));
-        let translucency = vec![
-                self.row(
-                    Some("sidebar-opacity"),
-                    true,
-                    "Sidebar opacity",
-                    Some("Applies to the project rail and the other glass panes.".into()),
-                    vec![self.slider(
-                        SliderKind::SidebarOpacity,
-                        format!("{}%", p.sidebar_opacity),
-                        light,
-                        cx,
-                    )],
-                ),
-                self.row(
-                    Some("main-pane-glass"),
-                    false,
-                    "Main pane glass",
-                    Some("Extend the translucent treatment to the main pane behind sessions and editors.".into()),
-                    vec![self.toggle(
-                        "main-pane-glass",
-                        "Main pane glass",
-                        p.body_glass,
-                        light,
-                        cx,
-                        |this, on, cx| this.update(cx, |p| p.body_glass = on),
-                    )],
-                ),
-            ];
+                    cx,
+                )],
+            ),
+            self.row(
+                Some("dark-lightness"),
+                false,
+                t("settings.appearance.dark_lightness"),
+                Some(if light {
+                    t("settings.appearance.dark_only").into()
+                } else {
+                    t("settings.appearance.dark_lightness_desc").into()
+                }),
+                vec![self.slider(
+                    SliderKind::DarkLightness,
+                    format!("{}%", p.theme_dark_lightness),
+                    light,
+                    cx,
+                )],
+            ),
+        ];
         page.push(self.group(
             None,
             false,
-            "Translucency",
+            t("settings.appearance.color"),
+            None,
+            None,
+            color,
+        ));
+        let translucency = vec![
+            self.row(
+                Some("sidebar-opacity"),
+                true,
+                t("settings.appearance.sidebar_opacity"),
+                Some(t("settings.appearance.sidebar_opacity_desc").into()),
+                vec![self.slider(
+                    SliderKind::SidebarOpacity,
+                    format!("{}%", p.sidebar_opacity),
+                    light,
+                    cx,
+                )],
+            ),
+            self.row(
+                Some("main-pane-glass"),
+                false,
+                t("settings.appearance.main_glass"),
+                Some(t("settings.appearance.main_glass_desc").into()),
+                vec![self.toggle(
+                    "main-pane-glass",
+                    t("settings.appearance.main_glass"),
+                    p.body_glass,
+                    light,
+                    cx,
+                    |this, on, cx| this.update(cx, |p| p.body_glass = on),
+                )],
+            ),
+        ];
+        page.push(self.group(
+            None,
+            false,
+            t("settings.appearance.translucency"),
             Some(if light {
-                "Translucency is available in dark mode.".into()
+                t("settings.appearance.translucency_dark").into()
             } else {
-                "How much of the desktop shows through MonoCode.".into()
+                t("settings.appearance.translucency_desc").into()
             }),
             None,
             translucency,
@@ -276,13 +318,16 @@ impl SettingsView {
             self.row(
                 Some("inset-layout"),
                 true,
-                "Layout",
-                Some("Classic keeps everything in one sidebar. Focused adds a project switcher, workspace tabs and a right panel.".into()),
+                t("settings.appearance.layout"),
+                Some(t("settings.appearance.layout_desc").into()),
                 vec![self.segmented(
                     "inset-layout",
-                    "Layout",
+                    t("settings.appearance.layout"),
                     if inset { "focused" } else { "classic" },
-                    &[("classic", "Classic"), ("focused", "Focused")],
+                    &[
+                        ("classic", t("settings.appearance.classic")),
+                        ("focused", t("settings.appearance.focused")),
+                    ],
                     cx,
                     |_, value, cx| cx.emit(SettingsEvent::NewLayout(value == "focused")),
                 )],
@@ -290,11 +335,11 @@ impl SettingsView {
             self.row(
                 Some("interface-scale"),
                 false,
-                "Interface scale",
-                Some("Zoom the whole interface. You can also use Ctrl+=, Ctrl+-, and Ctrl+0 (Cmd on macOS).".into()),
+                t("settings.appearance.scale"),
+                Some(t("settings.appearance.scale_desc").into()),
                 vec![self.select(
                     "interface-scale",
-                    "Interface scale",
+                    t("settings.appearance.scale"),
                     &p.ui_scale.to_string(),
                     scale_options,
                     None,
@@ -309,11 +354,11 @@ impl SettingsView {
             self.row(
                 Some("show-excluded-files"),
                 false,
-                "Show excluded files",
-                Some("Show files and folders Git excludes, such as build output and dependencies, in the explorer.".into()),
+                t("settings.appearance.excluded"),
+                Some(t("settings.appearance.excluded_desc").into()),
                 vec![self.toggle(
                     "show-excluded-files",
-                    "Show excluded files",
+                    t("settings.appearance.excluded"),
                     p.show_excluded_files,
                     false,
                     cx,
@@ -327,28 +372,38 @@ impl SettingsView {
                 self.row(
                     Some("new-layout-style"),
                     false,
-                    "Workspace style",
+                    t("settings.appearance.style"),
                     Some(if cfg!(target_os = "macos") {
-                        "Choose a rounded card or a full-height boxy workspace. ⌘⌥L switches between them.".into()
+                        t("settings.appearance.style_mac").into()
                     } else {
-                        "Choose a rounded card or a full-height boxy workspace. Ctrl+Alt+L switches between them.".into()
+                        t("settings.appearance.style_other").into()
                     }),
                     vec![self.segmented(
                         "new-layout-style",
-                        "Workspace style",
+                        t("settings.appearance.style"),
                         if self.ctx.new_layout_boxy {
                             "boxy"
                         } else {
                             "rounded"
                         },
-                        &[("rounded", "Rounded"), ("boxy", "Boxy")],
+                        &[
+                            ("rounded", t("settings.appearance.rounded")),
+                            ("boxy", t("settings.appearance.boxy")),
+                        ],
                         cx,
                         |_, value, cx| cx.emit(SettingsEvent::NewLayoutBoxy(value == "boxy")),
                     )],
                 ),
             );
         }
-        page.push(self.group(None, false, "Layout", None, None, layout));
+        page.push(self.group(
+            None,
+            false,
+            t("settings.appearance.layout"),
+            None,
+            None,
+            layout,
+        ));
         page
     }
 
@@ -375,12 +430,14 @@ impl SettingsView {
                 .when(selected, |d| d.border_2().border_color(content(0.8)))
         };
         let colors: Vec<(gpui::Hsla, &'static str, Option<String>)> =
-            std::iter::once((content(1.), "Default", None))
-                .chain(
-                    ACCENTS
-                        .iter()
-                        .map(|&(c, label)| (rgb(c).into(), label, Some(format!("#{c:06x}")))),
-                )
+            std::iter::once((content(1.), t("settings.appearance.default"), None))
+                .chain(ACCENTS.iter().map(|&(c, label)| {
+                    (
+                        rgb(c).into(),
+                        preset_label(label),
+                        Some(format!("#{c:06x}")),
+                    )
+                }))
                 .collect();
         div()
             .w(px(192.))
@@ -422,7 +479,7 @@ impl SettingsView {
                         div()
                             .id("accent-custom")
                             .role(Role::Button)
-                            .aria_label("Custom color")
+                            .aria_label(t("settings.appearance.custom_color"))
                             .aria_expanded(self.accent_custom_open)
                             .size(px(20.))
                             .flex()
@@ -540,14 +597,17 @@ impl SettingsView {
                                         .left_2()
                                         .text_size(px(11.))
                                         .text_color(content(0.4))
-                                        .child(format!("Empty chat preview at {empty}%")),
+                                        .child(tf(
+                                            "settings.appearance.empty_preview",
+                                            &[("empty", &empty.to_string())],
+                                        )),
                                 ),
                         ),
                         None => d.child(
                             div()
                                 .id("choose-chat-background")
                                 .role(Role::Button)
-                                .aria_label("Choose an image")
+                                .aria_label(t("settings.appearance.choose_image"))
                                 .h(px(144.))
                                 .w_full()
                                 .flex()
@@ -559,7 +619,11 @@ impl SettingsView {
                                 .cursor_pointer()
                                 .hover(|s| s.bg(content(0.05)).text_color(content(0.7)))
                                 .child(icon("image-add", 20.).text_color(content(0.4)))
-                                .child(div().text_size(px(12.)).child("Choose an image"))
+                                .child(
+                                    div()
+                                        .text_size(px(12.))
+                                        .child(t("settings.appearance.choose_image")),
+                                )
                                 .on_click(cx.listener(|_, _, _, cx| {
                                     cx.emit(SettingsEvent::ChooseBackground)
                                 })),
@@ -575,18 +639,28 @@ impl SettingsView {
                         .justify_end()
                         .gap_2()
                         .child(
-                            secondary_button("change-chat-background", "Change", false, false)
-                                .child("Change")
-                                .on_click(cx.listener(|_, _, _, cx| {
-                                    cx.emit(SettingsEvent::ChooseBackground)
-                                })),
+                            secondary_button(
+                                "change-chat-background",
+                                t("settings.appearance.change"),
+                                false,
+                                false,
+                            )
+                            .child(t("settings.appearance.change"))
+                            .on_click(
+                                cx.listener(|_, _, _, cx| cx.emit(SettingsEvent::ChooseBackground)),
+                            ),
                         )
                         .child(
-                            secondary_button("remove-chat-background", "Remove", true, false)
-                                .child("Remove")
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.update(cx, |p| p.chat_background = None)
-                                })),
+                            secondary_button(
+                                "remove-chat-background",
+                                t("settings.appearance.remove"),
+                                true,
+                                false,
+                            )
+                            .child(t("settings.appearance.remove"))
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.update(cx, |p| p.chat_background = None)
+                            })),
                         ),
                 )
             })
@@ -596,13 +670,13 @@ impl SettingsView {
             rows.push(self.row(
                 None,
                 false,
-                "Background effect",
+                t("settings.appearance.effect"),
                 Some(effect_description(&p.chat_background_effect).into()),
                 vec![self.segmented(
                     "background-effect",
-                    "Background effect",
+                    t("settings.appearance.effect"),
                     &p.chat_background_effect,
-                    &EFFECTS,
+                    &EFFECTS.map(|(id, label)| (id, t(label))),
                     cx,
                     |this, v, cx| this.update(cx, |p| p.chat_background_effect = v.into()),
                 )],
@@ -610,13 +684,16 @@ impl SettingsView {
             rows.push(self.row(
                 None,
                 false,
-                "Show on",
-                Some("Empty sessions only, or every conversation.".into()),
+                t("settings.appearance.scope"),
+                Some(t("settings.appearance.scope_desc").into()),
                 vec![self.segmented(
                     "background-scope",
-                    "Show background on",
+                    t("settings.appearance.scope_label"),
                     &p.chat_background_scope,
-                    &[("empty", "Empty only"), ("all", "All sessions")],
+                    &[
+                        ("empty", t("settings.appearance.empty_only")),
+                        ("all", t("settings.appearance.all_sessions")),
+                    ],
                     cx,
                     |this, v, cx| this.update(cx, |p| p.chat_background_scope = v.into()),
                 )],
@@ -624,15 +701,15 @@ impl SettingsView {
             rows.push(self.row(
                 None,
                 false,
-                "Empty chat visibility",
-                Some("Background strength before a chat has messages.".into()),
+                t("settings.appearance.empty_visibility"),
+                Some(t("settings.appearance.empty_visibility_desc").into()),
                 vec![self.slider(SliderKind::BackgroundEmpty, format!("{empty}%"), false, cx)],
             ));
             rows.push(self.row(
                 None,
                 false,
-                "Session visibility",
-                Some("Background strength once the conversation has messages.".into()),
+                t("settings.appearance.session_visibility"),
+                Some(t("settings.appearance.session_visibility_desc").into()),
                 vec![self.slider(
                     SliderKind::BackgroundSession,
                     format!("{session}%"),
@@ -644,8 +721,8 @@ impl SettingsView {
         self.group(
             Some("chat-background"),
             false,
-            "Chat background",
-            Some("An image behind your chat panes. It stays on this device.".into()),
+            t("settings.appearance.background"),
+            Some(t("settings.appearance.background_desc").into()),
             None,
             rows,
         )
