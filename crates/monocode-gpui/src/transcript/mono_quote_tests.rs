@@ -69,8 +69,14 @@ fn a_reply_after_a_tool_call_and_before_a_trailing_step_shows_whole(cx: &mut Tes
             "the settled run's answer must not be folded into its work"
         );
         let shown = prose(view, 5);
-        assert!(shown.contains("我马上查看后台子代理存下的记录。"), "{shown:?}");
-        assert!(shown.contains("两版草稿如下。"), "the whole answer renders: {shown:?}");
+        assert!(
+            shown.contains("我马上查看后台子代理存下的记录。"),
+            "{shown:?}"
+        );
+        assert!(
+            shown.contains("两版草稿如下。"),
+            "the whole answer renders: {shown:?}"
+        );
         assert!(
             prose(view, 3).trim().is_empty(),
             "the empty handoff row draws no bubble"
@@ -109,7 +115,10 @@ fn interim_prose_before_later_words_still_folds_into_the_work(cx: &mut TestAppCo
             cx,
         );
         assert!(!view.mono_prose_hidden(2), "the opening sentence shows");
-        assert!(view.mono_prose_hidden(4), "commentary between steps stays in the trail");
+        assert!(
+            view.mono_prose_hidden(4),
+            "commentary between steps stays in the trail"
+        );
         assert!(!view.mono_prose_hidden(6), "the final answer shows");
     });
 }
@@ -171,7 +180,18 @@ fn a_quoted_prompt_keeps_the_users_words_out_of_the_quote(cx: &mut TestAppContex
             Some("我已经并行启动了两个 Pro 子代理。")
         );
         let bubble = prose(view, 2);
-        assert_eq!(bubble.trim(), "结果呢", "the bubble holds only the user's words");
-        assert!(view.messages.iter().find(|m| m.start == 0).unwrap().quote.is_none());
+        assert_eq!(
+            bubble.trim(),
+            "结果呢",
+            "the bubble holds only the user's words"
+        );
+        assert!(
+            view.messages
+                .iter()
+                .find(|m| m.start == 0)
+                .unwrap()
+                .quote
+                .is_none()
+        );
     });
 }

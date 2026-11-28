@@ -79,7 +79,10 @@ mod quote_tests {
         let sent = append_selection_quote("", "我已经并行启动了两个子代理\n\n请稍等") + "结果呢";
         assert_eq!(
             split_leading_quote(&sent),
-            Some(("我已经并行启动了两个子代理\n\n请稍等".into(), "结果呢".into()))
+            Some((
+                "我已经并行启动了两个子代理\n\n请稍等".into(),
+                "结果呢".into()
+            ))
         );
         assert_eq!(
             split_leading_quote("> a\r\n> b\r\n\r\nreply"),

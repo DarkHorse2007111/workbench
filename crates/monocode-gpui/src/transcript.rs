@@ -4,10 +4,10 @@ pub(crate) mod dates;
 mod drafts;
 #[cfg(test)]
 mod follow_tests;
-#[cfg(test)]
-mod mono_quote_tests;
 pub(crate) mod git_turns;
 mod history;
+#[cfg(test)]
+mod mono_quote_tests;
 pub(crate) use history::{HistoryPager, PreparedHistory};
 mod links;
 mod live_phase;
@@ -3588,9 +3588,7 @@ impl TranscriptView {
                 // read says so in words instead of an empty frame.
                 let body = (!text.trim().is_empty()).then(|| {
                     match serde_json::from_str::<serde_json::Value>(&text) {
-                        Ok(value) if crate::monos::cards::readable(&value) => {
-                            Body::MonoCard(value)
-                        }
+                        Ok(value) if crate::monos::cards::readable(&value) => Body::MonoCard(value),
                         _ => Body::Plain(CARD_UNREADABLE.into()),
                     }
                 });
@@ -5552,7 +5550,11 @@ impl TranscriptView {
                         .into_any_element(),
                     None => bubble.into_any_element(),
                 };
-                match self.messages[row.message].quote.clone().filter(|_| user && first) {
+                match self.messages[row.message]
+                    .quote
+                    .clone()
+                    .filter(|_| user && first)
+                {
                     Some(quote) => div()
                         .w_full()
                         .flex()
