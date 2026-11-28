@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-11-28
+
+### Changed
+
+- DeepSeek harness 改用 `/Applications/DeepSeek Harness.app` 的正式应用图标（`assets/deepseek.png`，512×512 导出），替换手绘的鲸鱼 SVG，外观与应用本体一致。
+
 ## [1.0.4] - 2026-11-28
 
 ### Fixed

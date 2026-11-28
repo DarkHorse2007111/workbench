@@ -502,7 +502,7 @@ pub(crate) fn provider_icon_spec(provider: &str) -> (&'static str, bool, f32) {
         "hermes" => ("hermes.svg", true, 0.72),
         // The Devin harness serves the DeepSeek models here, so it carries the
         // whale mark instead of Devin's monochrome glyph.
-        "devin" | "deepseek" | "dsh" => ("deepseek-whale.svg", true, 0.92),
+        "devin" | "deepseek" | "dsh" => ("deepseek.png", false, 1.),
         _ => ("codex.svg", false, 1.),
     }
 }
@@ -761,6 +761,6 @@ mod icon_tests {
                 "missing icon for alias {alias}: assets/{path}"
             );
         }
-        assert_eq!(provider_icon_spec("devin").0, "deepseek-whale.svg");
+        assert_eq!(provider_icon_spec("devin").0, "deepseek.png");
     }
 }
