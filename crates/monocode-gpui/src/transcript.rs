@@ -4,6 +4,8 @@ pub(crate) mod dates;
 mod drafts;
 #[cfg(test)]
 mod follow_tests;
+#[cfg(test)]
+mod mono_quote_tests;
 pub(crate) mod git_turns;
 mod history;
 pub(crate) use history::{HistoryPager, PreparedHistory};
@@ -1842,23 +1844,51 @@ impl TranscriptView {
             .unwrap_or(at);
         let complete = (start + 1..self.source.len()).any(|i| self.source[i].first)
             || !(self.streaming && start >= self.live_start);
+        // An empty assistant row (a provider handoff opens one before its
+        // transfer step) says nothing, so it is neither the opening sentence
+        // nor a later message.
         if !internal
-            && self.source[turn..start]
-                .iter()
-                .all(|r| !r.first || r.role == "reasoning")
+            && (turn..start).all(|i| {
+                let r = &self.source[i];
+                !r.first || r.role == "reasoning" || self.blank_assistant(i)
+            })
         {
             return !complete;
         }
         // Starting a request precedes delivery of its prompt. History remains
         // settled during that gap, even though it is still the source's tail.
-        (self.streaming && at >= self.live_start && end == self.source.len())
+        if (self.streaming && at >= self.live_start && end == self.source.len())
             || (self.source.get(end).is_some_and(|row| row.role == "user")
                 && self.mono_next_run_continues(turn, end))
-            || self.source[at + 1..end].iter().any(|r| {
-                r.first
-                    && (matches!(r.role.as_str(), "tool" | "reasoning")
-                        || (internal && r.role == "assistant"))
-            })
+        {
+            return true;
+        }
+        // A settled run's last words are its answer, even when the provider
+        // reports a step after them: hiding them left the turn blank.
+        let later_words = (at + 1..end).any(|i| {
+            self.source[i].first && self.source[i].role == "assistant" && !self.blank_assistant(i)
+        });
+        if !later_words {
+            return false;
+        }
+        self.source[at + 1..end].iter().any(|r| {
+            r.first
+                && (matches!(r.role.as_str(), "tool" | "reasoning")
+                    || (internal && r.role == "assistant"))
+        })
+    }
+    /// An assistant message with no text in any of its chunks.
+    fn blank_assistant(&self, at: usize) -> bool {
+        let Some(row) = self.source.get(at) else {
+            return false;
+        };
+        row.first
+            && row.role == "assistant"
+            && self.source[at..]
+                .iter()
+                .enumerate()
+                .take_while(|(ix, r)| *ix == 0 || !r.first)
+                .all(|(_, r)| r.text.trim().is_empty())
     }
     /// monoSpawnedSessions: sessions a run's `sessions.start` calls accepted.
     fn run_launches(&self, turn: usize, end: usize) -> Vec<i64> {
