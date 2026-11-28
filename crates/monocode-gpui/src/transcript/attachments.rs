@@ -232,11 +232,15 @@ impl Render for Photo {
         if self.whole {
             // AttachmentChip's `photo`: max-h-60 max-w-60 rounded-2xl.
             let (width, height) = photo_size(self.shape);
+            // 不变量：整图缩略图必须有可见边界。深色界面的截图与对话背景同色，
+            // 没有描边时，滚出顶部只剩一截的图看起来像缩小后残留的旧消息。
             let frame = div()
                 .w(px(width))
                 .h(px(height))
                 .flex_shrink_0()
                 .rounded(px(16.))
+                .border_1()
+                .border_color(content(0.16))
                 .overflow_hidden();
             return match &self.source {
                 Some(source) => frame
