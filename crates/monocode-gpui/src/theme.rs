@@ -733,12 +733,22 @@ mod icon_tests {
     /// or dropping an SVG now fails the test instead of shipping a blank mark.
     #[test]
     fn every_provider_has_an_icon_file() {
+        use gpui::AssetSource;
+        let source = crate::assets::Assets;
         let assets = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets");
         for kind in monocode_core::provider::Kind::ALL {
             let (path, _, _) = provider_icon_spec(kind.id());
             assert!(
                 assets.join(path).exists(),
-                "missing icon for provider {}: assets/{}",
+                "missing icon file for provider {}: assets/{}",
+                kind.id(),
+                path
+            );
+            // The file must also be registered in `assets.rs`, or GPUI renders
+            // an empty mark even though the SVG is on disk.
+            assert!(
+                source.load(path).unwrap().is_some(),
+                "icon for provider {} is not registered in assets.rs: {}",
                 kind.id(),
                 path
             );

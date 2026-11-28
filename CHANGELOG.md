@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-11-28
+
+### Fixed
+
+- 鲸鱼图标显示成空白：`assets.rs` 的资源是逐个 `include_bytes!` 注册的，只放文件不注册就会渲染成空方块。已注册 `deepseek-whale.svg`，并把守护测试从「文件存在」加强为「文件存在且已注册、可被 AssetSource 加载」。
+
 ## [1.0.3] - 2026-11-28
 
 ### Added
