@@ -150,3 +150,28 @@ fn a_lone_card_event_never_leaves_an_empty_frame(cx: &mut TestAppContext) {
         );
     });
 }
+
+#[gpui::test]
+fn a_quoted_prompt_keeps_the_users_words_out_of_the_quote(cx: &mut TestAppContext) {
+    let view = mono(cx);
+    view.update(cx, |view, cx| {
+        view.patch(
+            0,
+            vec![
+                row("user", "久留米呢"),
+                row("assistant", "我已经并行启动了两个 Pro 子代理。"),
+                row("user", "> 我已经并行启动了两个 Pro 子代理。\n\n结果呢"),
+                row("assistant", "结果在这里。"),
+            ],
+            cx,
+        );
+        let message = view.messages.iter().find(|m| m.start == 2).unwrap();
+        assert_eq!(
+            message.quote.as_deref(),
+            Some("我已经并行启动了两个 Pro 子代理。")
+        );
+        let bubble = prose(view, 2);
+        assert_eq!(bubble.trim(), "结果呢", "the bubble holds only the user's words");
+        assert!(view.messages.iter().find(|m| m.start == 0).unwrap().quote.is_none());
+    });
+}

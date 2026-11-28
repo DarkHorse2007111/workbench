@@ -136,6 +136,9 @@ struct Message {
     /// parseUserMessageLink: the prompt's first web link, with the index of
     /// the text chunk that holds it.
     user_link: Option<(usize, Arc<UserMessageLink>)>,
+    /// The quote a Mono prompt opens with (Quote response), drawn above its
+    /// bubble so the user's own words never sit inside the quote.
+    quote: Option<SharedString>,
 }
 struct RenderedBlock {
     source: Arc<crate::markdown_model::TopBlock>,
@@ -3335,11 +3338,21 @@ impl TranscriptView {
                 .collect();
             // Older native versions saved user cancellation as an error row.
             let stopped_notice = role == "error" && text.trim() == "Stopped";
-            let (display_text, attachments) = if role == "user" {
+            let (mut display_text, attachments) = if role == "user" {
                 attachments::message(&self.source, end, &text)
             } else {
                 (None, Arc::default())
             };
+            let mut quote = None;
+            if self.mono
+                && role == "user"
+                && let Some((quoted, words)) = monocode_core::composer::split_leading_quote(
+                    display_text.as_deref().unwrap_or(&text),
+                )
+            {
+                quote = Some(SharedString::from(quoted));
+                display_text = Some(words);
+            }
             let old = previous.remove(&at).filter(|p| p.role == role);
             let mut user_link = None;
             let (mut parser, mut markdown_blocks) = old
@@ -3823,6 +3836,7 @@ impl TranscriptView {
                 parser,
                 markdown_blocks,
                 user_link,
+                quote,
                 // Only a settled turn folds its work under the receipt line.
                 // While it streams, the newest reply is the answer so far but
                 // still follows open tool rows, so it keeps prose's 12px gap
@@ -5524,7 +5538,7 @@ impl TranscriptView {
                                 || self.hovered_prompt_actions == Some(message_start)),
                         |d| d.child(self.prompt_actions(message_start, cx)),
                     );
-                match photo_body {
+                let bubble = match photo_body {
                     // Photos and their bubble enter as one message.
                     Some(photos) => div()
                         .min_w_0()
@@ -5537,6 +5551,30 @@ impl TranscriptView {
                         .child(bubble)
                         .into_any_element(),
                     None => bubble.into_any_element(),
+                };
+                match self.messages[row.message].quote.clone().filter(|_| user && first) {
+                    Some(quote) => div()
+                        .w_full()
+                        .flex()
+                        .flex_col()
+                        .items_end()
+                        .gap_1()
+                        .child(
+                            div()
+                                .max_w_full()
+                                .pl_2()
+                                .border_l_2()
+                                .border_color(content(0.2))
+                                .text_size(px(12.))
+                                .line_height(px(16.))
+                                .text_color(content(0.55))
+                                .line_clamp(2)
+                                .text_ellipsis()
+                                .child(quote),
+                        )
+                        .child(bubble)
+                        .into_any_element(),
+                    None => bubble,
                 }
             }
         };
