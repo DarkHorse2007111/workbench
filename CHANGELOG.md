@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-11-30
+
+### Fixed
+
+- 修复对话中蓝色链接点击无反应的五类问题：
+  - Mono 对话或无活跃代码会话时（`workspace.active` 为空）点击 `file://` 本地文件链接不再静默丢弃，改为系统默认应用打开。
+  - 点击目录类本地链接（如项目文件夹或 `.app`）改用系统默认应用（Finder）打开，不再尝试用文本编辑器打开文件夹。
+  - 悬浮 Mono 聊天窗（`Floating`）补齐 `OpenPath` action 处理，转发至主窗口或系统打开。
+  - 在 `app_menu::bind` 注册全局 `OpenPath` 兜底处理器，窗口无焦点时点击文件链接不再落空。
+  - 网页链接协议匹配改为大小写不敏感，并在 macOS `open_url` 前对空格与非 ASCII（中文）字符做百分号编码，避免 `NSURL` 解析失败。
+
 ## [1.0.5] - 2026-11-28
 
 ### Changed

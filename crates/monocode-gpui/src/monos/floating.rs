@@ -339,6 +339,37 @@ impl gpui::Render for Floating {
             .bg(shell_fill())
             .text_color(content(1.))
             .font_family(crate::fonts::UI)
+            .on_action(
+                cx.listener(|this, event: &crate::file_editor::OpenPath, _, cx| {
+                    let raw = event.0.clone();
+                    let parent = this.owner.read(cx).parent_window;
+                    if let Some(parent) = parent {
+                        let app: &mut App = cx;
+                        app.defer(move |cx| {
+                            let _ = parent.update(cx, |_, w, cx| {
+                                w.dispatch_action(
+                                    Box::new(crate::file_editor::OpenPath(raw.clone())),
+                                    cx,
+                                );
+                                w.activate_window();
+                                cx.activate(true);
+                            });
+                        });
+                    } else {
+                        let (path, _) = crate::file_editor::file_location(&raw, "");
+                        #[cfg(not(test))]
+                        cx.background_executor()
+                            .spawn(async move {
+                                let _ = monocode_core::files::open_path_with_default_app(
+                                    std::path::Path::new(&path),
+                                );
+                            })
+                            .detach();
+                        #[cfg(test)]
+                        let _ = path;
+                    }
+                }),
+            )
             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
                 if event.keystroke.key == "escape" {
                     this.stop(cx);

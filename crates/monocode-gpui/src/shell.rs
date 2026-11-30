@@ -9008,7 +9008,42 @@ impl Render for Shell {
                 cx.listener(|this, event: &crate::file_editor::OpenPath, window, cx| {
                     let cwd = this.git.read(cx).project().to_owned();
                     let (path, location) = crate::file_editor::file_location(&event.0, &cwd);
-                    this.open_review(crate::review::ReviewTab::File { cwd, path }, window, cx);
+                    if std::path::Path::new(&path).is_dir() {
+                        #[cfg(not(test))]
+                        {
+                            let open_path = path.clone();
+                            cx.background_executor()
+                                .spawn(async move {
+                                    let _ = monocode_core::files::open_path_with_default_app(
+                                        std::path::Path::new(&open_path),
+                                    );
+                                })
+                                .detach();
+                        }
+                        return;
+                    }
+                    this.open_review(
+                        crate::review::ReviewTab::File {
+                            cwd,
+                            path: path.clone(),
+                        },
+                        window,
+                        cx,
+                    );
+                    if this.workspace.active.is_none() {
+                        #[cfg(not(test))]
+                        {
+                            let open_path = path.clone();
+                            cx.background_executor()
+                                .spawn(async move {
+                                    let _ = monocode_core::files::open_path_with_default_app(
+                                        std::path::Path::new(&open_path),
+                                    );
+                                })
+                                .detach();
+                        }
+                        return;
+                    }
                     // Monos render above the session pane tree. Give its file
                     // an independent visible tab using the normal navigation
                     // path, which retains the Mono tab and live conversation.

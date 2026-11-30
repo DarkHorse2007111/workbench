@@ -678,16 +678,18 @@ pub(crate) fn resolve_file_links(row: &mut MarkdownRow, base: &str) {
                 run.style.link.clone().or_else(|| {
                     (run.style.code && is_file_chip(&run.text)).then(|| run.text.clone())
                 });
-            if let Some(target) = target
-                && !target.starts_with('#')
-                && !target.starts_with("mailto:")
-                && (!target.contains("://") || target.starts_with("file://"))
-            {
-                let (path, location) = crate::file_editor::file_location(&target, base);
-                run.style.link = Some(location.map_or_else(
-                    || path.clone(),
-                    |(line, col)| format!("{path}:{line}:{col}"),
-                ));
+            if let Some(target) = target {
+                let lower = target.to_ascii_lowercase();
+                if !target.starts_with('#')
+                    && !lower.starts_with("mailto:")
+                    && (!target.contains("://") || lower.starts_with("file://"))
+                {
+                    let (path, location) = crate::file_editor::file_location(&target, base);
+                    run.style.link = Some(location.map_or_else(
+                        || path.clone(),
+                        |(line, col)| format!("{path}:{line}:{col}"),
+                    ));
+                }
             }
         }
     }
@@ -702,11 +704,38 @@ pub(crate) fn resolve_file_links(row: &mut MarkdownRow, base: &str) {
     }
 }
 
+pub(crate) fn encode_web_url(url: &str) -> String {
+    let mut encoded = String::with_capacity(url.len());
+    for byte in url.as_bytes() {
+        if *byte <= 0x20
+            || *byte >= 0x7f
+            || matches!(*byte, b'"' | b'<' | b'>' | b'`' | b'{' | b'}' | b'|' | b'^')
+        {
+            use std::fmt::Write;
+            let _ = write!(&mut encoded, "%{byte:02X}");
+        } else {
+            encoded.push(*byte as char);
+        }
+    }
+    encoded
+}
+
+pub(crate) fn open_web_url(url: &str, cx: &mut App) {
+    let encoded = encode_web_url(url.trim());
+    cx.open_url(&encoded);
+}
+
 fn open_link(url: &str, window: &mut Window, cx: &mut App) {
-    if url.starts_with("https://") || url.starts_with("http://") || url.starts_with("mailto:") {
-        cx.open_url(url);
-    } else if !url.starts_with('#') && (!url.contains("://") || url.starts_with("file://")) {
-        window.dispatch_action(Box::new(crate::file_editor::OpenPath(url.into())), cx);
+    let trimmed = url.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    if lower.starts_with("https://") || lower.starts_with("http://") || lower.starts_with("mailto:")
+    {
+        open_web_url(trimmed, cx);
+    } else if !trimmed.is_empty()
+        && !trimmed.starts_with(['#', '?'])
+        && (!trimmed.contains("://") || lower.starts_with("file://"))
+    {
+        window.dispatch_action(Box::new(crate::file_editor::OpenPath(trimmed.into())), cx);
     }
 }
 
@@ -1164,6 +1193,184 @@ mod rich_wrap_tests {
         assert!(
             prose.size.height > px(24.),
             "long prose did not wrap: {prose:?}"
+        );
+    }
+}
+
+#[cfg(test)]
+mod link_click_tests {
+    use super::*;
+    use crate::markdown_model::InlineStyle;
+    use gpui::{Context, Modifiers, TestAppContext};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    #[test]
+    fn encode_web_url_preserves_ascii_and_encodes_non_ascii_and_spaces() {
+        assert_eq!(
+            encode_web_url("https://github.com/DarkHorse2007111/workbench/releases/tag/v1.0.1"),
+            "https://github.com/DarkHorse2007111/workbench/releases/tag/v1.0.1"
+        );
+        assert_eq!(
+            encode_web_url("https://example.com/工作台 1.0?q=中文"),
+            "https://example.com/%E5%B7%A5%E4%BD%9C%E5%8F%B0%201.0?q=%E4%B8%AD%E6%96%87"
+        );
+    }
+
+    struct LinkFixture {
+        focus: gpui::FocusHandle,
+        opened_paths: Rc<RefCell<Vec<String>>>,
+    }
+
+    impl gpui::Render for LinkFixture {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let opened = self.opened_paths.clone();
+            let web_runs = vec![InlineRun {
+                text: "工作台仓库".into(),
+                style: InlineStyle {
+                    link: Some("https://github.com/DarkHorse2007111/workbench".into()),
+                    ..Default::default()
+                },
+            }];
+            let file_runs = vec![InlineRun {
+                text: "usage.md".into(),
+                style: InlineStyle {
+                    link: Some("file:///Users/darkhorse/Developer/workbench/docs/usage.md".into()),
+                    ..Default::default()
+                },
+            }];
+            div()
+                .track_focus(&self.focus)
+                .w(px(300.))
+                .flex()
+                .flex_col()
+                .gap_2()
+                .on_action(move |action: &crate::file_editor::OpenPath, _, _| {
+                    opened.borrow_mut().push(action.0.clone());
+                })
+                .child(
+                    div()
+                        .debug_selector(|| "web-link-box".into())
+                        .child(inline_selected(
+                            &web_runs,
+                            "web-link".into(),
+                            Tone::Normal,
+                            None,
+                            Instant::now(),
+                            0,
+                            14.,
+                            None,
+                            None,
+                        )),
+                )
+                .child(
+                    div()
+                        .debug_selector(|| "file-link-box".into())
+                        .child(inline_selected(
+                            &file_runs,
+                            "file-link".into(),
+                            Tone::Normal,
+                            None,
+                            Instant::now(),
+                            0,
+                            14.,
+                            None,
+                            None,
+                        )),
+                )
+        }
+    }
+
+    #[gpui::test]
+    fn clicking_blue_web_and_file_links_activates_them(cx: &mut TestAppContext) {
+        let opened_paths = Rc::new(RefCell::new(Vec::new()));
+        let paths = opened_paths.clone();
+        let window = cx.update(|cx| {
+            cx.open_window(Default::default(), |window, cx| {
+                let focus = cx.focus_handle();
+                window.focus(&focus, cx);
+                cx.new(|_| LinkFixture {
+                    focus,
+                    opened_paths: paths,
+                })
+            })
+            .unwrap()
+        });
+        let visual = &mut gpui::VisualTestContext::from_window(window.into(), cx);
+        visual.run_until_parked();
+        visual.refresh().unwrap();
+
+        let web_bounds = visual.debug_bounds("web-link-box").unwrap();
+        let web_point = gpui::point(web_bounds.left() + px(12.), web_bounds.center().y);
+        visual.simulate_click(web_point, Modifiers::default());
+        visual.run_until_parked();
+        assert_eq!(
+            visual.opened_url().as_deref(),
+            Some("https://github.com/DarkHorse2007111/workbench")
+        );
+
+        let file_bounds = visual.debug_bounds("file-link-box").unwrap();
+        let file_point = gpui::point(file_bounds.left() + px(12.), file_bounds.top() + px(8.));
+        visual.simulate_click(file_point, Modifiers::default());
+        visual.run_until_parked();
+        assert_eq!(
+            opened_paths.borrow().as_slice(),
+            &["file:///Users/darkhorse/Developer/workbench/docs/usage.md"]
+        );
+    }
+
+    struct UnfocusedLinkFixture;
+
+    impl gpui::Render for UnfocusedLinkFixture {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let file_runs = vec![InlineRun {
+                text: "usage.md".into(),
+                style: InlineStyle {
+                    link: Some("file:///Users/darkhorse/Developer/workbench/docs/usage.md".into()),
+                    ..Default::default()
+                },
+            }];
+            div()
+                .w(px(300.))
+                .debug_selector(|| "file-link-box".into())
+                .child(inline_selected(
+                    &file_runs,
+                    "file-link".into(),
+                    Tone::Normal,
+                    None,
+                    Instant::now(),
+                    0,
+                    14.,
+                    None,
+                    None,
+                ))
+        }
+    }
+
+    #[gpui::test]
+    fn clicking_blue_file_link_without_focus_reaches_global_fallback(cx: &mut TestAppContext) {
+        let global_paths = Rc::new(RefCell::new(Vec::new()));
+        let captured = global_paths.clone();
+        cx.update(|cx| {
+            cx.on_action(move |action: &crate::file_editor::OpenPath, _| {
+                captured.borrow_mut().push(action.0.clone());
+            });
+        });
+        let window = cx.update(|cx| {
+            cx.open_window(Default::default(), |_, cx| cx.new(|_| UnfocusedLinkFixture))
+                .unwrap()
+        });
+        let visual = &mut gpui::VisualTestContext::from_window(window.into(), cx);
+        visual.run_until_parked();
+        visual.refresh().unwrap();
+
+        let file_bounds = visual.debug_bounds("file-link-box").unwrap();
+        let file_point = gpui::point(file_bounds.left() + px(12.), file_bounds.top() + px(8.));
+        visual.simulate_click(file_point, Modifiers::default());
+        visual.run_until_parked();
+        assert_eq!(
+            global_paths.borrow().as_slice(),
+            &["file:///Users/darkhorse/Developer/workbench/docs/usage.md"]
         );
     }
 }

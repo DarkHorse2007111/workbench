@@ -34,7 +34,7 @@ impl Target {
         }
         if url.is_empty()
             || url.starts_with(['#', '?'])
-            || (url.contains("://") && !url.starts_with("file://"))
+            || (url.contains("://") && !lower.starts_with("file://"))
         {
             return None;
         }
@@ -134,7 +134,7 @@ impl TranscriptView {
         cx: &mut Context<Self>,
     ) {
         match (action, target) {
-            ("open-web", Target::Web(url)) => cx.open_url(url),
+            ("open-web", Target::Web(url)) => markdown::open_web_url(url, cx),
             ("copy-link", Target::Web(url)) => {
                 cx.write_to_clipboard(ClipboardItem::new_string(url.clone()))
             }

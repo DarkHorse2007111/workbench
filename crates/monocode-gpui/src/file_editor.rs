@@ -75,7 +75,12 @@ pub(crate) struct OpenPath(pub String);
 
 /// File links may include a one-based line and column (`:12:4` or `#L12`).
 pub(crate) fn file_location(raw: &str, cwd: &str) -> (String, Option<(usize, usize)>) {
-    let mut path = raw.strip_prefix("file://").unwrap_or(raw).to_owned();
+    let is_file_url = raw.len() >= 7 && raw[..7].eq_ignore_ascii_case("file://");
+    let mut path = if is_file_url {
+        raw[7..].to_owned()
+    } else {
+        raw.to_owned()
+    };
     let mut location = None;
     if let Some((file, line)) = path.rsplit_once("#L")
         && let Ok(line) = line.split('-').next().unwrap_or("").parse::<usize>()
@@ -95,7 +100,7 @@ pub(crate) fn file_location(raw: &str, cwd: &str) -> (String, Option<(usize, usi
             path = prefix.into();
         }
     }
-    if raw.starts_with("file://") || raw.contains('%') {
+    if is_file_url || raw.contains('%') {
         let bytes = path.as_bytes();
         let mut decoded = Vec::new();
         let mut at = 0;
