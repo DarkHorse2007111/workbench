@@ -1,7 +1,7 @@
 //! Capability-checked app actions used by Mono provider subprocesses.
 use super::*;
 use monocode_core::mono::{Document, Launch, bridge::Call, files, memory};
-use monocode_core::{app_access as app, session_groups::Groups, time::now_ms};
+use monocode_core::{app_access as app, time::now_ms};
 use serde_json::{Value, json};
 use std::path::Path;
 enum Effect {
@@ -14,7 +14,6 @@ enum Effect {
         bool,
         Option<(i64, crate::pane_layout::Edge)>,
     ),
-    Groups(String, Groups),
 }
 fn text(v: &Value, key: &str, max: usize) -> Result<String, String> {
     v.get(key)
@@ -106,11 +105,6 @@ impl Monos {
                         Effect::Card(value) => {
                             this.hold_card(call.session, &mono_id, value);
                             this.save(cx);
-                        }
-                        Effect::Groups(project, groups) => {
-                            let _ = this.owner.update(cx, |owner, cx| {
-                                owner.mono_apply_groups(project, groups, cx)
-                            });
                         }
                         Effect::Start(summary, settings, _prompt, draft, placement) => {
                             let id = summary.id;
@@ -562,16 +556,10 @@ impl Monos {
                 } else {
                     groups.remove_sessions(&[session]);
                 }
-                self.call_work(
-                    call,
-                    target,
-                    move |store| {
-                        locked(&store)?.save_groups(&project, &groups)?;
-                        Ok((json!({"moved":true}), Effect::Groups(project, groups)))
-                    },
-                    cx,
-                );
-                return;
+                let _ = self
+                    .owner
+                    .update(cx, |o, cx| o.mono_save_groups(project, groups, cx));
+                Ok(json!({"moved":true}))
             }
             "artifacts.list" => Ok(json!(
                 mono.documents
@@ -780,15 +768,9 @@ if let Some(enabled)=input.get("enabled").and_then(Value::as_bool){h.enabled=ena
             groups.set_color(&folder, color);
             groups.add_to_folder(&folder, session);
         }
-        let _ = self.owner.update(cx, |o, cx| {
-            o.mono_apply_groups(project.clone(), groups.clone(), cx)
-        });
-        let store = self.store.clone();
-        cx.background_executor()
-            .spawn(async move {
-                let _ = locked(&store).and_then(|db| db.save_groups(&project, &groups));
-            })
-            .detach();
+        let _ = self
+            .owner
+            .update(cx, |o, cx| o.mono_save_groups(project, groups, cx));
     }
     pub(super) fn check_completions(&mut self, cx: &mut Context<Self>) {
         let views = self

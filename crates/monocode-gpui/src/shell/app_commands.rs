@@ -15,7 +15,6 @@ type Placement = Option<(i64, Edge)>;
 enum Effect {
     None,
     Start(Box<(Session, Settings, bool, bool, Placement)>),
-    Groups(String, monocode_core::session_groups::Groups),
     Archive(i64),
 }
 impl Shell {
@@ -107,9 +106,6 @@ impl Shell {
                                 view.update(cx, |v, cx| v.install_app_launch(settings, !draft, cx));
                             }
                             this.app_place_launch(id, placement, reveal, window, cx);
-                        }
-                        Effect::Groups(project, groups) => {
-                            this.groups.insert(project, groups);
                         }
                         Effect::Archive(id) => {
                             if let Some(summary) = this.session_summaries.get_mut(&id) {
@@ -566,8 +562,12 @@ impl Shell {
                                 } else {
                                     groups.add_to_folder(&folder, id);
                                     let name = groups.folder(&folder).unwrap().name.clone();
-                                    self.app_background(call,move|store|{locked(&store)?.save_groups(&project,&groups)?;Ok((json!({"sessionId":id,"folderId":folder,"folderName":name}),Effect::Groups(project,groups)))},cx);
-                                    return;
+                                    self.groups.insert(project.clone(), groups.clone());
+                                    self.invalidate_chrome(cx);
+                                    self.store_write("save folders", cx, move |store| {
+                                        store.save_groups(&project, &groups)
+                                    });
+                                    Ok(json!({"sessionId":id,"folderId":folder,"folderName":name}))
                                 }
                             }
                         }

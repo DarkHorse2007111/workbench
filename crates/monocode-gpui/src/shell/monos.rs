@@ -134,14 +134,21 @@ impl Shell {
     pub(crate) fn mono_groups(&self, project: &str) -> monocode_core::session_groups::Groups {
         self.groups.get(project).cloned().unwrap_or_default()
     }
-    pub(crate) fn mono_apply_groups(
+    /// Applies a Mono's folder change and saves it in order with other folder writes.
+    pub(crate) fn mono_save_groups(
         &mut self,
         project: String,
         groups: monocode_core::session_groups::Groups,
         cx: &mut Context<Self>,
     ) {
-        self.groups.insert(project, groups);
+        self.groups.insert(project.clone(), groups.clone());
         self.invalidate_chrome(cx);
+        // Each change is a full snapshot, so it joins the shell's write queue:
+        // writes that race each other let an older snapshot land last and
+        // drop sessions from the folder once the app reopens.
+        self.store_write("save folders", cx, move |store| {
+            store.save_groups(&project, &groups)
+        });
     }
     pub(crate) fn mono_remove(
         &mut self,

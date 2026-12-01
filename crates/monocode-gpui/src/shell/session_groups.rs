@@ -2167,6 +2167,50 @@ mod tests {
             .unwrap();
     }
 
+    /// A Mono files each session it starts into its folder with a full
+    /// snapshot. Back-to-back launches must not let an older snapshot land
+    /// last, or the folder loses sessions when the app reopens.
+    #[gpui::test(iterations = 32)]
+    fn back_to_back_mono_launches_keep_every_session_in_the_saved_folder(
+        cx: &mut TestAppContext,
+    ) {
+        let (window, _, _) = setup(cx);
+        let (project, folder, started) = window
+            .update(cx, |shell, _, cx| {
+                let project = shell.workspace.project.clone();
+                let mut folder = None;
+                let mut started = Vec::new();
+                for _ in 0..6 {
+                    let summary = locked(&shell.store)
+                        .unwrap()
+                        .create("codex", &project)
+                        .unwrap();
+                    started.push(summary.id);
+                    let mut groups = shell.mono_groups(&project);
+                    let id = folder
+                        .clone()
+                        .or_else(|| groups.create_folder(&[summary.id], "mono".into()))
+                        .unwrap();
+                    groups.add_to_folder(&id, summary.id);
+                    folder = Some(id);
+                    shell.mono_save_groups(project.clone(), groups, cx);
+                }
+                (project, folder.unwrap(), started)
+            })
+            .unwrap();
+        cx.run_until_parked();
+        window
+            .update(cx, |shell, _, _| {
+                assert_eq!(
+                    shell.project_groups().folder(&folder).unwrap().session_ids,
+                    started
+                );
+                let saved = locked(&shell.store).unwrap().groups(&project).unwrap();
+                assert_eq!(saved.folder(&folder).unwrap().session_ids, started);
+            })
+            .unwrap();
+    }
+
     #[gpui::test]
     fn folders_rename_move_collapse_color_and_ungroup_with_saved_state(cx: &mut TestAppContext) {
         let (window, a, b) = setup(cx);
