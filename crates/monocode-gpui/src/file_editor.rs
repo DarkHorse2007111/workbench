@@ -75,7 +75,10 @@ pub(crate) struct OpenPath(pub String);
 
 /// File links may include a one-based line and column (`:12:4` or `#L12`).
 pub(crate) fn file_location(raw: &str, cwd: &str) -> (String, Option<(usize, usize)>) {
-    let is_file_url = raw.len() >= 7 && raw[..7].eq_ignore_ascii_case("file://");
+    // `get` rather than a slice: byte 7 can fall inside a multibyte character.
+    let is_file_url = raw
+        .get(..7)
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("file://"));
     let mut path = if is_file_url {
         raw[7..].to_owned()
     } else {
@@ -1395,6 +1398,27 @@ mod tests {
         assert_eq!(
             file_location("/tmp/a.rs:0", "/project"),
             ("/tmp/a.rs".into(), Some((1, 1)))
+        );
+    }
+
+    #[test]
+    fn file_links_accept_multibyte_paths() {
+        // Byte 7 of each bare name is inside a character.
+        for name in ["面试题.md", "ab面试题.md", "/tmp/面试.md", "📄📄.md"] {
+            assert!(!name.is_char_boundary(7), "{name}");
+            let expected = if name.starts_with('/') {
+                name.to_owned()
+            } else {
+                format!("/project/{name}")
+            };
+            assert_eq!(
+                file_location(&format!("{name}:12:4"), "/project"),
+                (expected, Some((12, 4)))
+            );
+        }
+        assert_eq!(
+            file_location("FILE:///project/面试题.md#L3", "/elsewhere"),
+            ("/project/面试题.md".into(), Some((3, 1)))
         );
     }
 
