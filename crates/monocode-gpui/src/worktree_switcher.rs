@@ -1,6 +1,7 @@
 //! SidebarWorktreeSwitcher.tsx's Working copies flyout. The composer keeps its
 //! own branch picker; this panel selects the project's workspace scope.
 use crate::{
+    i18n::{t, tf},
     input, popover,
     runtime::{Database, locked},
     theme::*,
@@ -52,8 +53,8 @@ fn rows(cwd: &str, state: Option<&Snapshot>, query: &str) -> Vec<Row> {
             path: cwd.to_owned(),
             branch: None,
             all: true,
-            label: "All checkouts".into(),
-            detail: "Every checkout · all sessions".into(),
+            label: t("worktree_switcher.all_checkouts").into(),
+            detail: t("worktree_switcher.all_checkouts_detail").into(),
         },
         Row {
             path: cwd.to_owned(),
@@ -61,8 +62,8 @@ fn rows(cwd: &str, state: Option<&Snapshot>, query: &str) -> Vec<Row> {
             all: false,
             label: main
                 .and_then(|t| t.branch.clone())
-                .unwrap_or_else(|| "Project folder".into()),
-            detail: "Project folder".into(),
+                .unwrap_or_else(|| t("worktree_switcher.project_folder").into()),
+            detail: t("worktree_switcher.project_folder").into(),
         },
     ];
     rows.extend(
@@ -75,7 +76,10 @@ fn rows(cwd: &str, state: Option<&Snapshot>, query: &str) -> Vec<Row> {
                 branch: t.branch.clone(),
                 all: false,
                 label: t.branch.clone().unwrap_or_else(|| {
-                    format!("Detached {}", t.head.chars().take(7).collect::<String>())
+                    tf(
+                        "worktree_switcher.detached",
+                        &[("hash", &t.head.chars().take(7).collect::<String>())],
+                    )
                 }),
                 detail: pretty_path(&t.path),
             }),
@@ -146,8 +150,8 @@ impl WorktreeSwitcher {
     ) -> Self {
         let search = cx.new(|cx| {
             let mut input = input::Input::field(
-                "Search working copies",
-                "Search or create a worktree...",
+                t("worktree_switcher.search_label"),
+                t("worktree_switcher.search_placeholder"),
                 content(0.35),
                 cx,
             );
@@ -297,7 +301,7 @@ impl Render for WorktreeSwitcher {
             .id("worktree-switcher")
             .debug_selector(|| "worktree-switcher".into())
             .role(Role::Dialog)
-            .aria_label("Working copies")
+            .aria_label(t("worktree_switcher.aria"))
             .key_context("WorktreeSwitcher")
             .min_h_0()
             .w_full()
@@ -354,7 +358,7 @@ impl Render for WorktreeSwitcher {
                 div()
                     .id("worktree-switcher-list")
                     .role(Role::ListBox)
-                    .aria_label("Working copies")
+                    .aria_label(t("worktree_switcher.aria"))
                     .min_h_0()
                     .max_h(px(314.))
                     .overflow_y_scroll()
@@ -373,7 +377,7 @@ impl Render for WorktreeSwitcher {
                                 .text_size(px(12.))
                                 .text_color(content(0.5))
                                 .child(icon("loader", 14.))
-                                .child("Loading working copies…"),
+                                .child(t("worktree_switcher.loading")),
                         )
                     })
                     .children(rows.into_iter().enumerate().map(|(index, row)| {
@@ -460,11 +464,18 @@ impl Render for WorktreeSwitcher {
                                     div()
                                         .id(("working-copy-stats", index))
                                         .role(Role::Label)
-                                        .aria_label(format!(
-                                            "{} open tab{}{}",
-                                            stats.tabs.len(),
-                                            if stats.tabs.len() == 1 { "" } else { "s" },
-                                            if stats.busy { ", working" } else { "" }
+                                        .aria_label(tf(
+                                            match (stats.tabs.len() == 1, stats.busy) {
+                                                (true, false) => "worktree_switcher.tabs_one",
+                                                (true, true) => {
+                                                    "worktree_switcher.tabs_one_working"
+                                                }
+                                                (false, false) => "worktree_switcher.tabs_many",
+                                                (false, true) => {
+                                                    "worktree_switcher.tabs_many_working"
+                                                }
+                                            },
+                                            &[("count", &stats.tabs.len().to_string())],
                                         ))
                                         .flex_shrink_0()
                                         .flex()
@@ -502,7 +513,7 @@ impl Render for WorktreeSwitcher {
                                 .text_center()
                                 .text_size(px(12.))
                                 .text_color(content(0.45))
-                                .child("No matching working copies"),
+                                .child(t("worktree_switcher.empty")),
                         )
                     }),
             )
@@ -522,6 +533,7 @@ impl Render for WorktreeSwitcher {
                 },
             )
             .when(can_create, |d| {
+                let create_label = tf("worktree_switcher.create", &[("name", &self.query(cx))]);
                 d.child(
                     div()
                         .flex_shrink_0()
@@ -533,7 +545,7 @@ impl Render for WorktreeSwitcher {
                                 .id("create-sidebar-worktree")
                                 .debug_selector(|| "create-sidebar-worktree".into())
                                 .role(Role::Button)
-                                .aria_label(format!("Create worktree {}", self.query(cx)))
+                                .aria_label(create_label.clone())
                                 .h(px(36.))
                                 .w_full()
                                 .flex()
@@ -549,7 +561,7 @@ impl Render for WorktreeSwitcher {
                                         .hover(|s| s.bg(content(0.08)).text_color(content(1.)))
                                 })
                                 .child(icon(if self.creating { "loader" } else { "plus" }, 16.))
-                                .child(format!("Create worktree {}", self.query(cx)))
+                                .child(create_label)
                                 .on_click(cx.listener(|this, _, _, cx| this.create(cx))),
                         ),
                 )

@@ -106,7 +106,7 @@ impl Shell {
             .id("github-star")
             .debug_selector(|| "github-star".into())
             .role(Role::Button)
-            .aria_label("Star MonoCode on GitHub")
+            .aria_label(crate::i18n::t("shell.github_star.aria"))
             .size_full()
             .pl_2()
             .pr(px(32.))
@@ -147,9 +147,9 @@ impl Shell {
                     }),
             )
             .child(if busy {
-                "Starring…"
+                crate::i18n::t("shell.github_star.starring")
             } else {
-                "Star on GitHub"
+                crate::i18n::t("shell.github_star.label")
             })
             .when(busy, |d| d.opacity(0.65))
             .when(!busy, |d| {
@@ -161,7 +161,7 @@ impl Shell {
             .id("github-star-dismiss")
             .debug_selector(|| "github-star-dismiss".into())
             .role(Role::Button)
-            .aria_label("Don't show again")
+            .aria_label(crate::i18n::t("shell.github_star.dismiss_aria"))
             .absolute()
             .right(px(4.))
             .top(px(4.))

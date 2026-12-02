@@ -1,4 +1,5 @@
 //! ChatPage.
+use crate::i18n::t;
 use crate::settings::SettingsView;
 use gpui::{AnyElement, Context};
 
@@ -9,13 +10,16 @@ impl SettingsView {
             self.row(
                 Some("transcript-layout"),
                 true,
-                "Transcript layout",
-                Some("Show prompts at full width or as right-aligned chat bubbles.".into()),
+                t("settings.chat.transcript_layout.title"),
+                Some(t("settings.chat.transcript_layout.desc").into()),
                 vec![self.segmented(
                     "transcript-layout",
-                    "Transcript layout",
+                    t("settings.chat.transcript_layout.title"),
                     &p.transcript_layout,
-                    &[("full", "Full width"), ("chat", "Chat")],
+                    &[
+                        ("full", t("settings.chat.transcript_layout.full")),
+                        ("chat", t("settings.chat.transcript_layout.chat")),
+                    ],
                     cx,
                     |this, v, cx| this.update(cx, |p| p.transcript_layout = v.into()),
                 )],
@@ -23,11 +27,11 @@ impl SettingsView {
             self.row(
                 Some("anchor-prompts"),
                 false,
-                "Anchor prompts to top",
-                Some("Place new prompts at the top, with replies below.".into()),
+                t("settings.chat.anchor_prompts.title"),
+                Some(t("settings.chat.anchor_prompts.desc").into()),
                 vec![self.toggle(
                     "anchor-prompts",
-                    "Anchor prompts to top",
+                    t("settings.chat.anchor_prompts.title"),
                     p.anchor_prompts,
                     false,
                     cx,
@@ -37,11 +41,11 @@ impl SettingsView {
             self.row(
                 Some("paced-reveal"),
                 false,
-                "Smooth text reveal",
-                Some("Reveal incoming text gradually.".into()),
+                t("settings.chat.paced_reveal.title"),
+                Some(t("settings.chat.paced_reveal.desc").into()),
                 vec![self.toggle(
                     "paced-reveal",
-                    "Smooth text reveal",
+                    t("settings.chat.paced_reveal.title"),
                     p.paced_reveal,
                     false,
                     cx,
@@ -51,11 +55,11 @@ impl SettingsView {
             self.row(
                 Some("collapse-tool-groups"),
                 false,
-                "Collapse tool groups",
-                Some("Keep tool groups closed, even while they run. Click a group to see its steps.".into()),
+                t("settings.chat.collapse_tool_groups.title"),
+                Some(t("settings.chat.collapse_tool_groups.desc").into()),
                 vec![self.toggle(
                     "collapse-tool-groups",
-                    "Collapse tool groups",
+                    t("settings.chat.collapse_tool_groups.title"),
                     p.collapse_tool_groups,
                     false,
                     cx,
@@ -65,11 +69,11 @@ impl SettingsView {
             self.row(
                 Some("fold-finished-work"),
                 false,
-                "Fold finished work",
-                Some("Fold a finished reply's tool calls under \"worked for\". Turn off to keep text and tool groups inline.".into()),
+                t("settings.chat.fold_finished_work.title"),
+                Some(t("settings.chat.fold_finished_work.desc").into()),
                 vec![self.toggle(
                     "fold-finished-work",
-                    "Fold finished work",
+                    t("settings.chat.fold_finished_work.title"),
                     p.fold_finished_work,
                     false,
                     cx,
@@ -81,13 +85,16 @@ impl SettingsView {
             self.row(
                 Some("follow-up"),
                 true,
-                "Follow-up behavior",
-                Some("Queue follow-ups until the active turn finishes, or steer the active turn immediately.".into()),
+                t("settings.chat.follow_up.title"),
+                Some(t("settings.chat.follow_up.desc").into()),
                 vec![self.segmented(
                     "follow-up",
-                    "Follow-up behavior",
+                    t("settings.chat.follow_up.title"),
                     &p.follow_up,
-                    &[("queue", "Queue"), ("steer", "Steer")],
+                    &[
+                        ("queue", t("settings.chat.follow_up.queue")),
+                        ("steer", t("settings.chat.follow_up.steer")),
+                    ],
                     cx,
                     |this, v, cx| this.update(cx, |p| p.follow_up = v.into()),
                 )],
@@ -95,13 +102,16 @@ impl SettingsView {
             self.row(
                 Some("model-controls"),
                 false,
-                "Model controls",
-                Some("Show model options beside the picker instead of inside the model menu.".into()),
+                t("settings.chat.model_controls.title"),
+                Some(t("settings.chat.model_controls.desc").into()),
                 vec![self.segmented(
                     "model-controls",
-                    "Model controls",
+                    t("settings.chat.model_controls.title"),
                     &p.model_controls,
-                    &[("menu", "Menu"), ("beside", "Beside")],
+                    &[
+                        ("menu", t("settings.chat.model_controls.menu")),
+                        ("beside", t("settings.chat.model_controls.beside")),
+                    ],
                     cx,
                     |this, v, cx| this.update(cx, |p| p.model_controls = v.into()),
                 )],
@@ -109,11 +119,11 @@ impl SettingsView {
             self.row(
                 Some("composer-autocorrect"),
                 false,
-                "Autocorrect",
-                Some("Spell check and autocorrect prompts.".into()),
+                t("settings.chat.autocorrect.title"),
+                Some(t("settings.chat.autocorrect.desc").into()),
                 vec![self.toggle(
                     "composer-autocorrect",
-                    "Autocorrect",
+                    t("settings.chat.autocorrect.title"),
                     p.autocorrect,
                     false,
                     cx,
@@ -124,11 +134,11 @@ impl SettingsView {
         let editor = vec![self.row(
             Some("format-on-save"),
             true,
-            "Format on save",
-            Some("Format supported files with Prettier before saving.".into()),
+            t("settings.chat.format_on_save.title"),
+            Some(t("settings.chat.format_on_save.desc").into()),
             vec![self.toggle(
                 "format-on-save",
-                "Format on save",
+                t("settings.chat.format_on_save.title"),
                 p.format_on_save,
                 false,
                 cx,
@@ -138,13 +148,16 @@ impl SettingsView {
         let review = vec![self.row(
             Some("diff-view"),
             true,
-            "Diff view",
-            Some("Review changes in the editor or in a combined diff.".into()),
+            t("settings.chat.diff_view.title"),
+            Some(t("settings.chat.diff_view.desc").into()),
             vec![self.segmented(
                 "diff-view",
-                "Diff view",
+                t("settings.chat.diff_view.title"),
                 &p.diff_view,
-                &[("editor", "Editor"), ("unified", "Unified")],
+                &[
+                    ("editor", t("settings.chat.diff_view.editor")),
+                    ("unified", t("settings.chat.diff_view.unified")),
+                ],
                 cx,
                 |this, v, cx| this.update(cx, |p| p.diff_view = v.into()),
             )],
@@ -153,11 +166,11 @@ impl SettingsView {
             self.row(
                 Some("composer-mascot"),
                 true,
-                "Composer mascot",
-                Some("Show the project mascot while an agent works.".into()),
+                t("settings.chat.composer_mascot.title"),
+                Some(t("settings.chat.composer_mascot.desc").into()),
                 vec![self.toggle(
                     "composer-mascot",
-                    "Composer mascot",
+                    t("settings.chat.composer_mascot.title"),
                     p.composer_mascot,
                     false,
                     cx,
@@ -167,24 +180,63 @@ impl SettingsView {
             self.row(
                 Some("empty-session"),
                 false,
-                "Empty session",
-                Some("Stir dithered ink, play a game, or leave it blank.".into()),
+                t("settings.chat.empty_session.title"),
+                Some(t("settings.chat.empty_session.desc").into()),
                 vec![self.segmented(
                     "empty-session",
-                    "Empty session",
+                    t("settings.chat.empty_session.title"),
                     &p.empty_session,
-                    &[("ink", "Ink"), ("games", "Games"), ("none", "Off")],
+                    &[
+                        ("ink", t("settings.chat.empty_session.ink")),
+                        ("games", t("settings.chat.empty_session.games")),
+                        ("none", t("settings.chat.empty_session.off")),
+                    ],
                     cx,
                     |this, v, cx| this.update(cx, |p| p.empty_session = v.into()),
                 )],
             ),
         ];
         vec![
-            self.group(None, true, "Transcript", None, None, transcript),
-            self.group(None, false, "Composer", None, None, composer),
-            self.group(None, false, "Editor", None, None, editor),
-            self.group(None, false, "Code review", None, None, review),
-            self.group(None, false, "Extras", None, None, extras),
+            self.group(
+                None,
+                true,
+                t("settings.chat.group.transcript"),
+                None,
+                None,
+                transcript,
+            ),
+            self.group(
+                None,
+                false,
+                t("settings.chat.group.composer"),
+                None,
+                None,
+                composer,
+            ),
+            self.group(
+                None,
+                false,
+                t("settings.chat.group.editor"),
+                None,
+                None,
+                editor,
+            ),
+            self.group(
+                None,
+                false,
+                t("settings.chat.group.code_review"),
+                None,
+                None,
+                review,
+            ),
+            self.group(
+                None,
+                false,
+                t("settings.chat.group.extras"),
+                None,
+                None,
+                extras,
+            ),
         ]
     }
 }

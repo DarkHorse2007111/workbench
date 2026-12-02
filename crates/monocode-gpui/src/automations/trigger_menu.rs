@@ -53,7 +53,12 @@ impl TriggerMenu {
             search.clone().into(),
             header.input.read(cx).focus_handle(cx),
         )];
-        for (kind, label, mark) in CATEGORIES {
+        for (kind, default_label, mark) in CATEGORIES {
+            let label = if kind == "time" {
+                crate::i18n::t("automations.trigger.scheduled")
+            } else {
+                default_label
+            };
             if !label.to_lowercase().contains(&query) {
                 continue;
             }
@@ -77,12 +82,16 @@ impl TriggerMenu {
                         .collect(),
                 )
             } else {
-                action.disabled(true).value("Not connected")
+                action
+                    .disabled(true)
+                    .value(crate::i18n::t("inbox.status.not_connected"))
             };
             items.push(action.into());
         }
         if items.len() == 1 {
-            items.push(MenuItem::Note("No matching triggers".into()));
+            items.push(MenuItem::Note(
+                crate::i18n::t("automations.trigger.no_matches").into(),
+            ));
         }
         items
     }
@@ -91,14 +100,21 @@ impl TriggerMenu {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let input =
-            cx.new(|cx| Input::field("Search triggers", "Search triggers", content(0.35), cx));
+        let input = cx.new(|cx| {
+            let label = crate::i18n::t("automations.trigger.search");
+            Input::field(label, label, content(0.35), cx)
+        });
         let search = cx.new(|_| SearchHeader {
             input: input.clone(),
         });
         let items = Self::items(&search, &connected, cx);
         let menu = cx.new(|cx| {
-            Menu::new("Choose automation trigger", items, window, cx)
+            Menu::new(
+                crate::i18n::t("automations.trigger.menu_aria"),
+                items,
+                window,
+                cx,
+            )
                 .width(250.)
                 .row_metrics(36., 14.)
                 .search_navigation()

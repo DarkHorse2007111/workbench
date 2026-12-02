@@ -42,7 +42,7 @@ impl Conversation {
             .items_center()
             .gap(px(6.))
             .child(
-                approval_button("approval-deny", "Deny")
+                approval_button("approval-deny", crate::i18n::t("conv_extra.approval.deny"))
                     .text_color(content(0.5))
                     .hover(|s| s.bg(content(0.08)).text_color(content(0.9)))
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -51,16 +51,22 @@ impl Conversation {
             )
             .when(approval.can_remember, |d| {
                 d.child(
-                    approval_button("approval-session", "Allow for this session")
-                        .bg(content(0.06))
-                        .hover(|s| s.bg(content(0.1)))
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.decide_notification_request(&session_id, Decision::Session, cx);
-                        })),
+                    approval_button(
+                        "approval-session",
+                        crate::i18n::t("conv_extra.approval.allow_session"),
+                    )
+                    .bg(content(0.06))
+                    .hover(|s| s.bg(content(0.1)))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.decide_notification_request(&session_id, Decision::Session, cx);
+                    })),
                 )
             })
             .child(
-                approval_button("approval-allow", "Allow once")
+                approval_button(
+                    "approval-allow",
+                    crate::i18n::t("conv_extra.approval.allow_once"),
+                )
                     .bg(content(1.))
                     .text_color(ink)
                     .font_weight(gpui::FontWeight::MEDIUM)

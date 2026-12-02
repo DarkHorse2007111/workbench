@@ -156,8 +156,10 @@ impl Automations {
         projects: Vec<String>,
         cx: &mut Context<Self>,
     ) -> Self {
-        let filter =
-            cx.new(|cx| Input::field("Filter automations", "Filter automations", content(0.4), cx));
+        let filter = cx.new(|cx| {
+            let label = crate::i18n::t("automations.filter_placeholder");
+            Input::field(label, label, content(0.4), cx)
+        });
         let subscription = cx.subscribe(&filter, |_, _, _: &input::Changed, cx| cx.notify());
         let mut this = Self {
             service,
@@ -257,7 +259,7 @@ impl Automations {
         let work = cx.background_executor().spawn(async move {
             let mut service = service
                 .lock()
-                .map_err(|_| "Automations unavailable".to_string())?;
+                .map_err(|_| crate::i18n::t("automations.unavailable").to_string())?;
             let list = service.list()?;
             let runs = selected_for_work
                 .as_deref()
@@ -451,10 +453,15 @@ impl Automations {
                     input
                 })
             };
-            let time = field("Trigger time", "09:00", trigger.time, cx);
+            let time = field(
+                crate::i18n::t("automations.trigger.time_label"),
+                "09:00",
+                trigger.time,
+                cx,
+            );
             let repos = field(
-                "Trigger repositories",
-                "Any repository",
+                crate::i18n::t("automations.trigger.repos_label"),
+                crate::i18n::t("automations.trigger.any_repo"),
                 trigger
                     .repos
                     .iter()
@@ -465,7 +472,12 @@ impl Automations {
                     .join(", "),
                 cx,
             );
-            let actor = field("Trigger actor", "Anyone", trigger.actor, cx);
+            let actor = field(
+                crate::i18n::t("automations.trigger.actor_label"),
+                crate::i18n::t("automations.trigger.anyone"),
+                trigger.actor,
+                cx,
+            );
             for input in [&time, &repos, &actor] {
                 editor._subscriptions.push(cx.subscribe(
                     input,
@@ -697,7 +709,7 @@ impl Automations {
                         this.model_controls
                             .push(monocode_core::catalog::ModelControl {
                                 id: "reasoningEffort".into(),
-                                name: "Reasoning".into(),
+                                name: crate::i18n::t("automations.model.reasoning").into(),
                                 current: model
                                     .default_effort
                                     .clone()
@@ -715,12 +727,15 @@ impl Automations {
                             .iter()
                             .any(|c| c.id == "serviceTier" || c.id == "service_tier")
                     {
-                        let mut choices = vec![("default".into(), "Standard".into())];
+                        let mut choices = vec![(
+                            "default".into(),
+                            crate::i18n::t("automations.model.standard").into(),
+                        )];
                         choices.extend(model.tiers.clone());
                         this.model_controls
                             .push(monocode_core::catalog::ModelControl {
                                 id: "serviceTier".into(),
-                                name: "Speed".into(),
+                                name: crate::i18n::t("automations.model.speed").into(),
                                 current: "default".into(),
                                 choices,
                             });
@@ -941,7 +956,10 @@ impl Render for Automations {
                         div()
                             .id(SharedString::from(format!("open-{id}")))
                             .role(Role::Button)
-                            .aria_label(format!("Open {}", automation.name))
+                            .aria_label(crate::i18n::tf(
+                                "automations.open_aria",
+                                &[("name", &automation.name)],
+                            ))
                             .px(px(10.))
                             .py(px(8.))
                             .flex()
@@ -1020,11 +1038,10 @@ impl Render for Automations {
                     .child(icon("search", 12.))
                     .child(div().flex_1().min_w_0().child(self.filter.clone()))
                     .child(
-                        icon_button("new-automation", "New automation", "plus").on_click(
-                            cx.listener(|this, _, _, cx| {
+                        icon_button("new-automation", crate::i18n::t("automations.new"), "plus")
+                            .on_click(cx.listener(|this, _, _, cx| {
                                 this.show_gallery(cx);
-                            }),
-                        ),
+                            })),
                     ),
             )
             .child(list);
@@ -1036,7 +1053,7 @@ impl Render for Automations {
         let mut root = div()
             .id("automations-view")
             .role(Role::Region)
-            .aria_label("Automations")
+            .aria_label(crate::i18n::t("app_view.automations"))
             .track_focus(&self.focus)
             .size_full()
             .min_h_0()

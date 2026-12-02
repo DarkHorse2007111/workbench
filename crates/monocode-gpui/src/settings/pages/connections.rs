@@ -1,5 +1,6 @@
 //! ConnectionsSettings.tsx: saved hosts, SSH setup, reconnect and credential revocation.
 use crate::{
+    i18n::{t, tf},
     input::{self, Input},
     popover::AnchorSlot,
     settings::{
@@ -78,12 +79,12 @@ struct Health {
 
 fn describe_health(environment: &str, host: &Value) -> Result<Health, String> {
     if host.get("environmentId").and_then(Value::as_str) != Some(environment) {
-        return Err("Host identity changed".into());
+        return Err(t("settings.connections.error.host_identity_changed").into());
     }
     let providers = host
         .get("providers")
         .and_then(Value::as_array)
-        .ok_or_else(|| "Host returned an invalid provider list".to_owned())?;
+        .ok_or_else(|| t("settings.connections.error.invalid_provider_list").to_owned())?;
     let supports = |capability| {
         host.get("capabilities")
             .and_then(Value::as_array)
@@ -92,11 +93,11 @@ fn describe_health(environment: &str, host: &Value) -> Result<Health, String> {
     let needs_update = !supports("workspace.run") || !supports("git.worktreeCreate");
     Ok(Health {
         label: if needs_update {
-            "Connected · host update needed for Explorer and Changes"
+            t("settings.connections.status.connected_update_needed")
         } else if providers.is_empty() {
-            "Connected · install a supported provider on the host"
+            t("settings.connections.status.connected_no_provider")
         } else {
-            "Connected"
+            t("settings.connections.status.connected")
         }
         .into(),
         needs_update,
@@ -113,7 +114,7 @@ fn parse_port(value: &str) -> Result<Option<u16>, String> {
         .ok()
         .filter(|port| *port != 0)
         .map(Some)
-        .ok_or_else(|| "SSH port must be between 1 and 65535.".into())
+        .ok_or_else(|| t("settings.connections.error.invalid_port").into())
 }
 
 fn paragraph(text: impl Into<SharedString>) -> Div {
@@ -126,9 +127,14 @@ fn paragraph(text: impl Into<SharedString>) -> Div {
 
 fn remove_machine(remote: &Connections, machine: Machine, revoke: bool) -> Result<Machine, String> {
     if revoke {
-        remote.request(&machine.id, "devices.revokeSelf", json!({})).map_err(|reason| format!(
-            "Could not revoke access, so {} was not removed: {reason}. Reconnect and try again, or remove it from this desktop only and revoke it on the host with monocode-host devices and monocode-host revoke <device-id>.", machine.name
-        ))?;
+        remote
+            .request(&machine.id, "devices.revokeSelf", json!({}))
+            .map_err(|reason| {
+                tf(
+                    "settings.connections.error.revoke_failed",
+                    &[("name", &machine.name), ("reason", &reason)],
+                )
+            })?;
     }
     remote.disconnect(&machine.id)?;
     Ok(machine)
@@ -140,16 +146,46 @@ impl SettingsView {
             return;
         }
         self.connections.initialized = true;
-        for (key, placeholder, secret) in [
-            (TARGET, "user@my-mac-mini or an SSH alias", false),
-            (NAME, "Optional, e.g. Home Mac mini", false),
-            (PORT, "From SSH config", false),
-            (URL, "http://127.0.0.1:3774", false),
-            (TOKEN, "Device token", true),
-            (ANSWER, "Password or passphrase", true),
+        for (key, aria_label, placeholder, secret) in [
+            (
+                TARGET,
+                t("settings.connections.field.target_aria"),
+                t("settings.connections.field.target_placeholder"),
+                false,
+            ),
+            (
+                NAME,
+                t("settings.connections.field.name_aria"),
+                t("settings.connections.field.name_placeholder"),
+                false,
+            ),
+            (
+                PORT,
+                t("settings.connections.field.port_aria"),
+                t("settings.connections.field.port_placeholder"),
+                false,
+            ),
+            (
+                URL,
+                t("settings.connections.field.url_aria"),
+                "http://127.0.0.1:3774",
+                false,
+            ),
+            (
+                TOKEN,
+                t("settings.connections.field.token_aria"),
+                t("settings.connections.field.token_placeholder"),
+                true,
+            ),
+            (
+                ANSWER,
+                t("settings.connections.field.answer_aria"),
+                t("settings.connections.field.answer_placeholder"),
+                true,
+            ),
         ] {
             let input = cx.new(|cx| {
-                let mut input = Input::field(key, placeholder, content(0.35), cx);
+                let mut input = Input::field(aria_label, placeholder, content(0.35), cx);
                 input.set_font_size(13.);
                 input.set_secret(secret);
                 if key == URL {
@@ -367,7 +403,7 @@ impl SettingsView {
                                 Err(_) => {
                                     this.connections
                                         .status
-                                        .insert(id, "Offline · reconnect to check access".into());
+                                        .insert(id, t("settings.connections.status.offline").into());
                                 }
                             }
                         }
@@ -487,11 +523,11 @@ impl SettingsView {
                                 else if let Some(machine) = &job.machine {
                                     this.connections.adding = false;
                                     this.connections.notice = if this.connections.updating.take().is_some() {
-                                        format!("{} was updated and reconnected.", machine.name)
+                                        tf("settings.connections.notice.updated", &[("name", &machine.name)])
                                     } else {
-                                        format!("{} is connected. To work on it, click + next to Projects in the project rail and choose Open folder on a machine.", machine.name)
+                                        tf("settings.connections.notice.connected_ssh", &[("name", &machine.name)])
                                     };
-                                    this.connections.status.insert(machine.id.clone(), "Connected".into());
+                                    this.connections.status.insert(machine.id.clone(), t("settings.connections.status.connected").into());
                                     for key in [TARGET, NAME, PORT] { this.clear_connection_field(key, cx); }
                                 }
                             }
@@ -606,7 +642,7 @@ impl SettingsView {
         let url = self.connection_value(URL, cx);
         let token = self.connection_value(TOKEN, cx);
         if url.trim().is_empty() || token.trim().is_empty() {
-            self.connections.error = "Enter a host URL and device token.".into();
+            self.connections.error = t("settings.connections.error.missing_url_token").into();
             cx.notify();
             return;
         }
@@ -629,7 +665,8 @@ impl SettingsView {
                 match result {
                     Ok(machine) => {
                         this.clear_connection_field(TOKEN, cx);
-                        this.connections.notice = format!("{} is connected.", machine.name);
+                        this.connections.notice =
+                            tf("settings.connections.notice.connected", &[("name", &machine.name)]);
                         this.refresh_connections(cx);
                     }
                     Err(error) => this.connections.error = error,
@@ -667,9 +704,15 @@ impl SettingsView {
                         this.connections.removing = None;
                         this.connections.machines.retain(|m| m.id != machine.id);
                         this.connections.notice = if revoke {
-                            format!("{} was removed and this desktop's access was revoked. The host and its sessions keep running.", machine.name)
+                            tf(
+                                "settings.connections.notice.removed_revoked",
+                                &[("name", &machine.name)],
+                            )
                         } else {
-                            format!("{} was removed from this desktop. The host and its sessions keep running, and it still accepts this desktop's credential.", machine.name)
+                            tf(
+                                "settings.connections.notice.removed_local",
+                                &[("name", &machine.name)],
+                            )
                         };
                         this.refresh_connections(cx);
                     }
@@ -689,10 +732,10 @@ impl SettingsView {
         let mut page = vec![div().relative().child(self.reveal_probe("remote-machines"))
             .flex().items_end().justify_between().gap_4()
             .child(div().min_w_0().flex_1()
-                .child(div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).child("Your machines"))
-                .child(paragraph("Run agents on another computer and return to them from your laptop. The host keeps working when you close MonoCode here.").mt_1()))
+                .child(div().text_size(px(13.)).font_weight(FontWeight::SEMIBOLD).child(t("settings.connections.title")))
+                .child(paragraph(t("settings.connections.desc")).mt_1()))
             .when(!self.connections.adding, |d| d.child(
-                secondary_button("add-machine", "Add machine", false, disabled).child(icon("plus", 16.)).child("Add machine")
+                secondary_button("add-machine", t("settings.connections.add_machine"), false, disabled).child(icon("plus", 16.)).child(t("settings.connections.add_machine"))
                     .on_click(cx.listener(|this, _, window, cx| {
                         if this.connections.busy || this.connections.revoking || this.ctx.remote.is_none() { return; }
                         this.connections.adding = true;
@@ -716,7 +759,16 @@ impl SettingsView {
                             "SSH · {}{}",
                             ssh.target,
                             ssh.port
-                                .map(|port| format!(" · port {port}"))
+                                .map(|port| {
+                                    let port_str = port.to_string();
+                                    format!(
+                                        " · {}",
+                                        tf(
+                                            "settings.connections.port_label",
+                                            &[("port", &port_str)],
+                                        )
+                                    )
+                                })
                                 .unwrap_or_default()
                         )
                     })
@@ -731,14 +783,14 @@ impl SettingsView {
                         .child(div().min_w_0().flex_1()
                             .child(div().truncate().text_size(px(13.)).font_weight(FontWeight::MEDIUM).child(machine.name.clone()))
                             .child(paragraph(endpoint).mt_1())
-                            .child(paragraph(self.connections.status.get(&id).cloned().unwrap_or_else(|| "Checking connection…".into())).mt_1().text_color(content(0.5)))
-                            .when(machine.ssh.is_some() && update, |d| d.child(paragraph("Updating restarts the host and interrupts active agent turns.").mt_1().text_size(px(11.)))))
+                            .child(paragraph(self.connections.status.get(&id).cloned().unwrap_or_else(|| t("settings.connections.status.checking").into())).mt_1().text_color(content(0.5)))
+                            .when(machine.ssh.is_some() && update, |d| d.child(paragraph(t("settings.connections.update_warning")).mt_1().text_size(px(11.)))))
                         .when(machine.ssh.is_some(), |d| d.child(div().flex().items_center().gap_2()
-                            .when(update, |d| d.child(secondary_button(SharedString::from(format!("update-host-{id}")), "Update Host", false, disabled)
-                                .child("Update Host").on_click(cx.listener(move |this, _, _, cx| this.begin_connection(Some(update_id.clone()), true, cx)))))
-                            .child(secondary_button(SharedString::from(format!("reconnect-{id}")), "Reconnect", false, disabled)
-                                .child("Reconnect").on_click(cx.listener(move |this, _, _, cx| this.begin_connection(Some(reconnect_id.clone()), false, cx))))))
-                        .child(secondary_button(SharedString::from(format!("remove-machine-{id}")), format!("Remove {}", machine.name), true, disabled)
+                            .when(update, |d| d.child(secondary_button(SharedString::from(format!("update-host-{id}")), t("settings.connections.update_host"), false, disabled)
+                                .child(t("settings.connections.update_host")).on_click(cx.listener(move |this, _, _, cx| this.begin_connection(Some(update_id.clone()), true, cx)))))
+                            .child(secondary_button(SharedString::from(format!("reconnect-{id}")), t("settings.connections.reconnect"), false, disabled)
+                                .child(t("settings.connections.reconnect")).on_click(cx.listener(move |this, _, _, cx| this.begin_connection(Some(reconnect_id.clone()), false, cx))))))
+                        .child(secondary_button(SharedString::from(format!("remove-machine-{id}")), tf("settings.connections.remove_machine", &[("name", &machine.name)]), true, disabled)
                             .child(icon("trash", 16.)).on_click(cx.listener(move |this, _, _, cx| {
                                 if this.connections.busy || this.connections.revoking { return; }
                                 this.connections.error.clear(); this.connections.removing = Some(remove_id.clone()); cx.notify();
@@ -758,30 +810,30 @@ impl SettingsView {
                     .text_center()
                     .text_size(px(13.))
                     .text_color(content(0.45))
-                    .child("Add your always-on Windows, Mac, or Linux machine to get started.")
+                    .child(t("settings.connections.empty"))
                     .into_any_element(),
             );
         }
         if self.connections.adding {
-            let target = self.connection_field(TARGET, "SSH address", disabled, cx);
-            let name = self.connection_field(NAME, "Name (optional)", disabled, cx);
-            let port = self.connection_field(PORT, "SSH port", disabled, cx);
+            let target = self.connection_field(TARGET, t("settings.connections.field.target_label"), disabled, cx);
+            let name = self.connection_field(NAME, t("settings.connections.field.name_label"), disabled, cx);
+            let port = self.connection_field(PORT, t("settings.connections.field.port_aria"), disabled, cx);
             let connect_disabled = disabled || self.connection_value(TARGET, cx).trim().is_empty();
             page.push(div().mt_5().p_5().rounded_xl().border_1().border_color(content(0.1)).flex().flex_col().gap_4()
-                .child(div().flex().justify_between().child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).child("Connect through SSH"))
+                .child(div().flex().justify_between().child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).child(t("settings.connections.ssh_heading")))
                     .child(div().rounded_sm().bg(content(0.1)).px_2().py_1().text_size(px(11.)).text_color(content(0.6)).child("SSH")))
                 .child(target).child(name)
-                .child(div().id("ssh-advanced").role(Role::Button).aria_label("Advanced SSH settings").text_size(px(12.)).text_color(content(0.5)).cursor_pointer()
-                    .child(if self.connections.advanced { "▾ Advanced" } else { "▸ Advanced" })
+                .child(div().id("ssh-advanced").role(Role::Button).aria_label(t("settings.connections.advanced_aria")).text_size(px(12.)).text_color(content(0.5)).cursor_pointer()
+                    .child(format!("{} {}", if self.connections.advanced { "▾" } else { "▸" }, t("settings.connections.advanced")))
                     .on_click(cx.listener(|this, _, _, cx| { this.connections.advanced = !this.connections.advanced; cx.notify(); })))
                 .when(self.connections.advanced, |d| d.child(div().max_w(px(160.)).child(port)))
-                .child(paragraph("MonoCode installs and starts its background host, then connects securely. Your SSH keys and config are used automatically. Enable SSH on the host and sign in to Codex or Claude Code there. On Windows and Mac, keep the host’s desktop account signed in and the machine awake. Locking the desktop is fine."))
-                .child(paragraph("On Linux, setup installs a systemd user service and turns on lingering for your account (loginctl enable-linger), so the host and your other user services keep running after you log out. Without systemd, as in many containers and microVMs, the host runs as a background process instead and is started again when you reconnect. The host keeps running until you stop it on that machine; removing it here only disconnects this desktop."))
+                .child(paragraph(t("settings.connections.ssh_help_1")))
+                .child(paragraph(t("settings.connections.ssh_help_2")))
                 .child(div().flex().justify_end().gap_2()
-                    .child(secondary_button("cancel-machine", "Cancel", false, busy).child("Cancel").on_click(cx.listener(|this, _, _, cx| {
+                    .child(secondary_button("cancel-machine", t("common.cancel"), false, busy).child(t("common.cancel")).on_click(cx.listener(|this, _, _, cx| {
                         if !this.connections.busy { this.connections.adding = false; cx.notify(); }
                     })))
-                    .child(secondary_button("connect-machine", "Connect", false, connect_disabled).child(if busy { "Connecting…" } else { "Connect" })
+                    .child(secondary_button("connect-machine", t("settings.connections.connect"), false, connect_disabled).child(if busy { t("settings.connections.connecting") } else { t("settings.connections.connect") })
                         .on_click(cx.listener(|this, _, _, cx| this.begin_connection(None, false, cx)))))
                 .into_any_element());
         }
@@ -810,7 +862,9 @@ impl SettingsView {
                         .child(
                             job.as_ref()
                                 .map(|job| job.message.clone())
-                                .unwrap_or_else(|| "Starting connection…".into()),
+                                .unwrap_or_else(|| {
+                                    t("settings.connections.starting_connection").into()
+                                }),
                         ),
                 );
             if let Some(prompt) = job.and_then(|job| job.prompt) {
@@ -819,7 +873,7 @@ impl SettingsView {
                 if !prompt.confirm {
                     progress = progress.child(self.connection_field(
                         ANSWER,
-                        "SSH password or passphrase",
+                        t("settings.connections.field.answer_aria"),
                         answering,
                         cx,
                     ));
@@ -829,23 +883,33 @@ impl SettingsView {
                         .flex()
                         .gap_2()
                         .child(
-                            secondary_button("answer-ssh-prompt", "Continue", false, answering)
-                                .child(if prompt.confirm {
-                                    "Trust host and continue"
-                                } else {
-                                    "Continue"
-                                })
-                                .on_click(
-                                    cx.listener(|this, _, _, cx| this.answer_connection(None, cx)),
-                                ),
+                            secondary_button(
+                                "answer-ssh-prompt",
+                                t("settings.connections.continue"),
+                                false,
+                                answering,
+                            )
+                            .child(if prompt.confirm {
+                                t("settings.connections.trust_and_continue")
+                            } else {
+                                t("settings.connections.continue")
+                            })
+                            .on_click(
+                                cx.listener(|this, _, _, cx| this.answer_connection(None, cx)),
+                            ),
                         )
                         .when(prompt.confirm, |d| {
                             d.child(
-                                secondary_button("reject-ssh-host", "Reject", false, answering)
-                                    .child("Reject")
-                                    .on_click(cx.listener(|this, _, _, cx| {
-                                        this.answer_connection(Some("no"), cx)
-                                    })),
+                                secondary_button(
+                                    "reject-ssh-host",
+                                    t("settings.connections.reject"),
+                                    false,
+                                    answering,
+                                )
+                                .child(t("settings.connections.reject"))
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    this.answer_connection(Some("no"), cx)
+                                })),
                             )
                         }),
                 );
@@ -855,11 +919,11 @@ impl SettingsView {
                     .child(
                         secondary_button(
                             "cancel-ssh-connection",
-                            "Cancel connection",
+                            t("settings.connections.cancel_connection"),
                             false,
                             false,
                         )
-                        .child("Cancel connection")
+                        .child(t("settings.connections.cancel_connection"))
                         .on_click(cx.listener(|this, _, _, cx| this.cancel_connection(cx))),
                     )
                     .into_any_element(),
@@ -897,16 +961,16 @@ impl SettingsView {
             div()
                 .id("existing-host-url")
                 .role(Role::Button)
-                .aria_label("Connect to an existing host by URL")
+                .aria_label(t("settings.connections.existing_url_title"))
                 .mt_5()
                 .text_size(px(12.))
                 .text_color(content(0.45))
                 .cursor_pointer()
-                .child(if self.connections.url {
-                    "▾ Connect to an existing host by URL"
-                } else {
-                    "▸ Connect to an existing host by URL"
-                })
+                .child(format!(
+                    "{} {}",
+                    if self.connections.url { "▾" } else { "▸" },
+                    t("settings.connections.existing_url_title")
+                ))
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.connections.url = !this.connections.url;
                     cx.notify();
@@ -914,8 +978,14 @@ impl SettingsView {
                 .into_any_element(),
         );
         if self.connections.url {
-            let url = self.connection_field(URL, "Host URL", disabled, cx);
-            let token = self.connection_field(TOKEN, "Device token", disabled, cx);
+            let url =
+                self.connection_field(URL, t("settings.connections.field.url_aria"), disabled, cx);
+            let token = self.connection_field(
+                TOKEN,
+                t("settings.connections.field.token_placeholder"),
+                disabled,
+                cx,
+            );
             page.push(
                 div()
                     .mt_4()
@@ -925,9 +995,14 @@ impl SettingsView {
                     .child(url)
                     .child(token)
                     .child(
-                        secondary_button("connect-host-url", "Connect by URL", false, disabled)
-                            .child("Connect by URL")
-                            .on_click(cx.listener(|this, _, _, cx| this.connect_url(cx))),
+                        secondary_button(
+                            "connect-host-url",
+                            t("settings.connections.connect_by_url"),
+                            false,
+                            disabled,
+                        )
+                        .child(t("settings.connections.connect_by_url"))
+                        .on_click(cx.listener(|this, _, _, cx| this.connect_url(cx))),
                     )
                     .into_any_element(),
             );
@@ -942,17 +1017,17 @@ impl SettingsView {
     ) -> AnyElement {
         let revoke_machine = machine.clone();
         let disabled = self.connections.revoking;
-        div().id("remote-remove-confirmation").role(Role::Group).aria_label(format!("Confirm removing {}", machine.name)).border_t_1().border_color(content(0.1)).bg(content(0.03)).p_4().flex().flex_col().gap_3()
-            .child(div().text_size(px(13.)).font_weight(FontWeight::MEDIUM).child(format!("Remove {} from this desktop?", machine.name)))
-            .child(paragraph("This closes this desktop’s connection to the machine. It does not stop the host, and its sessions keep running and stay on that machine. You can add it again later."))
-            .child(paragraph("Removing alone leaves this desktop’s credential valid on the host. Revoke access to invalidate it first; the machine must be reachable."))
-            .child(paragraph("To stop the host and turn off its background service, run ~/.monocode-host/bin/monocode-host service uninstall on that machine (%USERPROFILE%\\.monocode-host\\bin\\monocode-host.cmd service uninstall on Windows). Its sessions and history are kept."))
+        div().id("remote-remove-confirmation").role(Role::Group).aria_label(tf("settings.connections.confirm_remove_aria", &[("name", &machine.name)])).border_t_1().border_color(content(0.1)).bg(content(0.03)).p_4().flex().flex_col().gap_3()
+            .child(div().text_size(px(13.)).font_weight(FontWeight::MEDIUM).child(tf("settings.connections.remove_confirm_title", &[("name", &machine.name)])))
+            .child(paragraph(t("settings.connections.remove_confirm_desc_1")))
+            .child(paragraph(t("settings.connections.remove_confirm_desc_2")))
+            .child(paragraph(t("settings.connections.remove_confirm_desc_3")))
             .child(div().flex().flex_wrap().gap_2()
-                .child(secondary_button("revoke-remove-machine", "Revoke access and remove", true, disabled).child("Revoke access and remove")
+                .child(secondary_button("revoke-remove-machine", t("settings.connections.revoke_and_remove"), true, disabled).child(t("settings.connections.revoke_and_remove"))
                     .on_click(cx.listener(move |this, _, _, cx| this.remove_connection(revoke_machine.clone(), true, cx))))
-                .child(secondary_button("remove-machine-only", "Remove from this desktop only", false, disabled).child("Remove from this desktop only")
+                .child(secondary_button("remove-machine-only", t("settings.connections.remove_local_only"), false, disabled).child(t("settings.connections.remove_local_only"))
                     .on_click(cx.listener(move |this, _, _, cx| this.remove_connection(machine.clone(), false, cx))))
-                .child(secondary_button("cancel-remove-machine", "Cancel", false, disabled).child("Cancel")
+                .child(secondary_button("cancel-remove-machine", t("common.cancel"), false, disabled).child(t("common.cancel"))
                     .on_click(cx.listener(|this, _, _, cx| { if !this.connections.revoking { this.connections.removing = None; cx.notify(); } })))).into_any_element()
     }
 }

@@ -1,6 +1,7 @@
 //! Port of src/features/mobile/ui/MobileSettings.tsx and PairPhoneDialog.tsx:
 //! the phones paired with this desktop, and the one-use code a new one scans.
 use crate::{
+    i18n::{t, tf},
     input::{self, Input},
     settings::{
         Section, SettingsEvent, SettingsView,
@@ -90,9 +91,10 @@ pub(super) fn qr(text: &str) -> Option<Qr> {
 /// PairPhoneDialog.tsx's status line.
 pub(super) fn countdown(left: u64) -> String {
     if left == 0 {
-        "Code expired".into()
+        t("settings.mobile.code_expired").into()
     } else {
-        format!("Expires in {}:{:02}", left / 60, left % 60)
+        let time = format!("{}:{:02}", left / 60, left % 60);
+        tf("settings.mobile.expires_in", &[("time", &time)])
     }
 }
 
@@ -204,7 +206,7 @@ impl SettingsView {
             })
             .flatten();
         if let Some(device) = paired {
-            self.mobile.notice = Some(format!("{} is paired.", device.name));
+            self.mobile.notice = Some(tf("settings.mobile.paired_notice", &[("name", &device.name)]));
             self.mobile.known = None;
             cx.emit(SettingsEvent::MobileCancelInvite);
         }
@@ -273,8 +275,8 @@ impl SettingsView {
         let initial = status.remote_address.clone();
         let field = cx.new(|cx| {
             let mut input = Input::field(
-                "Remote address",
-                "Public hostname or VPN IP, optionally :port",
+                t("settings.mobile.remote_address"),
+                t("settings.mobile.remote_address_placeholder"),
                 content(0.35),
                 cx,
             );
@@ -331,9 +333,7 @@ impl SettingsView {
                     .border_1()
                     .border_color(content(0.1))
                     .bg(content(0.03))
-                    .child(note(
-                        "Mobile access isn’t available on this desktop right now.",
-                    ))
+                    .child(note(t("settings.mobile.unavailable")))
                     .into_any_element(),
             );
             return page;
@@ -405,7 +405,7 @@ impl SettingsView {
                                 div()
                                     .text_size(px(13.))
                                     .font_weight(FontWeight::SEMIBOLD)
-                                    .child("Your phones"),
+                                    .child(t("settings.mobile.title")),
                             )
                             .child(
                                 div()
@@ -418,14 +418,12 @@ impl SettingsView {
                                     .text_size(px(10.))
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(content(0.6))
-                                    .child("Invite-only beta"),
+                                    .child(t("settings.mobile.beta_badge")),
                             ),
                     )
-                    .child(paragraph(
-                        "Check on projects and conversations from the MonoCode mobile app. Your phone connects straight to this desktop.",
-                    ))
+                    .child(paragraph(t("settings.mobile.desc")))
                     .child(
-                        paragraph("The iPhone app is in beta on TestFlight.")
+                        paragraph(t("settings.mobile.testflight_note"))
                             .flex()
                             .flex_wrap()
                             .gap_x_1()
@@ -434,20 +432,20 @@ impl SettingsView {
                                     .id("mobile-testflight")
                                     .debug_selector(|| "mobile-testflight".into())
                                     .role(Role::Link)
-                                    .aria_label("Get the iPhone app on TestFlight")
+                                    .aria_label(t("settings.mobile.testflight_aria"))
                                     .text_color(content(0.7))
                                     .underline()
                                     .cursor_pointer()
                                     .hover(|s| s.text_color(content(1.)))
-                                    .child("Get the iPhone app")
+                                    .child(t("settings.mobile.testflight_link"))
                                     .on_click(|_, _, cx| cx.open_url(TESTFLIGHT_URL)),
                             ),
                     ),
             )
             .child(
-                secondary_button("pair-phone", "Pair phone", false, !can_pair)
+                secondary_button("pair-phone", t("settings.mobile.pair_phone"), false, !can_pair)
                     .child(icon("plus", 16.))
-                    .child("Pair phone")
+                    .child(t("settings.mobile.pair_phone"))
                     .when(can_pair, |d| {
                         d.on_click(cx.listener(|this, _, _, cx| this.pair_phone(cx)))
                     }),
@@ -459,27 +457,31 @@ impl SettingsView {
     fn mobile_access(&self, status: &Status, cx: &mut Context<Self>) -> AnyElement {
         let stuck = status.enabled && !status.listening;
         let description: SharedString = if status.listening {
-            "Your phones can reach this desktop.".into()
+            t("settings.mobile.access_listening").into()
         } else {
-            "Your phones can’t connect because this desktop isn’t accepting connections right now."
-                .into()
+            t("settings.mobile.access_not_listening").into()
         };
         let (open_router, remote) = (status.open_router, status.remote_address.clone());
         let mut controls = Vec::new();
         if stuck {
             let remote = remote.clone();
             controls.push(
-                secondary_button("mobile-reconnect", "Reconnect", false, false)
-                    .child("Reconnect")
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.configure_mobile(true, open_router, remote.clone(), cx)
-                    }))
-                    .into_any_element(),
+                secondary_button(
+                    "mobile-reconnect",
+                    t("settings.mobile.reconnect"),
+                    false,
+                    false,
+                )
+                .child(t("settings.mobile.reconnect"))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.configure_mobile(true, open_router, remote.clone(), cx)
+                }))
+                .into_any_element(),
             );
         }
         controls.push(self.toggle(
             "mobile-enabled",
-            "Accept connections",
+            t("settings.mobile.accept_connections"),
             status.enabled,
             false,
             cx,
@@ -501,7 +503,7 @@ impl SettingsView {
             .child(self.row(
                 None,
                 true,
-                "Accept connections",
+                t("settings.mobile.accept_connections"),
                 Some(description),
                 controls,
             ))
@@ -520,7 +522,7 @@ impl SettingsView {
                 .text_center()
                 .text_size(px(13.))
                 .text_color(content(0.45))
-                .child("Pair your iPhone or Android phone to get started.")
+                .child(t("settings.mobile.empty"))
                 .into_any_element();
         }
         let last = status.devices.len() == 1;
@@ -563,13 +565,13 @@ impl SettingsView {
                                             .mt_1()
                                             .text_size(px(12.))
                                             .text_color(content(0.5))
-                                            .child("Paired"),
+                                            .child(t("settings.mobile.paired")),
                                     ),
                             )
                             .child(
                                 icon_action(
                                     SharedString::from(format!("mobile-remove-{id}")),
-                                    format!("Remove {name}"),
+                                    tf("settings.mobile.remove_device", &[("name", &name)]),
                                     "trash",
                                     32.,
                                     16.,
@@ -591,7 +593,10 @@ impl SettingsView {
                             div()
                                 .id(SharedString::from(format!("mobile-confirm-{id}")))
                                 .role(Role::Group)
-                                .aria_label(format!("Confirm removing {name}"))
+                                .aria_label(tf(
+                                    "settings.mobile.confirm_remove_aria",
+                                    &[("name", &name)],
+                                ))
                                 .flex()
                                 .flex_col()
                                 .gap_3()
@@ -608,11 +613,12 @@ impl SettingsView {
                                         .text_size(px(13.))
                                         .font_weight(FontWeight::MEDIUM)
                                         .text_color(content(1.))
-                                        .child(format!("Remove {name}?")),
+                                        .child(tf(
+                                            "settings.mobile.remove_confirm_title",
+                                            &[("name", &name)],
+                                        )),
                                 )
-                                .child(
-                                    "It disconnects right away and can’t reach this desktop again until you pair it with a new code.",
-                                )
+                                .child(t("settings.mobile.remove_confirm_desc"))
                                 .child(
                                     div()
                                         .flex()
@@ -620,11 +626,11 @@ impl SettingsView {
                                         .child(
                                             secondary_button(
                                                 "mobile-confirm-remove",
-                                                "Remove phone",
+                                                t("settings.mobile.remove_phone"),
                                                 true,
                                                 false,
                                             )
-                                            .child("Remove phone")
+                                            .child(t("settings.mobile.remove_phone"))
                                             .on_click(cx.listener(move |this, _, _, cx| {
                                                 cx.emit(SettingsEvent::MobileRevoke(id.clone()));
                                                 if last && !showing {
@@ -635,20 +641,22 @@ impl SettingsView {
                                                     });
                                                 }
                                                 this.mobile.removing = None;
-                                                this.mobile.notice =
-                                                    Some(format!("{name} was removed."));
+                                                this.mobile.notice = Some(tf(
+                                                    "settings.mobile.removed_notice",
+                                                    &[("name", &name)],
+                                                ));
                                                 cx.notify();
                                             })),
                                         )
                                         .child(
                                             secondary_button(
                                                 "mobile-cancel-remove",
-                                                "Cancel",
+                                                t("common.cancel"),
                                                 false,
                                                 false,
                                             )
                                             .border_0()
-                                            .child("Cancel")
+                                            .child(t("common.cancel"))
                                             .on_click(cx.listener(|this, _, _, cx| {
                                                 this.mobile.removing = None;
                                                 cx.notify();
@@ -670,17 +678,17 @@ impl SettingsView {
                 .relative()
                 .child(self.reveal_probe("mobile-remote"))
                 .role(Role::Button)
-                .aria_label("Connect away from home")
+                .aria_label(t("settings.mobile.away_title"))
                 .aria_expanded(open)
                 .mt_8()
                 .text_size(px(12.))
                 .text_color(content(0.45))
                 .cursor_pointer()
-                .child(if open {
-                    "▾ Connect away from home"
-                } else {
-                    "▸ Connect away from home"
-                })
+                .child(format!(
+                    "{} {}",
+                    if open { "▾" } else { "▸" },
+                    t("settings.mobile.away_title")
+                ))
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.mobile.away = !this.mobile.away;
                     cx.notify();
@@ -712,9 +720,7 @@ impl SettingsView {
                 .flex()
                 .flex_col()
                 .gap_3()
-                .child(paragraph(
-                    "On the same Wi-Fi, phones connect without any setup. To reach this desktop from anywhere else, it needs a public address. Keep the desktop awake.".into(),
-                ))
+                .child(paragraph(t("settings.mobile.away_intro").into()))
                 .child(
                     div()
                         .flex()
@@ -724,7 +730,7 @@ impl SettingsView {
                         .text_color(content(0.7))
                         .child(self.toggle(
                             "mobile-open-router",
-                            "Open the router port automatically",
+                            t("settings.mobile.open_router"),
                             status.open_router,
                             false,
                             cx,
@@ -732,7 +738,7 @@ impl SettingsView {
                                 this.configure_mobile(enabled, on, remote.clone(), cx)
                             },
                         ))
-                        .child("Open the router port automatically"),
+                        .child(t("settings.mobile.open_router")),
                 )
                 .when(!status.router_status.is_empty(), |d| {
                     d.child(paragraph(status.router_status.clone().into()))
@@ -744,7 +750,7 @@ impl SettingsView {
                         .gap(px(6.))
                         .text_size(px(12.))
                         .text_color(content(0.65))
-                        .child("Remote address")
+                        .child(t("settings.mobile.remote_address"))
                         .child(
                             div()
                                 .flex()
@@ -766,11 +772,11 @@ impl SettingsView {
                                 .child(
                                     secondary_button(
                                         "mobile-save-remote",
-                                        "Save",
+                                        t("common.save"),
                                         false,
                                         !unsaved,
                                     )
-                                    .child("Save")
+                                    .child(t("common.save"))
                                     .when(unsaved, |d| {
                                         d.on_click(cx.listener(|this, _, _, cx| {
                                             this.save_remote_address(cx)
@@ -779,9 +785,7 @@ impl SettingsView {
                                 ),
                         ),
                 )
-                .child(paragraph(
-                    "Automatic mapping needs a public IP. Otherwise, forward UDP port 38416 to this desktop or use a VPN address. Set the address before making a pairing code.".into(),
-                ))
+                .child(paragraph(t("settings.mobile.away_hint").into()))
                 .child(
                     div()
                         .flex()
@@ -790,14 +794,18 @@ impl SettingsView {
                         .text_size(px(12.))
                         .line_height(px(19.5))
                         .text_color(content(0.45))
-                        .child(format!("This desktop: {}", status.name))
+                        .child(tf("settings.mobile.this_desktop", &[("name", &status.name)]))
                         .when_some(status.fingerprint.as_deref(), |d, fingerprint| {
-                            d.child(format!("Fingerprint: {}", short_fingerprint(fingerprint)))
+                            let short = short_fingerprint(fingerprint);
+                            d.child(tf(
+                                "settings.mobile.fingerprint",
+                                &[("fingerprint", &short)],
+                            ))
                         })
                         .child(if addresses.is_empty() {
-                            "Not reachable on any network yet.".to_owned()
+                            t("settings.mobile.not_reachable").to_owned()
                         } else {
-                            format!("Reachable at {addresses}")
+                            tf("settings.mobile.reachable_at", &[("addresses", &addresses)])
                         }),
                 )
                 .into_any_element(),
@@ -829,16 +837,17 @@ impl SettingsView {
         let max_height = (viewport.height.as_f32() - 32.).max(0.);
         // Keep the QR square on narrow windows, without growing past size-96.
         let qr_side = QR_SIDE.min((width - 50.).max(0.));
-        let lead = "Open MonoCode on your phone, tap ";
-        let action = "Connect to desktop";
-        let instructions = format!("{lead}{action}, and scan the code.");
+        let lead = t("settings.mobile.pair_instructions_lead");
+        let action = t("settings.mobile.pair_instructions_action");
+        let tail = t("settings.mobile.pair_instructions_tail");
+        let instructions = format!("{lead}{action}{tail}");
         let bold = lead.len()..lead.len() + action.len();
         let url = invite.url.clone();
         let code = div()
             .id("mobile-pair-code")
             .debug_selector(|| "mobile-pair-code".into())
             .role(Role::Image)
-            .aria_label("Scan this one-use pairing code in the MonoCode mobile app")
+            .aria_label(t("settings.mobile.qr_aria"))
             .relative()
             .size(px(qr_side))
             .flex_shrink_0()
@@ -867,7 +876,7 @@ impl SettingsView {
                                 .id("mobile-new-code-expired")
                                 .debug_selector(|| "mobile-new-code-expired".into())
                                 .role(Role::Button)
-                                .aria_label("New code")
+                                .aria_label(t("settings.mobile.new_code"))
                                 .rounded_lg()
                                 .bg(rgb(0x000000))
                                 .px_3()
@@ -875,7 +884,7 @@ impl SettingsView {
                                 .text_size(px(13.))
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(rgb(0xffffff))
-                                .child("New code")
+                                .child(t("settings.mobile.new_code"))
                                 .map(|d| {
                                     if busy {
                                         d.opacity(0.4)
@@ -910,9 +919,9 @@ impl SettingsView {
                 pairing_icon_action(
                     "mobile-copy-link",
                     if self.mobile.copied {
-                        "Copied pairing link"
+                        t("settings.mobile.copied_link")
                     } else {
-                        "Copy pairing link"
+                        t("settings.mobile.copy_link")
                     },
                     if self.mobile.copied {
                         "check"
@@ -929,7 +938,7 @@ impl SettingsView {
             .child(
                 pairing_icon_action(
                     "mobile-new-code",
-                    "Make a new code",
+                    t("settings.mobile.make_new_code"),
                     "refresh-cw",
                     false,
                     busy,
@@ -950,7 +959,7 @@ impl SettingsView {
                     .line_height(px(33.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(content(1.))
-                    .child("Connect a phone to this desktop"),
+                    .child(t("settings.mobile.dialog_title")),
             )
             .child(
                 div()
@@ -986,7 +995,7 @@ impl SettingsView {
                     .text_size(px(12.))
                     .line_height(px(19.5))
                     .text_color(content(0.45))
-                    .child("Can’t scan? Copy the link and open it on your phone. Each code works once."),
+                    .child(t("settings.mobile.dialog_footer")),
             );
         Some(
             div()
@@ -1011,7 +1020,7 @@ impl SettingsView {
                         .id("mobile-pair-dialog")
                         .debug_selector(|| "mobile-pair-dialog".into())
                         .role(Role::Dialog)
-                        .aria_label("Pair a phone")
+                        .aria_label(t("settings.mobile.dialog_aria"))
                         .relative()
                         .w(px(width))
                         .max_h(px(max_height))

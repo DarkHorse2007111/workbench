@@ -62,9 +62,15 @@ impl Monos {
                                 ),
                         )
                         .child(if dropped > 0 {
-                            format!("{dropped} lines not loading")
+                            crate::i18n::tf(
+                                "monos.memory.lines_not_loading",
+                                &[("count", &dropped.to_string())],
+                            )
                         } else {
-                            format!("{lines} / 200 lines")
+                            crate::i18n::tf(
+                                "monos.memory.lines_used",
+                                &[("count", &lines.to_string())],
+                            )
                         }),
                 )
         });
@@ -76,17 +82,18 @@ impl Monos {
             .flex()
             .flex_col()
             .child(
-                Self::settings_page_header("Memory").when(files.is_some(), |d| {
-                    d.child(
-                        icon_button_enabled(
-                            "mono-add-memory",
-                            "Add memory",
-                            "plus",
-                            !self.memory_adding,
-                        )
-                        .size(px(28.))
-                        .on_click(cx.listener(
-                            move |this, _, window, cx| {
+                Self::settings_page_header(crate::i18n::t("monos.memory.title")).when(
+                    files.is_some(),
+                    |d| {
+                        d.child(
+                            icon_button_enabled(
+                                "mono-add-memory",
+                                crate::i18n::t("monos.memory.add"),
+                                "plus",
+                                !self.memory_adding,
+                            )
+                            .size(px(28.))
+                            .on_click(cx.listener(move |this, _, window, cx| {
                                 if this.memory_adding {
                                     return;
                                 }
@@ -95,7 +102,7 @@ impl Monos {
                                 this.error = None;
                                 let editor = this.field(
                                     "memory-fact",
-                                    "New memory",
+                                    crate::i18n::t("monos.memory.new"),
                                     String::new(),
                                     false,
                                     cx,
@@ -103,10 +110,10 @@ impl Monos {
                                 editor.update(cx, |f, cx| f.set_text(String::new(), cx));
                                 window.focus(&editor.focus_handle(cx), cx);
                                 cx.notify();
-                            },
-                        )),
-                    )
-                }),
+                            })),
+                        )
+                    },
+                ),
             )
             .child(
                 div()
@@ -127,7 +134,7 @@ impl Monos {
                                 .text_center()
                                 .text_size(px(12.))
                                 .text_color(content(0.45))
-                                .child("Loading…"),
+                                .child(crate::i18n::t("monos.memory.loading")),
                         )
                     })
                     .when(files.is_some() && rows.is_empty(), |d| {
@@ -138,7 +145,7 @@ impl Monos {
                                 .text_center()
                                 .text_size(px(12.))
                                 .text_color(content(0.45))
-                                .child("Nothing remembered yet"),
+                                .child(crate::i18n::t("monos.memory.empty")),
                         )
                     })
                     .children(rows),
@@ -176,16 +183,16 @@ impl Monos {
         let editor = self.field(
             &key,
             if original.is_some() {
-                "Edit memory"
+                crate::i18n::t("monos.memory.edit")
             } else {
-                "New memory"
+                crate::i18n::t("monos.memory.new")
             },
             original.map(memory::fact).unwrap_or_default(),
             false,
             cx,
         );
         editor.update(cx, |f, cx| {
-            f.set_placeholder("Something it should remember", cx)
+            f.set_placeholder(crate::i18n::t("monos.memory.placeholder"), cx)
         });
         if self.field_blurs.insert(editor.entity_id()) {
             let (mono, row, field) = (mono.id.clone(), original.map(str::to_owned), key.clone());
@@ -276,7 +283,10 @@ impl Monos {
                         div()
                             .id(("memory-fact-body", index))
                             .role(Role::Button)
-                            .aria_label(format!("Edit memory: {fact}"))
+                            .aria_label(crate::i18n::tf(
+                                "monos.memory.edit_aria",
+                                &[("fact", &fact)],
+                            ))
                             .flex_1()
                             .min_w_0()
                             .flex()
@@ -320,8 +330,13 @@ impl Monos {
                                     this.active.as_deref().unwrap_or_default(),
                                     mono::files::content_hash(&edit)
                                 );
-                                let field =
-                                    this.field(&key, "Edit memory", memory::fact(&edit), false, cx);
+                                let field = this.field(
+                                    &key,
+                                    crate::i18n::t("monos.memory.edit"),
+                                    memory::fact(&edit),
+                                    false,
+                                    cx,
+                                );
                                 window.focus(&field.focus_handle(cx), cx);
                                 cx.notify();
                             })),
@@ -338,7 +353,7 @@ impl Monos {
                                 d.child(
                                     icon_button(
                                         "mono-memory-edit",
-                                        "Edit memory fact",
+                                        crate::i18n::t("monos.memory.edit_fact"),
                                         "pencil-edit",
                                     )
                                     .on_click(cx.listener(
@@ -352,7 +367,7 @@ impl Monos {
                                             );
                                             let field = this.field(
                                                 &key,
-                                                "Edit memory",
+                                                crate::i18n::t("monos.memory.edit"),
                                                 memory::fact(&edit_button),
                                                 false,
                                                 cx,
@@ -364,7 +379,11 @@ impl Monos {
                                 )
                             })
                             .child(
-                                icon_button("mono-memory-forget", "Forget memory fact", "trash")
+                                icon_button(
+                                    "mono-memory-forget",
+                                    crate::i18n::t("monos.memory.forget_fact"),
+                                    "trash",
+                                )
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         this.edit_memory_fact(&remove, None, cx)
                                     })),

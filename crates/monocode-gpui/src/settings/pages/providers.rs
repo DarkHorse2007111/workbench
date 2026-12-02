@@ -1,4 +1,5 @@
 use crate::{
+    i18n::{t, tf},
     settings::{
         ModelChoice, SettingsView,
         widgets::{note, secondary_button},
@@ -20,17 +21,17 @@ impl SettingsView {
                 center.settings_rows(cx)
             })
         } else {
-            vec![note("Provider accounts load with the workspace.")]
+            vec![note(t("settings.providers.accounts_load_note"))]
         };
         let usage = vec![
             self.row(
                 Some("show-remaining-usage"),
                 true,
-                "Show remaining usage",
-                Some("Show remaining capacity in usage meters.".into()),
+                t("settings.providers.show_remaining_usage.title"),
+                Some(t("settings.providers.show_remaining_usage.desc").into()),
                 vec![self.toggle(
                     "show-remaining-usage",
-                    "Show remaining usage",
+                    t("settings.providers.show_remaining_usage.title"),
                     p.show_remaining_usage,
                     false,
                     cx,
@@ -40,11 +41,11 @@ impl SettingsView {
             self.row(
                 Some("mask-emails"),
                 false,
-                "Mask account emails",
-                Some("Hide email addresses until clicked.".into()),
+                t("settings.providers.mask_emails.title"),
+                Some(t("settings.providers.mask_emails.desc").into()),
                 vec![self.toggle(
                     "mask-emails",
-                    "Mask account emails",
+                    t("settings.providers.mask_emails.title"),
                     p.mask_emails,
                     false,
                     cx,
@@ -54,7 +55,7 @@ impl SettingsView {
         ];
         let mut options = vec![(
             "global".into(),
-            SharedString::from("Global"),
+            SharedString::from(t("settings.providers.scope_global")),
             Some(icon("globe", 14.).into_any_element()),
         )];
         options.extend(self.ctx.projects.iter().map(|(path, label)| {
@@ -67,7 +68,7 @@ impl SettingsView {
         let scope = self.provider_scope.clone();
         let action = self.select(
             "provider-scope",
-            "Provider defaults scope",
+            t("settings.providers.scope_label"),
             &scope,
             options,
             None,
@@ -123,7 +124,10 @@ impl SettingsView {
                         .clone();
                     secondary_button(
                         SharedString::from(format!("binary-{}", kind.id())),
-                        format!("Show {} CLI details", kind.label()),
+                        tf(
+                            "settings.providers.show_cli_details",
+                            &[("provider", kind.label())],
+                        ),
                         false,
                         false,
                     )
@@ -150,26 +154,26 @@ impl SettingsView {
                         .text_size(px(10.))
                         .text_color(content(0.6))
                         .child(if installed.is_some() {
-                            "INSTALLED"
+                            t("settings.providers.installed")
                         } else {
-                            "NOT INSTALLED"
+                            t("settings.providers.not_installed")
                         }),
                 );
             let mut controls = vec![
                 secondary_button(
                     SharedString::from(format!("default-provider-{}", kind.id())),
                     if selected {
-                        "Default"
+                        t("settings.providers.default")
                     } else {
-                        "Use by default"
+                        t("settings.providers.use_by_default")
                     },
                     false,
                     selected || selected_model.is_none() || installed.is_none(),
                 )
                 .child(if selected {
-                    "Default"
+                    t("settings.providers.default")
                 } else {
-                    "Use by default"
+                    t("settings.providers.use_by_default")
                 })
                 .when(
                     !selected && selected_model.is_some() && installed.is_some(),
@@ -230,14 +234,14 @@ impl SettingsView {
                                 .text_size(px(12.))
                                 .text_color(content(0.5))
                                 .child(if locked {
-                                    "Hidden globally"
+                                    t("settings.providers.hidden_globally")
                                 } else {
-                                    "Show in picker"
+                                    t("settings.providers.show_in_picker")
                                 }),
                         )
                         .child(self.toggle(
                             kind.id(),
-                            "Show provider in the model picker",
+                            t("settings.providers.show_in_picker_aria"),
                             visible,
                             locked,
                             cx,
@@ -261,23 +265,24 @@ impl SettingsView {
             }
             let description = installed
                 .map(|_| {
-                    format!(
-                        "{} {} available.",
-                        models.len(),
-                        if models.len() == 1 { "model" } else { "models" }
-                    )
+                    let count = models.len().to_string();
+                    if models.len() == 1 {
+                        tf("settings.providers.models_available_one", &[("count", &count)])
+                    } else {
+                        tf("settings.providers.models_available_many", &[("count", &count)])
+                    }
                 })
                 .unwrap_or_else(|| kind.unavailable_hint());
             clis.push(self.row(None, index == 0, label, Some(description.into()), controls));
         }
         if self.discovery_loading {
-            clis.insert(0, note("Checking installed CLIs…"));
+            clis.insert(0, note(t("settings.providers.checking_clis")));
         }
         // Any installed harness that can write one-off text, with the models
         // its sessions have listed; the harness default when none are loaded.
         let mut background = vec![(
             "auto".to_owned(),
-            SharedString::from("Automatic"),
+            SharedString::from(t("settings.providers.background_auto")),
             None::<AnyElement>,
         )];
         for kind in Kind::ALL {
@@ -295,7 +300,11 @@ impl SettingsView {
                 })),
                 None => background.push((
                     format!("{}:", kind.id()),
-                    SharedString::from(format!("{} · Default model", kind.label())),
+                    SharedString::from(format!(
+                        "{} · {}",
+                        kind.label(),
+                        t("settings.providers.default_model")
+                    )),
                     Some(provider_icon(kind.id(), 14.).into_any_element()),
                 )),
             }
@@ -316,7 +325,10 @@ impl SettingsView {
                 SharedString::from(format!(
                     "{} · {}",
                     Kind::from_id(&choice.provider).label(),
-                    choice.model.as_deref().unwrap_or("Default model")
+                    choice
+                        .model
+                        .as_deref()
+                        .unwrap_or(t("settings.providers.default_model"))
                 )),
                 Some(provider_icon(&choice.provider, 14.).into_any_element()),
             ));
@@ -324,11 +336,11 @@ impl SettingsView {
         let background = vec![self.row(
             Some("background-model"),
             true,
-            "Background model",
-            Some("Writes session titles, worktree branch names, commit messages and pull requests. Automatic uses each session's provider and its quick model.".into()),
+            t("settings.providers.background_model.title"),
+            Some(t("settings.providers.background_model.desc").into()),
             vec![self.select(
                 "background-model",
-                "Background model",
+                t("settings.providers.background_model.title"),
                 &background_value,
                 background,
                 Some(240.),
@@ -345,37 +357,105 @@ impl SettingsView {
                 },
             )],
         )];
-        let advanced=vec![
-            self.row(Some("idle-agents"),true,"Keep idle agents ready",Some("Keep up to this many idle agents running for faster follow-ups. Uses additional memory.".into()),vec![self.segmented("idle-agents","Keep idle agents ready",&p.idle_agents.to_string(),&[("0","None"),("1","1"),("2","2"),("3","3"),("5","5")],cx,|this,value,cx|if let Ok(value)=value.parse(){this.update(cx,|p|p.idle_agents=value)})]),
-            self.row(Some("claude-hooks"),false,"Claude Code hooks",Some("Run your configured Claude Code hooks. Changes apply on the next turn.".into()),vec![self.toggle("claude-hooks","Claude Code hooks",p.claude_hooks,false,cx,|this,on,cx|this.update(cx,|p|p.claude_hooks=on))]),
-            self.row(Some("claude-entrypoint"),false,"Identify as Monocode to Claude (experimental)",Some("Report Monocode as the client instead of the default sdk-cli, which community tests show uses the 5-hour limit up to ~2x faster. Anthropic hasn't confirmed this or whether relabeling is allowed. Applies to new sessions.".into()),vec![self.toggle("claude-entrypoint","Identify as Monocode to Claude",p.claude_entrypoint,false,cx,|this,on,cx|this.update(cx,|p|p.claude_entrypoint=on))])];
+        let advanced = vec![
+            self.row(
+                Some("idle-agents"),
+                true,
+                t("settings.providers.idle_agents.title"),
+                Some(t("settings.providers.idle_agents.desc").into()),
+                vec![self.segmented(
+                    "idle-agents",
+                    t("settings.providers.idle_agents.title"),
+                    &p.idle_agents.to_string(),
+                    &[
+                        ("0", t("settings.providers.idle_agents.none")),
+                        ("1", "1"),
+                        ("2", "2"),
+                        ("3", "3"),
+                        ("5", "5"),
+                    ],
+                    cx,
+                    |this, value, cx| {
+                        if let Ok(value) = value.parse() {
+                            this.update(cx, |p| p.idle_agents = value)
+                        }
+                    },
+                )],
+            ),
+            self.row(
+                Some("claude-hooks"),
+                false,
+                t("settings.providers.claude_hooks.title"),
+                Some(t("settings.providers.claude_hooks.desc").into()),
+                vec![self.toggle(
+                    "claude-hooks",
+                    t("settings.providers.claude_hooks.title"),
+                    p.claude_hooks,
+                    false,
+                    cx,
+                    |this, on, cx| this.update(cx, |p| p.claude_hooks = on),
+                )],
+            ),
+            self.row(
+                Some("claude-entrypoint"),
+                false,
+                t("settings.providers.claude_entrypoint.title"),
+                Some(t("settings.providers.claude_entrypoint.desc").into()),
+                vec![self.toggle(
+                    "claude-entrypoint",
+                    t("settings.providers.claude_entrypoint.aria"),
+                    p.claude_entrypoint,
+                    false,
+                    cx,
+                    |this, on, cx| this.update(cx, |p| p.claude_entrypoint = on),
+                )],
+            ),
+        ];
         vec![
             self.group(
                 Some("provider-accounts"),
                 true,
-                "Accounts",
-                Some("Manage sign-ins and choose accounts for each project.".into()),
-                Some(self.refresh_button("refresh-provider-accounts", "Refresh", cx)),
+                t("settings.providers.group.accounts"),
+                Some(t("settings.providers.group.accounts_desc").into()),
+                Some(self.refresh_button(
+                    "refresh-provider-accounts",
+                    t("settings.providers.refresh"),
+                    cx,
+                )),
                 accounts,
             ),
-            self.group(None, false, "Usage and privacy", None, None, usage),
+            self.group(
+                None,
+                false,
+                t("settings.providers.group.usage_privacy"),
+                None,
+                None,
+                usage,
+            ),
             self.group(
                 Some("agent-clis"),
                 false,
-                "Agent CLIs",
-                Some("Choose available agents and default models for new conversations.".into()),
+                t("settings.providers.group.agent_clis"),
+                Some(t("settings.providers.group.agent_clis_desc").into()),
                 Some(action),
                 clis,
             ),
             self.group(
                 None,
                 false,
-                "Background tasks",
-                Some("Small jobs Monocode runs with a model on your behalf.".into()),
+                t("settings.providers.group.background_tasks"),
+                Some(t("settings.providers.group.background_tasks_desc").into()),
                 None,
                 background,
             ),
-            self.group(None, false, "Advanced", None, None, advanced),
+            self.group(
+                None,
+                false,
+                t("settings.providers.group.advanced"),
+                None,
+                None,
+                advanced,
+            ),
         ]
     }
 }

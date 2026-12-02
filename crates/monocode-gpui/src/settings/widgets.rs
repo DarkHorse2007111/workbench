@@ -791,7 +791,7 @@ impl SettingsView {
                                                 .text_size(px(12.))
                                                 .line_height(px(16.))
                                                 .text_color(content(0.5))
-                                                .child("No matches"),
+                                                .child(crate::i18n::t("quick.no_matches")),
                                         )
                                     }),
                             )
@@ -854,7 +854,7 @@ impl SettingsView {
         let value = self.selected_project.clone();
         self.select(
             "settings-project",
-            "Project",
+            crate::i18n::t("settings.management.project"),
             &value,
             options,
             None,

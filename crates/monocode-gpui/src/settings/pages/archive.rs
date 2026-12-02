@@ -1,4 +1,5 @@
 use crate::{
+    i18n::{t, tf},
     settings::{
         SettingsEvent, SettingsView,
         widgets::{note, secondary_button},
@@ -11,11 +12,11 @@ impl SettingsView {
         let mut rows = vec![self.row(
             Some("show-archived"),
             true,
-            "Show archived in the sidebar",
-            Some("Keep archived conversations listed alongside the active ones.".into()),
+            t("settings.archive.show_in_sidebar"),
+            Some(t("settings.archive.show_in_sidebar_desc").into()),
             vec![self.toggle(
                 "show-archived",
-                "Show archived in the sidebar",
+                t("settings.archive.show_in_sidebar"),
                 self.prefs.show_archived,
                 false,
                 cx,
@@ -23,9 +24,9 @@ impl SettingsView {
             )],
         )];
         if self.ctx.cwd.is_empty() {
-            rows.push(note("Open a project to see its archived conversations."));
+            rows.push(note(t("settings.archive.open_project")));
         } else if self.ctx.archived.is_empty() {
-            rows.push(note("No archived conversations in this project."));
+            rows.push(note(t("settings.archive.no_conversations")));
         }
         for session in &self.ctx.archived {
             let id = session.id;
@@ -69,11 +70,11 @@ impl SettingsView {
                     .child(
                         secondary_button(
                             SharedString::from(format!("unarchive-{id}")),
-                            "Unarchive",
+                            t("settings.archive.unarchive"),
                             false,
                             false,
                         )
-                        .child("Unarchive")
+                        .child(t("settings.archive.unarchive"))
                         .on_click(cx.listener(move |_, _, _, cx| {
                             cx.emit(SettingsEvent::Archive(id, false))
                         })),
@@ -81,11 +82,11 @@ impl SettingsView {
                     .child(
                         secondary_button(
                             SharedString::from(format!("delete-{id}")),
-                            "Delete",
+                            t("common.delete"),
                             true,
                             false,
                         )
-                        .child("Delete")
+                        .child(t("common.delete"))
                         .on_click(
                             cx.listener(move |_, _, _, cx| cx.emit(SettingsEvent::Delete(id))),
                         ),
@@ -94,9 +95,12 @@ impl SettingsView {
             );
         }
         let title = if self.ctx.cwd.is_empty() {
-            "Archived conversations".into()
+            t("settings.archive.conversations").to_owned()
         } else {
-            format!("Archived in {}", self.ctx.project_label)
+            tf(
+                "settings.archive.archived_in",
+                &[("project", &self.ctx.project_label)],
+            )
         };
         let mut projects: Vec<AnyElement> = self
             .ctx
@@ -130,11 +134,11 @@ impl SettingsView {
                     .child(
                         secondary_button(
                             SharedString::from(format!("unarchive-project-{ix}")),
-                            "Unarchive",
+                            t("settings.archive.unarchive"),
                             false,
                             false,
                         )
-                        .child("Unarchive")
+                        .child(t("settings.archive.unarchive"))
                         .on_click(cx.listener(move |_, _, _, cx| {
                             cx.emit(SettingsEvent::UnarchiveProject(unarchive.clone()))
                         })),
@@ -142,11 +146,11 @@ impl SettingsView {
                     .child(
                         secondary_button(
                             SharedString::from(format!("delete-project-{ix}")),
-                            "Delete",
+                            t("common.delete"),
                             true,
                             false,
                         )
-                        .child("Delete")
+                        .child(t("common.delete"))
                         .on_click(cx.listener(move |_, _, _, cx| {
                             cx.emit(SettingsEvent::DeleteProject(delete.clone()))
                         })),
@@ -155,14 +159,14 @@ impl SettingsView {
             })
             .collect();
         if projects.is_empty() {
-            projects.push(note("No archived projects."));
+            projects.push(note(t("settings.archive.no_projects")));
         }
         vec![
             self.group(
                 None,
                 true,
-                "Archived projects",
-                Some("Archive a project from the rail to keep its chats without listing it in the sidebar.".into()),
+                t("settings.archive.projects"),
+                Some(t("settings.archive.projects_desc").into()),
                 None,
                 projects,
             ),

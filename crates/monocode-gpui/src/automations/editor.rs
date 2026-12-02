@@ -6,9 +6,9 @@ pub(super) fn toggle(id: impl Into<gpui::ElementId>, on: bool) -> gpui::Stateful
         .id(id)
         .role(Role::Switch)
         .aria_label(if on {
-            "Pause automation"
+            crate::i18n::t("automations.toggle.pause")
         } else {
-            "Enable automation"
+            crate::i18n::t("automations.toggle.enable")
         })
         .w(px(28.))
         .h(px(16.))
@@ -28,30 +28,76 @@ fn options(values: &[(&str, &str)]) -> Vec<(String, String)> {
         .collect()
 }
 pub(super) fn events(kind: &str) -> Vec<(String, String)> {
-    options(match kind {
-        "time" => &[
-            ("hourly", "Hourly"),
-            ("daily", "Daily"),
-            ("weekdays", "Weekdays"),
-            ("weekly", "Weekly"),
-        ],
-        "github" => &[
-            ("draft_opened", "Draft opened"),
-            ("pull_request_opened", "Pull request opened"),
-            ("issue_opened", "Issue opened"),
-        ],
-        "gitlab" => &[
-            ("merge_request_opened", "Merge request opened"),
-            ("issue_opened", "Issue opened"),
-        ],
-        "linear" => &[("issue_created", "Issue created")],
-        "jira" => &[("issue_created", "Issue appeared")],
-        "azuredevops" => &[
-            ("pull_request_appeared", "Pull request appeared"),
-            ("work_item_appeared", "Work item appeared"),
-        ],
-        _ => &[],
-    })
+    match kind {
+        "time" => options(&[
+            ("hourly", crate::i18n::t("automations.event.hourly")),
+            ("daily", crate::i18n::t("automations.event.daily")),
+            ("weekdays", crate::i18n::t("automations.event.weekdays")),
+            ("weekly", crate::i18n::t("automations.event.weekly")),
+        ]),
+        "github" => options(&[
+            (
+                "draft_opened",
+                crate::i18n::t("automations.event.draft_opened"),
+            ),
+            (
+                "pull_request_opened",
+                crate::i18n::t("automations.event.pr_opened"),
+            ),
+            (
+                "issue_opened",
+                crate::i18n::t("automations.event.issue_opened"),
+            ),
+        ]),
+        "gitlab" => options(&[
+            (
+                "merge_request_opened",
+                crate::i18n::t("automations.event.mr_opened"),
+            ),
+            (
+                "issue_opened",
+                crate::i18n::t("automations.event.issue_opened"),
+            ),
+        ]),
+        "linear" => options(&[(
+            "issue_created",
+            crate::i18n::t("automations.event.issue_created"),
+        )]),
+        "jira" => options(&[(
+            "issue_created",
+            crate::i18n::t("automations.event.issue_appeared"),
+        )]),
+        "azuredevops" => options(&[
+            (
+                "pull_request_appeared",
+                crate::i18n::t("automations.event.pr_appeared"),
+            ),
+            (
+                "work_item_appeared",
+                crate::i18n::t("automations.event.work_item_appeared"),
+            ),
+        ]),
+        _ => Vec::new(),
+    }
+}
+fn event_label(kind: &str, event: &str) -> String {
+    events(kind)
+        .into_iter()
+        .find(|(value, _)| value == event)
+        .map(|(_, label)| label)
+        .unwrap_or_else(|| automations::event_label(kind, event))
+}
+fn weekday_label(index: usize) -> &'static str {
+    match index {
+        0 => crate::i18n::t("automations.weekday.sun"),
+        1 => crate::i18n::t("automations.weekday.mon"),
+        2 => crate::i18n::t("automations.weekday.tue"),
+        3 => crate::i18n::t("automations.weekday.wed"),
+        4 => crate::i18n::t("automations.weekday.thu"),
+        5 => crate::i18n::t("automations.weekday.fri"),
+        6 => crate::i18n::t("automations.weekday.sat"),
+        _ => crate::i18n::t("automations.weekday.mon"),
+    }
 }
 fn section(label: &'static str) -> gpui::Div {
     div()
@@ -305,10 +351,10 @@ impl Automations {
             .text_color(content(0.7));
         if trigger.kind == "time" {
             let prefix = match trigger.schedule_kind.as_str() {
-                "hourly" => "Every hour at",
-                "daily" => "Every day at",
-                "weekly" => "Every week on",
-                _ => "Every weekday at",
+                "hourly" => crate::i18n::t("automations.schedule.every_hour"),
+                "daily" => crate::i18n::t("automations.schedule.every_day"),
+                "weekly" => crate::i18n::t("automations.schedule.every_week"),
+                _ => crate::i18n::t("automations.schedule.every_weekday"),
             };
             let frequency_anchor = AnchorSlot::default();
             let captured = frequency_anchor.clone();
@@ -320,7 +366,10 @@ impl Automations {
                     .id(("trigger-frequency", index))
                     .relative()
                     .role(Role::Button)
-                    .aria_label(format!("Schedule: {prefix}"))
+                    .aria_label(crate::i18n::tf(
+                        "automations.schedule.aria",
+                        &[("schedule", prefix)],
+                    ))
                     .rounded(px(3.))
                     .hover(|s| s.bg(content(0.05)))
                     .child(frequency_anchor.probe())
@@ -339,20 +388,17 @@ impl Automations {
                     .child(
                         self.select_control(
                             ("trigger-day", index),
-                            automations::WEEKDAYS
-                                .get(trigger.day_of_week as usize)
-                                .unwrap_or(&"Monday")
-                                .to_string(),
+                            weekday_label(trigger.day_of_week as usize).to_string(),
                             Choice::Weekday(id.clone()),
                             automations::WEEKDAYS
                                 .iter()
                                 .enumerate()
-                                .map(|(i, s)| (i.to_string(), s.to_string()))
+                                .map(|(i, _)| (i.to_string(), weekday_label(i).to_string()))
                                 .collect(),
                             cx,
                         ),
                     )
-                    .child("at");
+                    .child(crate::i18n::t("automations.schedule.at"));
             }
             let mut preview_trigger = trigger.clone();
             if let Some(fields) = fields {
@@ -405,12 +451,12 @@ impl Automations {
             sentence = sentence
                 .child(self.select_control(
                     ("trigger-event", index),
-                    automations::event_label(&trigger.kind, &trigger.event),
+                    event_label(&trigger.kind, &trigger.event),
                     Choice::TriggerEvent(id.clone()),
                     events(&trigger.kind),
                     cx,
                 ))
-                .child("by");
+                .child(crate::i18n::t("automations.trigger.by"));
             if let Some(fields) = fields {
                 sentence = sentence.child(
                     div()
@@ -438,7 +484,7 @@ impl Automations {
                 div()
                     .id(SharedString::from(format!("remove-trigger-{id}")))
                     .role(Role::Button)
-                    .aria_label("Remove trigger")
+                    .aria_label(crate::i18n::t("automations.trigger.remove"))
                     .size(px(28.))
                     .flex_shrink_0()
                     .rounded(px(6.))
@@ -476,7 +522,7 @@ impl Automations {
                     .gap(px(8.))
                     .text_size(px(11.))
                     .text_color(content(0.4))
-                    .child("Repositories")
+                    .child(crate::i18n::t("automations.trigger.repositories"))
                     .child(div().flex_1().max_w(px(340.)).child(fields.repos.clone())),
             );
         }
@@ -494,9 +540,9 @@ impl Automations {
                 button(
                     "automation-reset",
                     if editor.saved && editor.dirty {
-                        "Reset"
+                        crate::i18n::t("automations.editor.reset")
                     } else {
-                        "Cancel"
+                        crate::i18n::t("common.cancel")
                     },
                 )
                 .on_click(cx.listener(|this, _, _, cx| {
@@ -513,9 +559,9 @@ impl Automations {
                 button(
                     "automation-run",
                     if self.running {
-                        "Starting…"
+                        crate::i18n::t("automations.editor.starting")
                     } else {
-                        "Run now"
+                        crate::i18n::t("automations.editor.run_now")
                     },
                 )
                 .child(icon("queue-play", 13.))
@@ -527,11 +573,11 @@ impl Automations {
             button(
                 "automation-save",
                 if self.saving {
-                    "Saving…"
+                    crate::i18n::t("automations.editor.saving")
                 } else if editor.saved {
-                    "Save"
+                    crate::i18n::t("common.save")
                 } else {
-                    "Create"
+                    crate::i18n::t("automations.editor.create")
                 },
             )
             .h(px(26.))
@@ -599,7 +645,11 @@ impl Automations {
                                     cx.notify();
                                 }),
                             ))
-                            .child(if draft.enabled { "Active" } else { "Inactive" })
+                            .child(if draft.enabled {
+                                crate::i18n::t("automations.editor.active")
+                            } else {
+                                crate::i18n::t("automations.editor.inactive")
+                            })
                             .child(div().ml(px(8.)).h(px(12.)).w(px(1.)).bg(content(0.15)))
                             .child(
                                 div()
@@ -607,7 +657,9 @@ impl Automations {
                                     .relative()
                                     .min_w_0()
                                     .role(Role::Button)
-                                    .aria_label("Choose automation project")
+                                    .aria_label(crate::i18n::t(
+                                        "automations.editor.choose_project_aria",
+                                    ))
                                     .px(px(8.))
                                     .h(px(26.))
                                     .rounded(px(6.))
@@ -622,7 +674,7 @@ impl Automations {
                                     .child(self.project_mark(&draft.cwd, 14.))
                                     .child(div().min_w_0().truncate().child(
                                         if draft.cwd.is_empty() {
-                                            "Choose project".into()
+                                            crate::i18n::t("automations.choose_project").into()
                                         } else {
                                             self.project_label(&draft.cwd)
                                         },
@@ -636,7 +688,7 @@ impl Automations {
                                 d.child(
                                     icon_button(
                                         "automation-delete-menu",
-                                        "Delete automation",
+                                        crate::i18n::t("automations.editor.delete_aria"),
                                         "trash",
                                     )
                                     .on_click(cx.listener(
@@ -647,7 +699,11 @@ impl Automations {
                     )
                     .child(if editor.saved {
                         div().h(px(36.)).flex().gap(px(16.)).children(
-                            [("Settings", false), ("Run history", true)].map(|(label, history)| {
+                            [
+                                (crate::i18n::t("automations.tab.settings"), false),
+                                (crate::i18n::t("automations.tab.history"), true),
+                            ]
+                            .map(|(label, history)| {
                                 div()
                                     .id(if history {
                                         "automation-history-tab"
@@ -701,7 +757,9 @@ impl Automations {
         let editor = self.editor.as_ref().expect("editor");
         let draft = &editor.draft;
         let triggers = draft.triggers.clone().unwrap_or_default();
-        let triggers_section = div().child(section("Triggers")).child(
+        let triggers_section = div()
+            .child(section(crate::i18n::t("automations.section.triggers")))
+            .child(
             div()
                 .mt(px(12.))
                 .rounded(px(6.))
@@ -723,7 +781,7 @@ impl Automations {
                         .id("automation-add-trigger")
                         .relative()
                         .role(Role::Button)
-                        .aria_label("Add Trigger")
+                        .aria_label(crate::i18n::t("automations.trigger.add"))
                         .h(px(48.))
                         .px(px(12.))
                         .flex()
@@ -734,7 +792,7 @@ impl Automations {
                         .hover(|s| s.bg(content(0.04)).text_color(content(1.)))
                         .child(self.trigger_anchor.probe())
                         .child(icon("plus", 14.))
-                        .child("Add Trigger")
+                        .child(crate::i18n::t("automations.trigger.add"))
                         .when(triggers.len() >= 20, |d| d.opacity(0.4))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.open_trigger_menu(window, cx);
@@ -744,10 +802,10 @@ impl Automations {
         let kind = Kind::from_id(&draft.harness);
         let model = monocode_core::store::native_model(&draft.model, &draft.harness);
         let access = match draft.runtime_mode.as_str() {
-            "supervised" => "Supervised",
-            "auto-accept-edits" => "Auto-accept edits",
-            "full-access" => "Full access",
-            _ => "Auto",
+            "supervised" => crate::i18n::t("automations.access.supervised"),
+            "auto-accept-edits" => crate::i18n::t("automations.access.auto_accept_edits"),
+            "full-access" => crate::i18n::t("automations.access.full_access"),
+            _ => crate::i18n::t("automations.access.auto"),
         };
         let beside = cx
             .try_global::<crate::settings::Preferences>()
@@ -777,7 +835,7 @@ impl Automations {
                     .id("automation-model")
                     .relative()
                     .role(Role::Button)
-                    .aria_label("Choose automation model")
+                    .aria_label(crate::i18n::t("automations.editor.choose_model_aria"))
                     .px(px(6.))
                     .h(px(26.))
                     .rounded(px(6.))
@@ -818,10 +876,16 @@ impl Automations {
                     access.into(),
                     Choice::Access,
                     options(&[
-                        ("supervised", "Supervised"),
-                        ("auto-accept-edits", "Auto-accept edits"),
-                        ("auto", "Auto"),
-                        ("full-access", "Full access"),
+                        ("supervised", crate::i18n::t("automations.access.supervised")),
+                        (
+                            "auto-accept-edits",
+                            crate::i18n::t("automations.access.auto_accept_edits"),
+                        ),
+                        ("auto", crate::i18n::t("automations.access.auto")),
+                        (
+                            "full-access",
+                            crate::i18n::t("automations.access.full_access"),
+                        ),
                     ]),
                     cx,
                 )
@@ -831,7 +895,7 @@ impl Automations {
             );
         }
         let instructions = div()
-            .child(section("Instructions"))
+            .child(section(crate::i18n::t("automations.section.instructions")))
             .child(
                 div()
                     .relative()
@@ -855,9 +919,12 @@ impl Automations {
                     .px(px(4.))
                     .text_size(px(11.))
                     .text_color(content(0.35))
-                    .child("Skills, @file references, and built-in commands work here."),
+                    .child(crate::i18n::t("automations.instructions.hint")),
             );
-        let mut folder_options = vec![(String::new(), "No folder".into())];
+        let mut folder_options = vec![(
+            String::new(),
+            crate::i18n::t("automations.session.no_folder").into(),
+        )];
         folder_options.extend(self.folders.iter().map(|f| (f.id.clone(), f.name.clone())));
         if !draft.session_folder_id.is_empty()
             && !folder_options
@@ -873,83 +940,108 @@ impl Automations {
             .iter()
             .find(|(id, _)| id == &draft.session_folder_id)
             .map(|(_, label)| label.clone())
-            .unwrap_or_else(|| "No folder".into());
+            .unwrap_or_else(|| crate::i18n::t("automations.session.no_folder").into());
         let workspace = self.select_control(
             "automation-workspace",
             if draft.workspace_mode == "worktree" {
-                "Fresh worktree"
+                crate::i18n::t("automations.workspace.fresh_worktree")
             } else if draft.workspace_mode == "existing" {
-                "Existing worktree"
+                crate::i18n::t("automations.workspace.existing_worktree")
             } else {
-                "Current"
+                crate::i18n::t("automations.workspace.current")
             }
             .into(),
             Choice::Workspace,
-            options(&[("current", "Current"), ("worktree", "Fresh worktree")]),
+            options(&[
+                ("current", crate::i18n::t("automations.workspace.current")),
+                (
+                    "worktree",
+                    crate::i18n::t("automations.workspace.fresh_worktree"),
+                ),
+            ]),
             cx,
         );
         let conversation = self
             .select_control(
                 "automation-conversation",
                 if draft.reuse_session {
-                    "Continue last"
+                    crate::i18n::t("automations.conversation.continue_last")
                 } else {
-                    "Start fresh"
+                    crate::i18n::t("automations.conversation.start_fresh")
                 }
                 .into(),
                 Choice::Conversation,
                 if draft.workspace_mode == "worktree" {
-                    vec![("fresh".into(), "Start fresh".into())]
+                    vec![(
+                        "fresh".into(),
+                        crate::i18n::t("automations.conversation.start_fresh").into(),
+                    )]
                 } else {
-                    options(&[("fresh", "Start fresh"), ("reuse", "Continue last")])
+                    options(&[
+                        (
+                            "fresh",
+                            crate::i18n::t("automations.conversation.start_fresh"),
+                        ),
+                        (
+                            "reuse",
+                            crate::i18n::t("automations.conversation.continue_last"),
+                        ),
+                    ])
                 },
                 cx,
             )
             .when(draft.workspace_mode == "worktree", |d| d.opacity(0.5));
-        let session = div().child(section("Session")).child(
-            div()
-                .mt(px(12.))
-                .rounded(px(6.))
-                .overflow_hidden()
-                .border_1()
-                .border_color(content(0.1))
-                .child(settings_row(
-                    "Working copy",
-                    "This repo, or a fresh worktree",
-                    workspace,
-                ))
-                .child(settings_row(
-                    "Conversation",
-                    "New chat, or continue the last run",
-                    conversation,
-                ))
-                .child(
-                    settings_row(
-                        "Session folder",
-                        "Where runs appear in the sidebar",
-                        self.select_control(
-                            "automation-folder",
-                            folder_label,
-                            Choice::Folder,
-                            folder_options,
-                            cx,
-                        ),
-                    )
-                    .border_b_0(),
-                ),
-        );
+        let session = div()
+            .child(section(crate::i18n::t("automations.section.session")))
+            .child(
+                div()
+                    .mt(px(12.))
+                    .rounded(px(6.))
+                    .overflow_hidden()
+                    .border_1()
+                    .border_color(content(0.1))
+                    .child(settings_row(
+                        crate::i18n::t("automations.session.working_copy"),
+                        crate::i18n::t("automations.session.working_copy_hint"),
+                        workspace,
+                    ))
+                    .child(settings_row(
+                        crate::i18n::t("automations.session.conversation"),
+                        crate::i18n::t("automations.session.conversation_hint"),
+                        conversation,
+                    ))
+                    .child(
+                        settings_row(
+                            crate::i18n::t("automations.session.folder"),
+                            crate::i18n::t("automations.session.folder_hint"),
+                            self.select_control(
+                                "automation-folder",
+                                folder_label,
+                                Choice::Folder,
+                                folder_options,
+                                cx,
+                            ),
+                        )
+                        .border_b_0(),
+                    ),
+            );
         let grace_options = options(&[
-            ("0", "Do not catch up"),
-            ("30", "30 minutes"),
-            ("120", "2 hours"),
-            ("720", "12 hours"),
-            ("1440", "24 hours"),
+            ("0", crate::i18n::t("automations.grace.none")),
+            ("30", crate::i18n::t("automations.grace.30m")),
+            ("120", crate::i18n::t("automations.grace.2h")),
+            ("720", crate::i18n::t("automations.grace.12h")),
+            ("1440", crate::i18n::t("automations.grace.24h")),
         ]);
         let grace = grace_options
             .iter()
             .find(|(id, _)| *id == draft.missed_run_grace_minutes.to_string())
             .map(|(_, label)| label.clone())
-            .unwrap_or_else(|| format!("{} minutes", draft.missed_run_grace_minutes));
+            .unwrap_or_else(|| {
+                crate::i18n::tf(
+                    "automations.grace.minutes",
+                    &[("count", &draft.missed_run_grace_minutes.to_string())],
+                )
+            });
         let advanced = div()
             .rounded(px(6.))
             .border_1()
@@ -958,7 +1050,7 @@ impl Automations {
                 div()
                     .id("automation-advanced")
                     .role(Role::Button)
-                    .aria_label("Advanced")
+                    .aria_label(crate::i18n::t("automations.advanced.title"))
                     .min_h(px(56.))
                     .px(px(16.))
                     .flex()
@@ -974,13 +1066,13 @@ impl Automations {
                                 div()
                                     .text_size(px(13.))
                                     .text_color(content(0.75))
-                                    .child("Advanced"),
+                                    .child(crate::i18n::t("automations.advanced.title")),
                             )
                             .child(
                                 div()
                                     .text_size(px(11.))
                                     .text_color(content(0.4))
-                                    .child("Catch-up window for missed runs"),
+                                    .child(crate::i18n::t("automations.advanced.hint")),
                             ),
                     )
                     .child(icon(
@@ -998,8 +1090,8 @@ impl Automations {
             )
             .when(self.advanced, |d| {
                 d.child(settings_row(
-                    "Missed-run grace",
-                    "Catch up if a scheduled run was missed",
+                    crate::i18n::t("automations.grace.title"),
+                    crate::i18n::t("automations.grace.hint"),
                     self.select_control(
                         "automation-grace",
                         grace,
@@ -1047,7 +1139,7 @@ impl Automations {
                     .text_center()
                     .text_size(px(12.))
                     .text_color(content(0.4))
-                    .child("This automation has not run yet."),
+                    .child(crate::i18n::t("automations.history.empty")),
             );
         } else {
             table = table.child(
@@ -1059,17 +1151,34 @@ impl Automations {
                     .gap(px(16.))
                     .text_size(px(11.))
                     .text_color(content(0.4))
-                    .child(div().flex_1().child("Trigger"))
-                    .child(div().w(px(152.)).child("Triggered"))
-                    .child(div().w(px(108.)).child("Status"))
-                    .child(div().w(px(56.)).text_right().child("Duration")),
+                    .child(
+                        div()
+                            .flex_1()
+                            .child(crate::i18n::t("automations.history.col_trigger")),
+                    )
+                    .child(
+                        div()
+                            .w(px(152.))
+                            .child(crate::i18n::t("automations.history.col_triggered")),
+                    )
+                    .child(
+                        div()
+                            .w(px(108.))
+                            .child(crate::i18n::t("automations.history.col_status")),
+                    )
+                    .child(
+                        div()
+                            .w(px(56.))
+                            .text_right()
+                            .child(crate::i18n::t("automations.history.col_duration")),
+                    ),
             );
             for (index, run) in self.runs.iter().take(100).enumerate() {
                 let session = run.session_id.clone();
                 let trigger = if run.trigger == "manual" {
-                    "Test run".into()
+                    crate::i18n::t("automations.history.test_run").into()
                 } else if run.trigger == "event" {
-                    automations::event_label(
+                    event_label(
                         run.event_kind.as_deref().unwrap_or(""),
                         run.event.as_deref().unwrap_or(""),
                     )
@@ -1078,34 +1187,43 @@ impl Automations {
                         .as_ref()
                         .and_then(|e| e.draft.triggers.as_ref())
                         .and_then(|ts| ts.iter().find(|t| t.kind == "time"))
-                        .map(|t| format!("Scheduled · {}", t.label()))
-                        .unwrap_or_else(|| "Scheduled".into())
+                        .map(|t| {
+                            crate::i18n::tf(
+                                "automations.history.scheduled_detail",
+                                &[("schedule", &t.label())],
+                            )
+                        })
+                        .unwrap_or_else(|| crate::i18n::t("automations.history.scheduled").into())
                 };
                 let (label, color, fill): (&str, gpui::Hsla, gpui::Hsla) = match run.status.as_str()
                 {
                     "succeeded" => (
-                        "Succeeded",
+                        crate::i18n::t("automations.status.succeeded"),
                         rgb(0x34d399).into(),
                         rgb(0x10b981).alpha(0.12).into(),
                     ),
                     "failed" => (
-                        "Failed",
+                        crate::i18n::t("automations.status.failed"),
                         rgb(0xfb7185).into(),
                         rgb(0xf43f5e).alpha(0.12).into(),
                     ),
                     "skipped" => (
-                        "Skipped",
+                        crate::i18n::t("automations.status.skipped"),
                         rgb(0xfbbf24).into(),
                         rgb(0xf59e0b).alpha(0.12).into(),
                     ),
-                    "cancelled" => ("Cancelled", content(0.5), content(0.08)),
+                    "cancelled" => (
+                        crate::i18n::t("automations.status.cancelled"),
+                        content(0.5),
+                        content(0.08),
+                    ),
                     "running" => (
-                        "Running",
+                        crate::i18n::t("automations.status.running"),
                         rgb(0x60a5fa).into(),
                         rgb(0x3b82f6).alpha(0.12).into(),
                     ),
                     _ => (
-                        "Pending",
+                        crate::i18n::t("automations.status.pending"),
                         rgb(0x60a5fa).into(),
                         rgb(0x3b82f6).alpha(0.12).into(),
                     ),
@@ -1206,7 +1324,7 @@ impl Automations {
                     .px(px(32.))
                     .pt(px(20.))
                     .pb(px(40.))
-                    .child(section("Run history"))
+                    .child(section(crate::i18n::t("automations.tab.history")))
                     .child(table),
             )
             .into_any_element()
@@ -1224,12 +1342,12 @@ fn control_label(
         .map(|(_, l)| l)
         .unwrap_or(value);
     match label.as_str() {
-        "low" => "Low".into(),
-        "medium" => "Medium".into(),
-        "high" => "High".into(),
-        "xhigh" => "Extra high".into(),
-        "minimal" => "Minimal".into(),
-        "none" => "None".into(),
+        "low" => crate::i18n::t("effort.low").into(),
+        "medium" => crate::i18n::t("effort.medium").into(),
+        "high" => crate::i18n::t("effort.high").into(),
+        "xhigh" => crate::i18n::t("effort.xhigh").into(),
+        "minimal" => crate::i18n::t("effort.minimal").into(),
+        "none" => crate::i18n::t("effort.none").into(),
         _ => label.clone(),
     }
 }
@@ -1280,7 +1398,7 @@ fn next_run_preview(timestamp: i64) -> String {
         .single()
         .filter(|_| timestamp > 0)
     else {
-        return "Next run —".into();
+        return crate::i18n::t("automations.schedule.next_run_none").into();
     };
     let mut zone = gmt_offset();
     #[cfg(unix)]
@@ -1299,7 +1417,8 @@ fn next_run_preview(timestamp: i64) -> String {
             }
         }
     }
-    format!("Next run {} {zone}", date.format("%a %-d %b, %H:%M"))
+    let formatted = format!("{} {zone}", date.format("%a %-d %b, %H:%M"));
+    crate::i18n::tf("automations.schedule.next_run", &[("time", &formatted)])
 }
 fn at(timestamp: i64) -> String {
     if timestamp <= 0 {

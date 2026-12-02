@@ -1,9 +1,80 @@
 //! React's command names, defaults, scopes, filter and shortcut recorder.
 use crate::{
+    i18n::{t, tf},
     settings::{Preferences, SettingsView},
     theme::*,
 };
 use gpui::{AnyElement, Context, FontWeight, Role, div, prelude::*, px};
+
+fn command_label(command: &'static str) -> &'static str {
+    match command {
+        "App: Settings" => t("settings.keybindings.cmd.app_settings"),
+        "App: Search" => t("settings.keybindings.cmd.app_search"),
+        "App: Focus Prompt" => t("settings.keybindings.cmd.app_focus_prompt"),
+        "App: Go to File" => t("settings.keybindings.cmd.app_go_to_file"),
+        "App: Command Palette" => t("settings.keybindings.cmd.app_command_palette"),
+        "App: Find in Files" => t("settings.keybindings.cmd.app_find_in_files"),
+        "App: Open Project" => t("settings.keybindings.cmd.app_open_project"),
+        "App: New Window" => t("settings.keybindings.cmd.app_new_window"),
+        "App: Quick Composer" => t("settings.keybindings.cmd.app_quick_composer"),
+        "App: Toggle Sidebar" => t("settings.keybindings.cmd.app_toggle_sidebar"),
+        "App: Toggle Session Sidebar" => t("settings.keybindings.cmd.app_toggle_session_sidebar"),
+        "App: Switch Model" => t("settings.keybindings.cmd.app_switch_model"),
+        "App: Toggle Mono" => t("settings.keybindings.cmd.app_toggle_mono"),
+        "Composer: Toggle Workspace" => t("settings.keybindings.cmd.composer_toggle_workspace"),
+        "View: Reload" => t("settings.keybindings.cmd.view_reload"),
+        "View: Zoom In" => t("settings.keybindings.cmd.view_zoom_in"),
+        "View: Zoom Out" => t("settings.keybindings.cmd.view_zoom_out"),
+        "View: Reset Zoom" => t("settings.keybindings.cmd.view_reset_zoom"),
+        "Tab: New" => t("settings.keybindings.cmd.tab_new"),
+        "Tab: Close Others" => t("settings.keybindings.cmd.tab_close_others"),
+        "Tab: Close All" => t("settings.keybindings.cmd.tab_close_all"),
+        "Tab: Next" => t("settings.keybindings.cmd.tab_next"),
+        "Tab: Previous" => t("settings.keybindings.cmd.tab_previous"),
+        "Tab: Cycle Next" => t("settings.keybindings.cmd.tab_cycle_next"),
+        "Tab: Cycle Previous" => t("settings.keybindings.cmd.tab_cycle_previous"),
+        "Tab: Back" => t("settings.keybindings.cmd.tab_back"),
+        "Tab: Forward" => t("settings.keybindings.cmd.tab_forward"),
+        "Tab: Activate 1–8" => t("settings.keybindings.cmd.tab_activate_1_8"),
+        "Tab: Activate Last" => t("settings.keybindings.cmd.tab_activate_last"),
+        "Session: Archive" => t("settings.keybindings.cmd.session_archive"),
+        "Session: Stop" => t("settings.keybindings.cmd.session_stop"),
+        "Session: Previous" => t("settings.keybindings.cmd.session_previous"),
+        "Session: Next" => t("settings.keybindings.cmd.session_next"),
+        "Session: Previous in Current Tab" => {
+            t("settings.keybindings.cmd.session_previous_in_tab")
+        }
+        "Session: Next in Current Tab" => t("settings.keybindings.cmd.session_next_in_tab"),
+        "Project: Previous" => t("settings.keybindings.cmd.project_previous"),
+        "Project: Next" => t("settings.keybindings.cmd.project_next"),
+        "Project: Move Back" => t("settings.keybindings.cmd.project_move_back"),
+        "Project: Move Forward" => t("settings.keybindings.cmd.project_move_forward"),
+        "Pane: Close" => t("settings.keybindings.cmd.pane_close"),
+        "Pane: Split Right" => t("settings.keybindings.cmd.pane_split_right"),
+        "Pane: Split Down" => t("settings.keybindings.cmd.pane_split_down"),
+        "Pane: Focus Left" => t("settings.keybindings.cmd.pane_focus_left"),
+        "Pane: Focus Right" => t("settings.keybindings.cmd.pane_focus_right"),
+        "Pane: Focus Up" => t("settings.keybindings.cmd.pane_focus_up"),
+        "Pane: Focus Down" => t("settings.keybindings.cmd.pane_focus_down"),
+        "Terminal: New" => t("settings.keybindings.cmd.terminal_new"),
+        "Terminal: New Tab" => t("settings.keybindings.cmd.terminal_new_tab"),
+        "Terminal: Toggle Dock" => t("settings.keybindings.cmd.terminal_toggle_dock"),
+        "Editor: Find" => t("settings.keybindings.cmd.editor_find"),
+        "Editor: Replace" => t("settings.keybindings.cmd.editor_replace"),
+        other => other,
+    }
+}
+
+fn when_label(when: &'static str) -> &'static str {
+    match when {
+        "Always" => t("settings.keybindings.when.always"),
+        "Active chat or session" => t("settings.keybindings.when.active_chat_or_session"),
+        "Anywhere" => t("settings.keybindings.when.anywhere"),
+        "Project with a mono" => t("settings.keybindings.when.project_with_mono"),
+        "Draft session composer" => t("settings.keybindings.when.draft_session_composer"),
+        other => other,
+    }
+}
 #[derive(Clone, Copy)]
 pub(crate) struct Binding {
     pub command: &'static str,
@@ -388,12 +459,20 @@ impl SettingsView {
             .iter()
             .filter(|r| cfg!(target_os = "macos") || r.command != "App: Quick Composer")
             .filter(|r| {
-                format!("{} {} {}", r.command, self.binding_label(r), r.when)
-                    .to_lowercase()
-                    .contains(&query)
+                format!(
+                    "{} {} {} {} {}",
+                    r.command,
+                    command_label(r.command),
+                    self.binding_label(r),
+                    r.when,
+                    when_label(r.when),
+                )
+                .to_lowercase()
+                .contains(&query)
             })
             .copied()
             .collect();
+        let count_str = rows.len().to_string();
         let action = div()
             .flex()
             .items_center()
@@ -402,14 +481,13 @@ impl SettingsView {
                 div()
                     .text_size(px(12.))
                     .text_color(content(0.4))
-                    .child(format!(
-                        "{} {}",
-                        rows.len(),
+                    .child(tf(
                         if rows.len() == 1 {
-                            "binding"
+                            "settings.keybindings.count_one"
                         } else {
-                            "bindings"
-                        }
+                            "settings.keybindings.count_many"
+                        },
+                        &[("count", &count_str)],
                     )),
             )
             .child(
@@ -444,22 +522,35 @@ impl SettingsView {
                 .text_size(px(11.))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(content(0.4))
-                .child(div().min_w_0().flex_1().child("COMMAND"))
-                .child(div().w(px(160.)).flex_shrink_0().child("KEYBINDING"))
-                .child(div().w(px(112.)).flex_shrink_0().child("WHEN"))
+                .child(div().min_w_0().flex_1().child(t("settings.keybindings.col_command")))
+                .child(
+                    div()
+                        .w(px(160.))
+                        .flex_shrink_0()
+                        .child(t("settings.keybindings.col_keybinding")),
+                )
+                .child(
+                    div()
+                        .w(px(112.))
+                        .flex_shrink_0()
+                        .child(t("settings.keybindings.col_when")),
+                )
                 .into_any_element(),
         ];
         if rows.is_empty() {
-            children.push(super::super::widgets::note("No matching bindings"));
+            children.push(super::super::widgets::note(t(
+                "settings.keybindings.empty",
+            )));
         }
         for row in rows {
             let command = row.command;
+            let display_command = command_label(command);
             let recording = self.recording.as_deref() == Some(command);
             let modified = self.prefs.keybindings.contains_key(command);
             let disabled = self.prefs.keybindings.get(command) == Some(&None);
             let label = if recording {
                 if self.recording_preview.is_empty() {
-                    "Record…".into()
+                    t("settings.keybindings.record").to_owned()
                 } else {
                     self.recording_preview.clone()
                 }
@@ -481,7 +572,7 @@ impl SettingsView {
                             .flex_1()
                             .truncate()
                             .text_color(content(if disabled { 0.45 } else { 1. }))
-                            .child(command),
+                            .child(display_command),
                     )
                     .child(
                         div()
@@ -495,7 +586,10 @@ impl SettingsView {
                                     .id(gpui::SharedString::from(format!("shortcut-{command}")))
                                     .debug_selector(move || format!("shortcut-{command}"))
                                     .role(if row.fixed { Role::Label } else { Role::Button })
-                                    .aria_label(format!("Change {command} shortcut"))
+                                    .aria_label(tf(
+                                        "settings.keybindings.change_aria",
+                                        &[("command", display_command)],
+                                    ))
                                     .h(px(24.))
                                     .w(px(112.))
                                     .flex()
@@ -537,7 +631,10 @@ impl SettingsView {
                                         .id(gpui::SharedString::from(format!("reset-{command}")))
                                         .debug_selector(move || format!("reset-shortcut-{command}"))
                                         .role(Role::Button)
-                                        .aria_label(format!("Reset {command} shortcut"))
+                                        .aria_label(tf(
+                                            "settings.keybindings.reset_aria",
+                                            &[("command", display_command)],
+                                        ))
                                         .p_1()
                                         .rounded_md()
                                         .cursor_pointer()
@@ -559,7 +656,7 @@ impl SettingsView {
                             .font_family(crate::fonts::mono())
                             .text_size(px(11.))
                             .text_color(content(0.4))
-                            .child(row.when),
+                            .child(when_label(row.when)),
                     )
                     .into_any_element(),
             );
@@ -575,10 +672,18 @@ impl SettingsView {
                     .into_any_element(),
             );
         }
-        vec![self.group(None,true,"Shortcuts",Some("Click a shortcut to record new keys. Press Delete while recording to disable it.".into()),Some(action),children)]
+        vec![self.group(
+            None,
+            true,
+            t("settings.keybindings.title"),
+            Some(t("settings.keybindings.desc").into()),
+            Some(action),
+            children,
+        )]
     }
     fn binding_label(&self, row: &Binding) -> String {
-        command_shortcut(&self.prefs, row.command).unwrap_or_else(|| "Disabled".into())
+        command_shortcut(&self.prefs, row.command)
+            .unwrap_or_else(|| t("settings.keybindings.disabled").to_owned())
     }
     pub(in crate::settings) fn record_key(
         &mut self,
@@ -614,7 +719,7 @@ impl SettingsView {
         let shortcut = key.unparse();
         self.recording_preview = shortcut_label(&shortcut);
         if bare || (!key.modifiers.platform && !key.modifiers.control && !key.modifiers.alt) {
-            self.recording_error = Some("Use Command, Control, or Option with a key.".into());
+            self.recording_error = Some(t("settings.keybindings.error_modifier").to_owned());
             cx.notify();
             return;
         }
@@ -624,7 +729,7 @@ impl SettingsView {
                 "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8"
             )
         {
-            self.recording_error = Some("Tab: Activate 1–8 needs a number key from 1 to 8".into());
+            self.recording_error = Some(t("settings.keybindings.error_tab_number").to_owned());
             cx.notify();
             return;
         }
@@ -638,7 +743,10 @@ impl SettingsView {
                         .and_then(|s| s.as_ref())
                         == Some(&shortcut))
         }) {
-            self.recording_error = Some(format!("Already used by {}", other.command));
+            self.recording_error = Some(tf(
+                "settings.keybindings.error_conflict",
+                &[("command", command_label(other.command))],
+            ));
             cx.notify();
             return;
         }

@@ -1,4 +1,5 @@
 use crate::{
+    i18n::t,
     settings::{SettingsEvent, SettingsView, widgets::secondary_button},
     theme::*,
 };
@@ -10,37 +11,37 @@ impl SettingsView {
             (
                 "github",
                 "GitHub",
-                "Pull requests, reviews, and issues, read through the GitHub CLI.",
-                "Connection",
-                "Install GitHub CLI from cli.github.com, run gh auth login in a terminal, then check again.",
+                t("settings.inbox.github_desc"),
+                t("settings.inbox.connection"),
+                t("settings.inbox.github_hint"),
             ),
             (
                 "gitlab",
                 "GitLab",
-                "Merge requests from GitLab.com or a self-managed instance.",
-                "Connection",
-                "Connect GitLab.com or a self-managed GitLab instance. Use a personal access token with API access; the token is stored locally and Disconnect deletes it.",
+                t("settings.inbox.gitlab_desc"),
+                t("settings.inbox.connection"),
+                t("settings.inbox.gitlab_hint"),
             ),
             (
                 "azuredevops",
                 "ADO",
-                "Pull requests and Boards work items from your ADO organization.",
-                "Connection",
-                "Connect your ADO organization with a personal access token (Boards + Repos read & write for comments). The token is stored locally and Disconnect deletes it.",
+                t("settings.inbox.ado_desc"),
+                t("settings.inbox.connection"),
+                t("settings.inbox.ado_hint"),
             ),
             (
                 "jira",
                 "Jira",
-                "Jira Cloud issues from the projects you pick.",
-                "Connection",
-                "Connect your Jira Cloud site with your email and an API token.",
+                t("settings.inbox.jira_desc"),
+                t("settings.inbox.connection"),
+                t("settings.inbox.jira_hint"),
             ),
             (
                 "linear",
                 "Linear",
-                "Issues assigned to you, from the teams you pick.",
-                "API key",
-                "Create a personal API key in Linear → Settings → Security & Access. Disconnect deletes it.",
+                t("settings.inbox.linear_desc"),
+                t("settings.inbox.api_key"),
+                t("settings.inbox.linear_hint"),
             ),
         ] {
             let (connected, connection_label) = self
@@ -48,7 +49,7 @@ impl SettingsView {
                 .inbox_connections
                 .get(id)
                 .cloned()
-                .unwrap_or_else(|| (false, "Checking connection…".into()));
+                .unwrap_or_else(|| (false, t("settings.inbox.checking_connection").into()));
             let status = div()
                 .text_size(px(12.))
                 .text_color(content(if connected { 0.7 } else { 0.5 }))
@@ -59,30 +60,40 @@ impl SettingsView {
                     status,
                     secondary_button(
                         "github-installation-guide",
-                        "Installation guide",
+                        t("settings.inbox.installation_guide"),
                         false,
                         false,
                     )
-                    .child("Installation guide")
+                    .child(t("settings.inbox.installation_guide"))
                     .on_click(|_, _, cx| cx.open_url("https://cli.github.com/"))
                     .into_any_element(),
-                    secondary_button("github-check-again", "Check again", false, false)
-                        .child("Check again")
-                        .on_click(cx.listener(|_, _, _, cx| {
-                            cx.emit(SettingsEvent::ManageInboxProvider("github".into()))
-                        }))
-                        .into_any_element(),
+                    secondary_button(
+                        "github-check-again",
+                        t("settings.inbox.check_again"),
+                        false,
+                        false,
+                    )
+                    .child(t("settings.inbox.check_again"))
+                    .on_click(cx.listener(|_, _, _, cx| {
+                        cx.emit(SettingsEvent::ManageInboxProvider("github".into()))
+                    }))
+                    .into_any_element(),
                 ]
             } else {
+                let button_label = if connected {
+                    t("settings.inbox.manage")
+                } else {
+                    t("settings.inbox.connect")
+                };
                 vec![
                     status,
                     secondary_button(
                         SharedString::from(format!("connect-{id}")),
-                        if connected { "Manage" } else { "Connect" },
+                        button_label,
                         false,
                         false,
                     )
-                    .child(if connected { "Manage" } else { "Connect" })
+                    .child(button_label)
                     .on_click(cx.listener(move |_, _, _, cx| {
                         cx.emit(SettingsEvent::ManageInboxProvider(id.into()))
                     }))

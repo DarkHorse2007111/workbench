@@ -268,7 +268,7 @@ impl Shell {
             .id("panel-terminal")
             .debug_selector(|| "panel-terminal".into())
             .role(Role::Region)
-            .aria_label("Terminal")
+            .aria_label(crate::i18n::t("right_panel.tab.terminal"))
             .size_full()
             .flex()
             .flex_col()
@@ -331,8 +331,8 @@ impl Shell {
             .get(&self.workspace.project)
             .map_or(0, |d| d.terminals.len());
         vec![
-            MenuAction::new("close", "Close").into(),
-            MenuAction::new("close-others", "Close Others")
+            MenuAction::new("close", crate::i18n::t("common.close")).into(),
+            MenuAction::new("close-others", crate::i18n::t("docs.close_others"))
                 .disabled(count < 2 || ix >= count)
                 .into(),
         ]
@@ -369,15 +369,20 @@ impl Shell {
             .collect();
         let message = match running.as_slice() {
             [] => None,
-            [(label, process)] => Some(format!(
-                "\"{process}\" is still running in {label}. Close this terminal anyway?"
+            [(label, process)] => Some(crate::i18n::tf(
+                "dialog.terminal_close",
+                &[("process", process), ("label", label)],
             )),
-            many => Some(format!(
-                "These terminals are still running:\n{}\n\nClose them anyway?",
-                many.iter()
-                    .map(|(label, process)| format!("• {label} ({process})"))
-                    .collect::<Vec<_>>()
-                    .join("\n")
+            many => Some(crate::i18n::tf(
+                "terminal_dock.close_many",
+                &[(
+                    "list",
+                    &many
+                        .iter()
+                        .map(|(label, process)| format!("• {label} ({process})"))
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                )],
             )),
         };
         let Some(message) = message else {
@@ -388,7 +393,7 @@ impl Shell {
             gpui::PromptLevel::Warning,
             &message,
             None,
-            &["Close", "Cancel"],
+            &[crate::i18n::t("common.close"), crate::i18n::t("common.cancel")],
             cx,
         );
         cx.spawn_in(window, async move |this, cx| {
@@ -649,7 +654,7 @@ impl Shell {
                 div()
                     .id("terminal-tabs")
                     .role(Role::TabList)
-                    .aria_label("Terminals")
+                    .aria_label(crate::i18n::t("terminal_dock.terminals_aria"))
                     .track_scroll(&self.dock_tab_scroll)
                     .flex_1()
                     .min_w_0()
@@ -774,8 +779,9 @@ impl Shell {
                                         div()
                                             .id(("terminal-tab-close", ix))
                                             .role(Role::Button)
-                                            .aria_label(SharedString::from(format!(
-                                                "Close {label}"
+                                            .aria_label(SharedString::from(crate::i18n::tf(
+                                                "app_view.close_tab",
+                                                &[("label", label.as_ref())],
                                             )))
                                             .group("terminal-tab-close")
                                             .absolute()
@@ -877,7 +883,7 @@ impl Shell {
                                 .debug_selector(|| "new-terminal".into())
                                 .group("new-terminal")
                                 .role(Role::Button)
-                                .aria_label(NEW_TERMINAL_LABEL)
+                                .aria_label(new_terminal_label())
                                 .cursor_pointer()
                                 .size(px(TAB_PLATE_HEIGHT))
                                 .flex_shrink_0()
@@ -910,30 +916,34 @@ impl Shell {
                         .gap(px(2.))
                         .pr(px(6.))
                         .child(
-                            icon_button("new-terminal", NEW_TERMINAL_LABEL, "plus").on_click(
+                            icon_button("new-terminal", new_terminal_label(), "plus").on_click(
                                 cx.listener(|this, _, window, cx| this.new_terminal(window, cx)),
                             ),
                         )
                         .child(
-                            icon_button("move-terminal", "Move Terminal", side)
-                                .child(move_anchor.probe())
-                                .on_click(cx.listener(move |this, _, window, cx| {
-                                    // ExplorerMenu hangs from the button's bottom-left corner.
-                                    let at = this
-                                        .move_terminal_anchor
-                                        .get()
-                                        .map(|b| point(b.left(), b.bottom() + px(4.)))
-                                        .unwrap_or_default();
-                                    this.open_menu(
-                                        MenuTarget::TerminalDock,
-                                        Anchor::Point(at),
-                                        window,
-                                        cx,
-                                    );
-                                })),
+                            icon_button(
+                                "move-terminal",
+                                crate::i18n::t("terminal_dock.move_terminal"),
+                                side,
+                            )
+                            .child(move_anchor.probe())
+                            .on_click(cx.listener(move |this, _, window, cx| {
+                                // ExplorerMenu hangs from the button's bottom-left corner.
+                                let at = this
+                                    .move_terminal_anchor
+                                    .get()
+                                    .map(|b| point(b.left(), b.bottom() + px(4.)))
+                                    .unwrap_or_default();
+                                this.open_menu(
+                                    MenuTarget::TerminalDock,
+                                    Anchor::Point(at),
+                                    window,
+                                    cx,
+                                );
+                            })),
                         )
                         .child(
-                            icon_button("hide-terminal", HIDE_TERMINAL_LABEL, hide).on_click(
+                            icon_button("hide-terminal", hide_terminal_label(), hide).on_click(
                                 cx.listener(|this, _, window, cx| this.toggle_terminal(window, cx)),
                             ),
                         ),
@@ -976,9 +986,9 @@ impl Shell {
                 .get(&self.workspace.project)
                 .is_some_and(|d| !d.terminals.is_empty());
             let label: SharedString = if has_terminals {
-                "Terminal".into()
+                crate::i18n::t("right_panel.tab.terminal").into()
             } else {
-                NEW_TERMINAL_LABEL.into()
+                new_terminal_label().into()
             };
             return Some(
                 group
@@ -1016,7 +1026,7 @@ impl Shell {
                                 }
                             })
                             .child(icon("terminal", 14.))
-                            .child("Terminal")
+                            .child(crate::i18n::t("right_panel.tab.terminal"))
                             .on_click(
                                 cx.listener(|this, _, window, cx| this.toggle_terminal(window, cx)),
                             ),
@@ -1030,14 +1040,26 @@ impl Shell {
             .clone();
         let many = running.len() > 1;
         let aria = match (running.as_slice(), open) {
-            ([one], true) => format!("Hide {}", one.process),
-            ([one], false) => format!("Show {}", one.process),
-            (_, true) => "Hide running terminals".into(),
-            (all, false) => format!("{} terminals are running processes", all.len()),
+            ([one], true) => {
+                crate::i18n::tf("terminal_dock.hide_process", &[("process", &one.process)])
+            }
+            ([one], false) => {
+                crate::i18n::tf("terminal_dock.show_process", &[("process", &one.process)])
+            }
+            (_, true) => crate::i18n::t("terminal_dock.hide_running").into(),
+            (all, false) => crate::i18n::tf(
+                "terminal_dock.running_count",
+                &[("count", &all.len().to_string())],
+            ),
         };
         let description = running
             .iter()
-            .map(|r| format!("\"{}\" in {}", r.process, r.label))
+            .map(|r| {
+                crate::i18n::tf(
+                    "terminal_dock.process_in",
+                    &[("process", &r.process), ("label", &r.label)],
+                )
+            })
             .collect::<Vec<_>>()
             .join("\n");
         let first = running[0].ix;
@@ -1109,13 +1131,13 @@ impl Shell {
     ) -> Option<(SharedString, Vec<MenuItem>, f32, MenuStyle)> {
         match target {
             MenuTarget::TerminalTab(ix) => Some((
-                "File tab actions".into(),
+                crate::i18n::t("docs.tab_actions").into(),
                 self.terminal_tab_menu(*ix),
                 160.,
                 MenuStyle::Explorer,
             )),
             MenuTarget::RunningTerminals => Some((
-                "Running terminals".into(),
+                crate::i18n::t("terminal_dock.running_terminals").into(),
                 self.running_terminals_menu(cx),
                 192.,
                 MenuStyle::Explorer,
@@ -1140,16 +1162,20 @@ pub(super) fn footer_separator() -> gpui::Div {
         .rounded_full()
         .bg(content(0.12))
 }
-const NEW_TERMINAL_LABEL: &str = if cfg!(target_os = "macos") {
-    "New Terminal (⌘`)"
-} else {
-    "New Terminal (Ctrl+`)"
-};
-const HIDE_TERMINAL_LABEL: &str = if cfg!(target_os = "macos") {
-    "Hide Terminal (⌘J)"
-} else {
-    "Hide Terminal (Ctrl+J)"
-};
+fn new_terminal_label() -> &'static str {
+    if cfg!(target_os = "macos") {
+        crate::i18n::t("terminal_dock.new_terminal.macos")
+    } else {
+        crate::i18n::t("terminal_dock.new_terminal.other")
+    }
+}
+fn hide_terminal_label() -> &'static str {
+    if cfg!(target_os = "macos") {
+        crate::i18n::t("terminal_dock.hide_terminal.macos")
+    } else {
+        crate::i18n::t("terminal_dock.hide_terminal.other")
+    }
+}
 
 #[cfg(test)]
 mod tests {

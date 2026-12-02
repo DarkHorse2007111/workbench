@@ -306,7 +306,11 @@ fn graph(days: Arc<Vec<Day>>, tint: Hsla, motion: Motion) -> AnyElement {
                 Some(if inked(x, y, tone) { tint } else { track })
             });
             let axis = Label::mono(10., content(0.45));
-            for (r, name) in [(1, "Mon"), (3, "Wed"), (5, "Fri")] {
+            for (r, name) in [
+                (1, crate::i18n::t("monos.dashboard.day_mon")),
+                (3, crate::i18n::t("monos.dashboard.day_wed")),
+                (5, crate::i18n::t("monos.dashboard.day_fri")),
+            ] {
                 axis.paint(
                     name,
                     grid.origin + point(px(-GUTTER), px(r as f32 * pitch + square / 2.)),
@@ -337,17 +341,18 @@ fn graph(days: Arc<Vec<Day>>, tint: Hsla, motion: Motion) -> AnyElement {
             let legend_y = grid.origin.y.as_f32() + 7. * pitch + LEGEND / 2. + 2.;
             let more = Label::mono(10., content(0.4));
             let edge = (grid.origin.x.as_f32() + fits as f32 * pitch - CELL).round();
+            let more_label = crate::i18n::t("monos.dashboard.legend_more");
             more.paint(
-                "More",
+                more_label,
                 point(px(edge), px(legend_y)),
                 Align::Right,
                 window,
                 cx,
             );
-            let right = edge - more.measure("More", window) - 6.;
+            let right = edge - more.measure(more_label, window) - 6.;
             let swatches = (right - 5. * pitch + CELL).round();
             more.paint(
-                "Less",
+                crate::i18n::t("monos.dashboard.legend_less"),
                 point(px(swatches - 6.), px(legend_y)),
                 Align::Right,
                 window,
@@ -373,13 +378,17 @@ fn graph(days: Arc<Vec<Day>>, tint: Hsla, motion: Motion) -> AnyElement {
                 let d = &days[ix];
                 let mut rows = vec![];
                 if d.count() == 0 {
-                    rows.push((track, "Contributions".into(), "None".into()));
+                    rows.push((
+                        track,
+                        crate::i18n::t("monos.dashboard.contributions").into(),
+                        crate::i18n::t("monos.dashboard.none").into(),
+                    ));
                 } else {
                     for (name, n) in [
-                        ("Commits", d.commits),
-                        ("Reviews", d.reviews),
-                        ("PRs opened", d.opened),
-                        ("PRs merged", d.merged),
+                        (crate::i18n::t("monos.dashboard.commits"), d.commits),
+                        (crate::i18n::t("monos.dashboard.reviews"), d.reviews),
+                        (crate::i18n::t("monos.dashboard.prs_opened"), d.opened),
+                        (crate::i18n::t("monos.dashboard.prs_merged"), d.merged),
                     ] {
                         if n > 0 {
                             rows.push((tint, name.into(), n.to_string()));
@@ -387,7 +396,7 @@ fn graph(days: Arc<Vec<Day>>, tint: Hsla, motion: Motion) -> AnyElement {
                     }
                     rows.push((
                         content(0.3),
-                        "Lines".into(),
+                        crate::i18n::t("monos.dashboard.lines").into(),
                         format!("+{} −{}", d.additions, d.deletions),
                     ));
                 }
@@ -571,19 +580,31 @@ impl Monos {
 
         // Identity, with a live line about what it is doing right now.
         let (live, ticker) = match (state, busy.first()) {
-            ("needs-you", _) => (true, "Waiting for your input".to_string()),
+            ("needs-you", _) => (
+                true,
+                crate::i18n::t("monos.dashboard.waiting_for_input").to_string(),
+            ),
             (_, Some(v)) if busy.len() > 1 => (
                 true,
-                format!("Working on {} +{} more", v.title, busy.len() - 1),
+                crate::i18n::tf(
+                    "monos.dashboard.working_on_more",
+                    &[("title", &v.title), ("more", &(busy.len() - 1).to_string())],
+                ),
             ),
-            (_, Some(v)) => (true, format!("Working on {}", v.title)),
-            ("working", None) => (true, "Thinking…".to_string()),
+            (_, Some(v)) => (
+                true,
+                crate::i18n::tf("monos.dashboard.working_on", &[("title", &v.title)]),
+            ),
+            ("working", None) => (true, crate::i18n::t("monos.dashboard.thinking").to_string()),
             _ => match mine.iter().map(|v| v.updated_at).max().filter(|t| *t > 0) {
                 Some(at) => (
                     false,
-                    format!("Idle · last active {} ago", relative(at, now)),
+                    crate::i18n::tf(
+                        "monos.dashboard.idle_last_active",
+                        &[("time", &relative(at, now))],
+                    ),
                 ),
-                None => (false, "Idle".to_string()),
+                None => (false, crate::i18n::t("monos.dashboard.idle").to_string()),
             },
         };
         let header = div()
@@ -658,7 +679,7 @@ impl Monos {
         let total: u32 = days.iter().map(Day::count).sum();
         let streak = streak(&days);
         let today_stats = *days.last().expect("the graph always includes today");
-        let contributions = section("Contributions")
+        let contributions = section(crate::i18n::t("monos.dashboard.contributions"))
             .child(
                 div()
                     .px_1()
@@ -677,7 +698,7 @@ impl Monos {
                         div()
                             .text_size(px(12.))
                             .text_color(content(0.5))
-                            .child("in the last 6 months"),
+                            .child(crate::i18n::t("monos.dashboard.last_6_months")),
                     )
                     .when(streak > 1, |d| {
                         d.child(
@@ -686,7 +707,10 @@ impl Monos {
                                 .text_size(px(11.))
                                 .font_features(tabular())
                                 .text_color(content(0.5))
-                                .child(format!("{streak}-day streak")),
+                                .child(crate::i18n::tf(
+                                    "monos.dashboard.day_streak",
+                                    &[("count", &streak.to_string())],
+                                )),
                         )
                     }),
             )
@@ -730,16 +754,19 @@ impl Monos {
                     .text_color(rgb(DIFF_DEL))
                     .child(format!("−{}", format_integer(today_stats.deletions as i64))),
             );
-        let today_tiles = section("Today")
+        let today_tiles = section(crate::i18n::t("monos.dashboard.today"))
             .child(
                 div()
                     .flex()
                     .gap_2()
                     .child(tile(
                         figure(merged_today.to_string()).into_any_element(),
-                        "PRs merged",
+                        crate::i18n::t("monos.dashboard.prs_merged"),
                     ))
-                    .child(tile(lines.into_any_element(), "Lines changed")),
+                    .child(tile(
+                        lines.into_any_element(),
+                        crate::i18n::t("monos.dashboard.lines_changed"),
+                    )),
             )
             .child(
                 div()
@@ -747,12 +774,12 @@ impl Monos {
                     .gap_2()
                     .child(tile(
                         figure(sessions_today.to_string()).into_any_element(),
-                        "Sessions",
+                        crate::i18n::t("monos.dashboard.sessions"),
                     ))
                     .child(tile(
                         figure(format!("{ran_today}/{}", ran_today + still_today))
                             .into_any_element(),
-                        "Habits run",
+                        crate::i18n::t("monos.dashboard.habits_run"),
                     )),
             );
 
@@ -764,24 +791,29 @@ impl Monos {
             .map(|h| (self.habit_running_since(h), h))
             .collect();
         upcoming.sort_by_key(|(running, h)| (running.is_none(), h.next_run_at));
-        let up_next = section("Up next").children(upcoming.is_empty().then(|| {
-            div()
-                .px_1()
-                .text_size(px(12.))
-                .line_height(px(18.))
-                .text_color(content(0.45))
-                .child(format!(
-                    "Nothing scheduled. Ask {} to put recurring work on a habit.",
-                    mono.label()
-                ))
-                .into_any_element()
-        }));
+        let up_next = section(crate::i18n::t("monos.dashboard.up_next")).children(
+            upcoming.is_empty().then(|| {
+                div()
+                    .px_1()
+                    .text_size(px(12.))
+                    .line_height(px(18.))
+                    .text_color(content(0.45))
+                    .child(crate::i18n::tf(
+                        "monos.dashboard.up_next_empty",
+                        &[("name", &mono.label())],
+                    ))
+                    .into_any_element()
+            }),
+        );
         let up_next = up_next.children(upcoming.into_iter().take(3).map(|(running, h)| {
             let id = h.id.clone();
             let at = local_day(h.next_run_at);
             // Today's runs give their time, later ones their weekday.
             let when = match running {
-                Some(since) => format!("Running · {}", relative(since, now)),
+                Some(since) => crate::i18n::tf(
+                    "monos.dashboard.running_elapsed",
+                    &[("time", &relative(since, now))],
+                ),
                 None => {
                     let day = DateTime::from_timestamp_millis(h.next_run_at as i64)
                         .map(|t| {
@@ -791,8 +823,13 @@ impl Monos {
                         })
                         .unwrap_or_default();
                     match relative(now, h.next_run_at.max(now)) {
-                        soon if soon == "now" => format!("{day} · soon"),
-                        later => format!("{day} · in {later}"),
+                        soon if soon == "now" => {
+                            crate::i18n::tf("monos.dashboard.due_soon", &[("day", &day)])
+                        }
+                        later => crate::i18n::tf(
+                            "monos.dashboard.due_in",
+                            &[("day", &day), ("time", &later)],
+                        ),
                     }
                 }
             };
@@ -875,14 +912,16 @@ impl Monos {
             .filter(|d| local_day(d.created_at) == Some(today))
             .collect();
         fresh.sort_by_key(|d| std::cmp::Reverse(d.created_at));
-        let new_today = section("New today").children(fresh.is_empty().then(|| {
-            div()
-                .px_1()
-                .text_size(px(12.))
-                .text_color(content(0.45))
-                .child("Nothing new yet today.")
-                .into_any_element()
-        }));
+        let new_today = section(crate::i18n::t("monos.dashboard.new_today")).children(
+            fresh.is_empty().then(|| {
+                div()
+                    .px_1()
+                    .text_size(px(12.))
+                    .text_color(content(0.45))
+                    .child(crate::i18n::t("monos.dashboard.new_today_empty"))
+                    .into_any_element()
+            }),
+        );
         let new_today = new_today.children(fresh.into_iter().take(4).map(|doc| {
             let id = doc.id.clone();
             div()

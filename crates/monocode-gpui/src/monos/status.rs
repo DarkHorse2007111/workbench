@@ -66,7 +66,7 @@ impl Status {
         })
     }
     pub(super) fn update(&mut self, monos: &[(String, String)], run: Rc<dyn Fn(&str)>) {
-        let signature = format!("{monos:?}");
+        let signature = format!("{monos:?}:{:?}", crate::i18n::locale());
         if self.signature == signature {
             return;
         }
@@ -78,7 +78,7 @@ impl Status {
         menu.setAutoenablesItems(false);
         if monos.is_empty() {
             let title = NSMenuItem::new(mtm);
-            title.setTitle(&NSString::from_str("No monos yet"));
+            title.setTitle(&NSString::from_str(crate::i18n::t("monos.status.no_monos")));
             title.setEnabled(false);
             menu.addItem(&title);
         }
@@ -89,12 +89,17 @@ impl Status {
         menu.addItem(&NSMenuItem::separatorItem(mtm));
         menu.addItem(&Item::new(
             mtm,
-            "Quick Composer",
+            crate::i18n::t("monos.status.quick_composer"),
             "composer".into(),
             run.clone(),
         ));
         menu.addItem(&NSMenuItem::separatorItem(mtm));
-        menu.addItem(&Item::new(mtm, "Quit MonoCode", "quit".into(), run));
+        menu.addItem(&Item::new(
+            mtm,
+            crate::i18n::t("monos.status.quit"),
+            "quit".into(),
+            run,
+        ));
         self.item.setMenu(Some(&menu));
     }
 }

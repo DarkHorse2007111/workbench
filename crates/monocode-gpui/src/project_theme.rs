@@ -1,6 +1,7 @@
 //! The project menu's Theme colors dialog: Appearance's color settings, kept
 //! for one project and shown live while it is open.
 use crate::{
+    i18n::{t, tf},
     popover::AnchorSlot,
     project_settings::{Event, button},
     settings::{ACCENTS, PALETTES, swatch},
@@ -12,6 +13,29 @@ use gpui::{
 };
 use monocode_core::project_appearance::{ProjectAppearance, ProjectTheme};
 
+fn preset_label(label: &'static str) -> &'static str {
+    match label {
+        "Blue" => t("settings.appearance.preset_blue"),
+        "Violet" => t("settings.appearance.preset_violet"),
+        "Pink" => t("settings.appearance.preset_pink"),
+        "Red" => t("settings.appearance.preset_red"),
+        "Orange" => t("settings.appearance.preset_orange"),
+        "Green" => t("settings.appearance.preset_green"),
+        "Harbor" => t("settings.appearance.preset_harbor"),
+        "Moss" => t("settings.appearance.preset_moss"),
+        "Ember" => t("settings.appearance.preset_ember"),
+        "Orchid" => t("settings.appearance.preset_orchid"),
+        "Tidepool" => t("settings.appearance.preset_tidepool"),
+        "Dune" => t("settings.appearance.preset_dune"),
+        "Rosewood" => t("settings.appearance.preset_rosewood"),
+        "Glacier" => t("settings.appearance.preset_glacier"),
+        "Arcade" => t("settings.appearance.preset_arcade"),
+        "Ink" => t("settings.appearance.preset_ink"),
+        "Default" => t("settings.appearance.default"),
+        other => other,
+    }
+}
+
 #[derive(Clone, Copy, PartialEq)]
 enum Slider {
     Hue,
@@ -22,9 +46,9 @@ impl Slider {
     const ALL: [Self; 3] = [Self::Hue, Self::Saturation, Self::DarkLightness];
     fn label(self) -> &'static str {
         match self {
-            Self::Hue => "Hue",
-            Self::Saturation => "Saturation",
-            Self::DarkLightness => "Dark-mode lightness",
+            Self::Hue => t("settings.appearance.hue"),
+            Self::Saturation => t("settings.appearance.saturation"),
+            Self::DarkLightness => t("settings.appearance.dark_lightness"),
         }
     }
     fn id(self) -> &'static str {
@@ -152,12 +176,12 @@ impl ThemeDialog {
             .flex()
             .flex_col()
             .gap_2()
-            .child(Self::heading("Workspace theme"))
+            .child(Self::heading(t("settings.appearance.workspace_theme")))
             .child(
                 div()
                     .id("project-theme-palette-group")
                     .role(Role::RadioGroup)
-                    .aria_label("Workspace theme")
+                    .aria_label(t("settings.appearance.workspace_theme"))
                     .flex()
                     .flex_wrap()
                     .gap(px(6.))
@@ -168,6 +192,7 @@ impl ThemeDialog {
                             .map(|(ix, &(id, label, dark, pale))| {
                                 let palette = if light { pale } else { dark };
                                 let selected = theme.workspace_theme == id;
+                                let label = preset_label(label);
                                 div()
                                     .id(("project-theme-palette", ix))
                                     .debug_selector(move || format!("project-theme-palette-{id}"))
@@ -227,12 +252,12 @@ impl ThemeDialog {
                     .items_center()
                     .justify_between()
                     .gap_4()
-                    .child(Self::heading("Accent color"))
+                    .child(Self::heading(t("settings.appearance.accent")))
                     .child(
                         div()
                             .id("project-theme-accent-group")
                             .role(Role::RadioGroup)
-                            .aria_label("Accent color")
+                            .aria_label(t("settings.appearance.accent"))
                             .flex()
                             .items_center()
                             .gap_1()
@@ -243,7 +268,7 @@ impl ThemeDialog {
                                     .id(("project-theme-accent", ix))
                                     .debug_selector(move || format!("project-theme-accent-{ix}"))
                                     .role(Role::RadioButton)
-                                    .aria_label(label)
+                                    .aria_label(preset_label(label))
                                     .aria_selected(selected)
                                     .size(px(22.))
                                     .flex()
@@ -387,7 +412,7 @@ impl Render for ThemeDialog {
             .id("project-theme-dialog")
             .debug_selector(|| "project-theme-dialog".into())
             .role(Role::Dialog)
-            .aria_label("Theme Colors")
+            .aria_label(t("project_theme.title"))
             .track_focus(&self.focus)
             .relative()
             .min_h_0()
@@ -427,7 +452,7 @@ impl Render for ThemeDialog {
                                     .text_size(px(16.))
                                     .line_height(px(20.))
                                     .font_weight(gpui::FontWeight::SEMIBOLD)
-                                    .child("Theme Colors"),
+                                    .child(t("project_theme.title")),
                             )
                             .child(
                                 div()
@@ -438,16 +463,20 @@ impl Render for ThemeDialog {
                                     .line_height(px(16.5))
                                     .text_color(content(0.5))
                                     .child(if custom {
-                                        format!("Used while {label} is open")
+                                        tf("project_theme.used_while_open", &[("project", &label)])
                                     } else {
-                                        format!("{label} uses the app colors")
+                                        tf("project_theme.uses_app_colors", &[("project", &label)])
                                     }),
                             ),
                     )
                     .child(
-                        icon_button("close-project-theme", "Close theme colors", "close")
-                            .size(px(28.))
-                            .on_click(cx.listener(|_, _, _, cx| cx.emit(Event::Close))),
+                        icon_button(
+                            "close-project-theme",
+                            t("project_theme.close_aria"),
+                            "close",
+                        )
+                        .size(px(28.))
+                        .on_click(cx.listener(|_, _, _, cx| cx.emit(Event::Close))),
                     ),
             )
             .child(
@@ -469,23 +498,24 @@ impl Render for ThemeDialog {
                     .child(
                         Self::section()
                             .child(
-                                button("project-theme-use-app-colors", "Use app colors")
-                                    .flex_shrink_0()
-                                    .when(!custom, |d| d.opacity(0.4))
-                                    .when(custom, |d| {
-                                        d.on_click(
-                                            cx.listener(|this, _, _, cx| this.use_app_colors(cx)),
-                                        )
-                                    }),
+                                button(
+                                    "project-theme-use-app-colors",
+                                    t("project_theme.use_app_colors"),
+                                )
+                                .flex_shrink_0()
+                                .when(!custom, |d| d.opacity(0.4))
+                                .when(custom, |d| {
+                                    d.on_click(
+                                        cx.listener(|this, _, _, cx| this.use_app_colors(cx)),
+                                    )
+                                }),
                             )
                             .child(
                                 div()
                                     .text_size(px(11.))
                                     .line_height(px(17.875))
                                     .text_color(content(0.45))
-                                    .child(
-                                        "Light or dark mode, translucency and diff colors follow Settings › Appearance.",
-                                    ),
+                                    .child(t("project_theme.follows_appearance")),
                             ),
                     ),
             )

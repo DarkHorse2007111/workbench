@@ -694,7 +694,7 @@ impl QuickComposer {
     // useQuickAttachments: files, pasted images and screenshots.
     fn add_attachments(&mut self, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
         if !self.attachments_supported() {
-            self.error = Some("This provider does not support attachments".into());
+            self.error = Some(crate::i18n::t("quick_composer_ui.attachments_unsupported").into());
             cx.notify();
             return;
         }
@@ -744,7 +744,12 @@ impl QuickComposer {
                     self.staged_attachments.push(path.clone());
                     paths.push(path);
                 }
-                Err(error) => self.error = Some(format!("Could not paste the image: {error}")),
+                Err(error) => {
+                    self.error = Some(crate::i18n::tf(
+                        "quick_composer_ui.paste_image_failed",
+                        &[("error", &error.to_string())],
+                    ))
+                }
             }
         }
         self.add_attachments(paths, cx);
@@ -758,7 +763,7 @@ impl QuickComposer {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Attach".into()),
+            prompt: Some(crate::i18n::t("quick_composer_ui.attach_prompt").into()),
         });
         cx.spawn_in(window, async move |this, cx| {
             if let Ok(Ok(Some(paths))) = prompt.await {
@@ -791,13 +796,21 @@ impl QuickComposer {
                     .args(["-i", "-x", "-t", "png"])
                     .arg(&path)
                     .output()
-                    .map_err(|e| format!("Could not take a screenshot: {e}"))?;
+                    .map_err(|e| {
+                        crate::i18n::tf(
+                            "quick_composer_ui.screenshot_failed",
+                            &[("error", &e.to_string())],
+                        )
+                    })?;
                 if path.is_file() {
                     return Ok(Some(path));
                 }
                 let error = String::from_utf8_lossy(&output.stderr).trim().to_owned();
                 if !output.status.success() && !error.is_empty() {
-                    return Err(format!("Could not take a screenshot: {error}"));
+                    return Err(crate::i18n::tf(
+                        "quick_composer_ui.screenshot_failed",
+                        &[("error", &error)],
+                    ));
                 }
                 Ok(None)
             }
@@ -1110,7 +1123,7 @@ impl QuickComposer {
             div()
                 .id("quick-attachments")
                 .role(Role::Group)
-                .aria_label("Attachments")
+                .aria_label(crate::i18n::t("quick_composer_ui.attachments"))
                 .flex_shrink_0()
                 .max_h(px(112.))
                 .overflow_y_scroll()
@@ -1130,7 +1143,10 @@ impl QuickComposer {
                     let remove = div()
                         .id(("quick-remove-attachment", ix))
                         .role(Role::Button)
-                        .aria_label(format!("Remove {label}"))
+                        .aria_label(crate::i18n::tf(
+                            "quick_composer_ui.remove_attachment",
+                            &[("name", &label)],
+                        ))
                         .cursor_pointer()
                         .flex_shrink_0()
                         .size(px(16.))
@@ -1203,7 +1219,7 @@ impl QuickComposer {
             .child(
                 pill(
                     "quick-attach",
-                    "Add attachment",
+                    crate::i18n::t("quick_composer_ui.add_attachment"),
                     self.picker == Some(Picker::Attachments),
                     0.7,
                 )
@@ -1225,7 +1241,7 @@ impl QuickComposer {
             .child(
                 pill(
                     "quick-model",
-                    "Model (⌘.)",
+                    crate::i18n::t("quick_composer_ui.model_pill"),
                     self.picker == Some(Picker::Model),
                     0.7,
                 )

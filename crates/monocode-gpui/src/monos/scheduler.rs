@@ -145,7 +145,10 @@ fn when(at: u64, now: u64) -> String {
     let today = chrono::DateTime::from_timestamp_millis(now as i64)
         .map(|d| d.with_timezone(&chrono::Local).date_naive());
     if Some(at.date_naive()) == today {
-        format!("Today {}", at.format("%H:%M"))
+        crate::i18n::tf(
+            "monos.scheduler.today_at",
+            &[("time", &at.format("%H:%M").to_string())],
+        )
     } else if now.saturating_sub(at.timestamp_millis().max(0) as u64) < 6 * 24 * 60 * 60 * 1000 {
         at.format("%a %H:%M").to_string()
     } else {
@@ -320,7 +323,7 @@ impl Monos {
     pub(super) fn habits_list(&mut self, mono: &Mono, cx: &mut Context<Self>) -> AnyElement {
         let filter = self.field(
             "mono-habit-search",
-            "Search habits…",
+            crate::i18n::t("monos.scheduler.search_habits"),
             String::new(),
             false,
             cx,
@@ -342,13 +345,17 @@ impl Monos {
         let no_matches = !self.habits.is_empty() && groups.iter().all(|items| items.is_empty());
         let list = div().id("mono-habits-list").debug_selector(|| "mono-habits-list".into())
             .flex_1().min_h_0().min_w_0().overflow_y_scroll().p_2().flex().flex_col().gap_4()
-            .when(no_matches, |d| d.child(empty_state("search-01", "No habits match this search.")))
+            .when(no_matches, |d| d.child(empty_state("search-01", crate::i18n::t("monos.scheduler.no_matches"))))
             .when(self.habits.is_empty(), |d| d.child(
                 div().flex_1().min_h(px(160.)).flex().flex_col().items_center().justify_center()
                     .gap_3().px_6().py_10().text_center().text_size(px(12.)).line_height(px(18.))
                     .text_color(content(0.55)).child(icon("clock", 18.))
-                    .child(format!("Ask {} to put recurring work on a schedule, like a morning digest or a weekly report.", mono.label()))))
-            .children(["Up next today", "Done today", "Later"].into_iter().zip(groups).filter(|(_, items)| !items.is_empty()).map(|(title, items)| {
+                    .child(crate::i18n::tf("monos.scheduler.empty", &[("name", &mono.label())]))))
+            .children([
+                crate::i18n::t("monos.scheduler.group_up_next_today"),
+                crate::i18n::t("monos.scheduler.group_done_today"),
+                crate::i18n::t("monos.scheduler.group_later"),
+            ].into_iter().zip(groups).filter(|(_, items)| !items.is_empty()).map(|(title, items)| {
                 div().flex_shrink_0().w_full().min_w_0().flex().flex_col().gap_1p5()
                     .child(div().px_2().text_size(px(11.)).text_color(content(0.4)).child(title))
                     .children(items.into_iter().map(|ix| self.habit_row(&self.habits[ix], mono, cx)))
@@ -366,13 +373,19 @@ impl Monos {
         let id = h.id.clone();
         let since = self.habit_running_since(h);
         let subtitle = if let Some(since) = since {
-            format!("Running now · {}", duration(now_ms().saturating_sub(since)))
+            crate::i18n::tf(
+                "monos.scheduler.running_duration",
+                &[("duration", &duration(now_ms().saturating_sub(since)))],
+            )
         } else if self.habit_busy(h) {
-            "Starting…".into()
+            crate::i18n::t("monos.scheduler.starting_ellipsis").into()
         } else if h.enabled {
             h.schedule.label()
         } else {
-            format!("Paused · {}", h.schedule.label())
+            crate::i18n::tf(
+                "monos.scheduler.paused_schedule",
+                &[("schedule", &h.schedule.label())],
+            )
         };
         super::panels::outlined(div().id(SharedString::from(format!("mono-habit-{id}"))))
             .debug_selector({
@@ -474,11 +487,11 @@ impl Monos {
                 habit_icon_button(
                     SharedString::from(format!("mono-habit-run{suffix}")),
                     if running {
-                        "Already running"
+                        crate::i18n::t("monos.scheduler.already_running")
                     } else if busy {
-                        "Starting"
+                        crate::i18n::t("monos.scheduler.starting")
                     } else {
-                        "Run now"
+                        crate::i18n::t("monos.scheduler.run_now")
                     },
                     "zap",
                 )
@@ -496,7 +509,11 @@ impl Monos {
             .child(
                 habit_icon_button(
                     SharedString::from(format!("mono-habit-toggle{suffix}")),
-                    if h.enabled { "Pause" } else { "Resume" },
+                    if h.enabled {
+                        crate::i18n::t("monos.scheduler.pause")
+                    } else {
+                        crate::i18n::t("monos.scheduler.resume")
+                    },
                     if h.enabled {
                         "queue-pause"
                     } else {
@@ -512,7 +529,7 @@ impl Monos {
             .child(
                 habit_icon_button(
                     SharedString::from(format!("mono-habit-delete{suffix}")),
-                    "Remove",
+                    crate::i18n::t("monos.scheduler.remove"),
                     "trash",
                 )
                 .debug_selector(move || format!("mono-habit-delete{suffix}"))
@@ -538,7 +555,7 @@ impl Monos {
                     let h = all
                         .iter_mut()
                         .find(|h| h.id == id)
-                        .ok_or("Habit not found")?;
+                        .ok_or(crate::i18n::t("monos.scheduler.not_found"))?;
                     h.enabled = !h.enabled;
                     if h.enabled {
                         h.next_run_at = h.schedule.next(now_ms())?;
@@ -563,13 +580,13 @@ impl Monos {
                     .min_w_0()
                     .flex()
                     .flex_col()
-                    .child(self.page_header("Habit", cx))
+                    .child(self.page_header(crate::i18n::t("monos.scheduler.habit"), cx))
                     .child(
                         div()
                             .p_4()
                             .text_size(px(12.))
                             .text_color(content(0.45))
-                            .child("This habit is no longer available."),
+                            .child(crate::i18n::t("monos.scheduler.unavailable")),
                     )
                     .into_any_element();
             };
@@ -589,19 +606,25 @@ impl Monos {
             .flex_col()
             .gap_0p5()
             .child(property(
-                "Runs",
+                crate::i18n::t("monos.scheduler.runs"),
                 if h.enabled {
                     h.schedule.label()
                 } else {
-                    "Paused".into()
+                    crate::i18n::t("monos.scheduler.paused").into()
                 },
             ));
         if since.is_none() && self.habit_busy(&h) {
-            info = info.child(property("Next", "Starting…"));
+            info = info.child(property(
+                crate::i18n::t("monos.scheduler.next"),
+                crate::i18n::t("monos.scheduler.starting_ellipsis"),
+            ));
         } else if h.enabled {
-            info = info.child(property("Next", when(h.next_run_at, now_ms())));
+            info = info.child(property(
+                crate::i18n::t("monos.scheduler.next"),
+                when(h.next_run_at, now_ms()),
+            ));
         }
-        let mut history = section("Recent runs");
+        let mut history = section(crate::i18n::t("monos.scheduler.recent_runs"));
         if let Some(since) = since {
             history = history.child(
                 div()
@@ -621,7 +644,12 @@ impl Monos {
                             .rounded_full()
                             .bg(rgb(mono.color)),
                     )
-                    .child(div().flex_1().min_w_0().child("Running now"))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .child(crate::i18n::t("monos.scheduler.running_now")),
+                    )
                     .child(
                         div()
                             .flex_shrink_0()
@@ -637,7 +665,7 @@ impl Monos {
                     .py_3()
                     .text_size(px(12.))
                     .text_color(content(0.4))
-                    .child("It hasn't run yet."),
+                    .child(crate::i18n::t("monos.scheduler.not_run_yet")),
             );
         }
         for run in &h.runs {
@@ -667,7 +695,7 @@ impl Monos {
                     .flex_col()
                     .child(info)
                     .child(
-                        section("What it does").child(
+                        section(crate::i18n::t("monos.scheduler.what_it_does")).child(
                             div()
                                 .id("mono-habit-instructions")
                                 .debug_selector(|| "mono-habit-instructions".into())
@@ -700,9 +728,18 @@ impl Monos {
             .or(run.error.as_ref())
             .is_some_and(|text| !text.is_empty());
         let (label, color) = match run.outcome.as_str() {
-            "posted" => ("Messaged you", rgb(mono.color).into()),
-            "quiet" => ("Nothing to report", content(0.25)),
-            _ => ("Couldn't finish", rgb(0xf87171).into()),
+            "posted" => (
+                crate::i18n::t("monos.scheduler.outcome_posted"),
+                rgb(mono.color).into(),
+            ),
+            "quiet" => (
+                crate::i18n::t("monos.scheduler.outcome_quiet"),
+                content(0.25),
+            ),
+            _ => (
+                crate::i18n::t("monos.scheduler.outcome_failed"),
+                rgb(0xf87171).into(),
+            ),
         };
         let time = format!(
             "{}{}",
@@ -818,7 +855,13 @@ impl Monos {
     }
     fn new_habit_page(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let fresh = !self.fields.contains_key("habit-name");
-        let name = self.field("habit-name", "Name", String::new(), false, cx);
+        let name = self.field(
+            "habit-name",
+            crate::i18n::t("monos.scheduler.name"),
+            String::new(),
+            false,
+            cx,
+        );
         let instructions = if let Some(field) = self.fields.get("habit-instructions") {
             field.clone()
         } else {
@@ -879,7 +922,7 @@ impl Monos {
             .habit_schedule(cx)
             .next(now_ms())
             .map(|at| when(at, now_ms()))
-            .unwrap_or_else(|_| "Choose a valid time (HH:MM)".into());
+            .unwrap_or_else(|_| crate::i18n::t("monos.scheduler.invalid_time").into());
         div()
             .size_full()
             .min_w_0()
@@ -888,15 +931,16 @@ impl Monos {
             .flex()
             .flex_col()
             .child(
-                self.page_header("New habit", cx).child(
-                    button(
-                        "mono-habit-save",
-                        if self.habit_ui.saving {
-                            "Creating…"
-                        } else {
-                            "Create"
-                        },
-                    )
+                self.page_header(crate::i18n::t("monos.scheduler.new_habit"), cx)
+                    .child(
+                        button(
+                            "mono-habit-save",
+                            if self.habit_ui.saving {
+                                crate::i18n::t("monos.scheduler.creating")
+                            } else {
+                                crate::i18n::t("monos.scheduler.create")
+                            },
+                        )
                     .debug_selector(|| "mono-habit-save".into())
                     .flex_shrink_0()
                     .h(px(24.))
@@ -948,11 +992,14 @@ impl Monos {
                             .flex()
                             .flex_col()
                             .gap_0p5()
-                            .child(property("Runs", self.schedule_controls(cx)))
-                            .child(property("Next", next)),
+                            .child(property(
+                                crate::i18n::t("monos.scheduler.runs"),
+                                self.schedule_controls(cx),
+                            ))
+                            .child(property(crate::i18n::t("monos.scheduler.next"), next)),
                     )
                     .child(
-                        section("What it does")
+                        section(crate::i18n::t("monos.scheduler.what_it_does"))
                             .child(
                                 div()
                                     .id("mono-habit-prompt-field")
@@ -1110,13 +1157,13 @@ impl Monos {
                 .collect()
         };
         let days = [
-            "Sunday",
-            "Monday",
-            "Tuesday",
-            "Wednesday",
-            "Thursday",
-            "Friday",
-            "Saturday",
+            crate::i18n::t("monos.scheduler.day_sunday"),
+            crate::i18n::t("monos.scheduler.day_monday"),
+            crate::i18n::t("monos.scheduler.day_tuesday"),
+            crate::i18n::t("monos.scheduler.day_wednesday"),
+            crate::i18n::t("monos.scheduler.day_thursday"),
+            crate::i18n::t("monos.scheduler.day_friday"),
+            crate::i18n::t("monos.scheduler.day_saturday"),
         ];
         div()
             .id("mono-habit-schedule")
@@ -1131,36 +1178,43 @@ impl Monos {
             .py_0p5()
             .child(self.schedule_picker(
                 "habit-kind",
-                "Repeats",
+                crate::i18n::t("monos.scheduler.repeats"),
                 kind.clone(),
                 choices(&[
-                    ("daily", "Daily"),
-                    ("weekdays", "Weekdays"),
-                    ("weekly", "Weekly"),
-                    ("hourly", "Hourly"),
+                    ("daily", crate::i18n::t("monos.scheduler.freq_daily")),
+                    ("weekdays", crate::i18n::t("monos.scheduler.freq_weekdays")),
+                    ("weekly", crate::i18n::t("monos.scheduler.freq_weekly")),
+                    ("hourly", crate::i18n::t("monos.scheduler.freq_hourly")),
                 ]),
                 cx,
             ))
             .when(kind == "weekly", |d| {
-                d.child(div().text_color(content(0.45)).child("on")).child(
-                    self.schedule_picker(
-                        "habit-weekday",
-                        "Day",
-                        self.value("habit-weekday", cx),
-                        days.into_iter()
-                            .enumerate()
-                            .map(|(ix, label)| (ix.to_string(), label.into()))
-                            .collect(),
-                        cx,
-                    ),
+                d.child(
+                    div()
+                        .text_color(content(0.45))
+                        .child(crate::i18n::t("monos.scheduler.on")),
                 )
+                .child(self.schedule_picker(
+                    "habit-weekday",
+                    crate::i18n::t("monos.scheduler.day"),
+                    self.value("habit-weekday", cx),
+                    days.into_iter()
+                        .enumerate()
+                        .map(|(ix, label)| (ix.to_string(), label.into()))
+                        .collect(),
+                    cx,
+                ))
             })
-            .child(div().text_color(content(0.45)).child("at"))
+            .child(
+                div()
+                    .text_color(content(0.45))
+                    .child(crate::i18n::t("monos.scheduler.at")),
+            )
             .when(kind == "hourly", |d| {
                 d.child(
                     self.schedule_picker(
                         "habit-minute",
-                        "Minute",
+                        crate::i18n::t("monos.scheduler.minute"),
                         self.value("habit-minute", cx),
                         [0, 15, 30, 45]
                             .into_iter()
@@ -1269,7 +1323,7 @@ impl Monos {
             habits::update(&root, &target, |all| {
                 all.iter_mut()
                     .find(|h| h.id == id)
-                    .ok_or("Habit not found")?
+                    .ok_or(crate::i18n::t("monos.scheduler.not_found"))?
                     .run_requested = true;
                 Ok(())
             })
@@ -1391,7 +1445,7 @@ impl Monos {
             .collect();
         for id in timed_out {
             if let Some(run) = self.running.get_mut(&id) {
-                run.failure = Some("Habit timed out while waiting for work or an answer".into());
+                run.failure = Some(crate::i18n::t("monos.scheduler.timed_out").into());
                 run.mailbox.clear();
                 run.view.update(cx, |v, cx| v.mono_stop(cx));
             }
@@ -1436,7 +1490,7 @@ impl Monos {
                                 duration_ms: now.saturating_sub(start),
                                 outcome: "interrupted".into(),
                                 report: None,
-                                error: Some("The app closed before this run finished".into()),
+                                error: Some(crate::i18n::t("monos.scheduler.app_closed").into()),
                             })?;
                         }
                         if h.enabled
@@ -1495,7 +1549,7 @@ impl Monos {
         self.start_run(
             id,
             heartbeat::RUN_ID.into(),
-            "Heartbeat".into(),
+            crate::i18n::t("monos.scheduler.heartbeat").into(),
             text,
             true,
             cx,
@@ -1749,7 +1803,7 @@ impl Monos {
                 m.pending_reports.push(if beat {
                     report
                 } else {
-                    format!("**Habit report**\n\n{report}")
+                    crate::i18n::tf("monos.scheduler.habit_report", &[("report", &report)])
                 });
                 for card in &run.cards {
                     m.pending_reports.push(format!("mono-card:{card}"));

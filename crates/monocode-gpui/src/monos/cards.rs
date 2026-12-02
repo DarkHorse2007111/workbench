@@ -110,8 +110,15 @@ fn choices(
 /// ArtifactCard: the document's icon and title, opening it in the reader.
 fn artifact(value: &Value, cx: &mut Context<crate::transcript::TranscriptView>) -> AnyElement {
     let html = value["kind"] == "html";
-    let label = if html { "visual" } else { "document" };
-    let title = value["title"].as_str().unwrap_or("Document").to_string();
+    let label = if html {
+        crate::i18n::t("monos.cards.kind_visual")
+    } else {
+        crate::i18n::t("monos.cards.kind_document")
+    };
+    let title = value["title"]
+        .as_str()
+        .unwrap_or(crate::i18n::t("monos.cards.document_fallback"))
+        .to_string();
     let card = value.clone();
     div()
         .flex()
@@ -120,7 +127,10 @@ fn artifact(value: &Value, cx: &mut Context<crate::transcript::TranscriptView>) 
                 "mono-artifact-{}",
                 value["id"].as_str().unwrap_or_default()
             )))
-            .aria_label(format!("Open {label} {title}"))
+            .aria_label(crate::i18n::tf(
+                "monos.cards.open_artifact_aria",
+                &[("kind", label), ("title", &title)],
+            ))
             .debug_selector(|| "mono-artifact-card".into())
             .min_h(px(38.))
             .py_2()
@@ -146,15 +156,42 @@ pub(crate) fn launch(
     view: Option<&crate::transcript::LaunchView>,
     cx: &mut Context<crate::transcript::TranscriptView>,
 ) -> AnyElement {
-    let title = view.map_or("Agent session".to_string(), |v| v.title.clone());
+    let title = view.map_or_else(
+        || crate::i18n::t("monos.cards.agent_session").to_string(),
+        |v| v.title.clone(),
+    );
     let (label, glyph, color) = match view.map(|v| v.state) {
-        Some("working") => ("Working", "loader-03", content(0.55)),
-        Some("input") => ("Needs input", "clock", rgb(0xfbbf24).into()),
-        Some("draft") => ("Draft", "circle-dashed-hi", content(0.45)),
-        Some("failed") => ("Failed", "alert-circle", rgb(0xf87171).into()),
-        Some("stopped") => ("Stopped", "circle-x", content(0.45)),
-        Some("unavailable") => ("Unavailable", "chatting", content(0.45)),
-        Some(_) => ("Done", "check-circle", {
+        Some("working") => (
+            crate::i18n::t("monos.cards.state_working"),
+            "loader-03",
+            content(0.55),
+        ),
+        Some("input") => (
+            crate::i18n::t("monos.cards.state_needs_input"),
+            "clock",
+            rgb(0xfbbf24).into(),
+        ),
+        Some("draft") => (
+            crate::i18n::t("monos.cards.state_draft"),
+            "circle-dashed-hi",
+            content(0.45),
+        ),
+        Some("failed") => (
+            crate::i18n::t("monos.cards.state_failed"),
+            "alert-circle",
+            rgb(0xf87171).into(),
+        ),
+        Some("stopped") => (
+            crate::i18n::t("monos.cards.state_stopped"),
+            "circle-x",
+            content(0.45),
+        ),
+        Some("unavailable") => (
+            crate::i18n::t("monos.cards.state_unavailable"),
+            "chatting",
+            content(0.45),
+        ),
+        Some(_) => (crate::i18n::t("monos.cards.state_done"), "check-circle", {
             let mut c: gpui::Hsla = rgb(0x34d399).into();
             c.a = 0.9;
             c
@@ -191,9 +228,13 @@ pub(crate) fn launch(
         .child(
             line_card(("mono-launched-session", id as usize))
                 .aria_label(if label.is_empty() {
-                    format!("Open session {title}")
+                    crate::i18n::tf("monos.cards.open_session_aria", &[("title", &title)])
                 } else {
-                    format!("Open session {title}, {}", label.to_lowercase())
+                    let state_lower = label.to_lowercase();
+                    crate::i18n::tf(
+                        "monos.cards.open_session_state_aria",
+                        &[("title", &title), ("state", &state_lower)],
+                    )
                 })
                 .debug_selector(move || format!("mono-launch-card-{id}"))
                 .py(px(6.))
@@ -261,7 +302,10 @@ pub(crate) fn render(
             let view = value["state"]
                 .as_str()
                 .map(|state| crate::transcript::LaunchView {
-                    title: value["title"].as_str().unwrap_or("Agent session").into(),
+                    title: value["title"]
+                        .as_str()
+                        .unwrap_or(crate::i18n::t("monos.cards.agent_session"))
+                        .into(),
                     state: match state {
                         "working" => "working",
                         "input" => "input",
@@ -281,9 +325,9 @@ pub(crate) fn render(
         .as_str()
         .or_else(|| value["name"].as_str())
         .unwrap_or(match kind {
-            "pr" => "Pull request",
-            "session" => "Session",
-            "habit" => "Suggested habit",
+            "pr" => crate::i18n::t("monos.cards.pull_request"),
+            "session" => crate::i18n::t("monos.cards.session"),
+            "habit" => crate::i18n::t("monos.cards.suggested_habit"),
             _ => "",
         })
         .to_string();
@@ -327,10 +371,12 @@ pub(crate) fn render(
         )
         .when(kind == "session", |d| {
             d.child(
-                div()
-                    .text_size(px(12.))
-                    .text_color(content(0.5))
-                    .child(value["state"].as_str().unwrap_or("Saved").to_string()),
+                div().text_size(px(12.)).text_color(content(0.5)).child(
+                    value["state"]
+                        .as_str()
+                        .unwrap_or(crate::i18n::t("monos.cards.state_saved"))
+                        .to_string(),
+                ),
             )
         })
         .when(kind == "pr", |d| {
@@ -359,9 +405,9 @@ pub(crate) fn render(
             panels::button(
                 "mono-card-open",
                 if kind == "habit" && value["started"] != true {
-                    "Start habit"
+                    crate::i18n::t("monos.cards.start_habit")
                 } else {
-                    "Open"
+                    crate::i18n::t("monos.cards.open")
                 },
             )
             .bg(content(0.08))

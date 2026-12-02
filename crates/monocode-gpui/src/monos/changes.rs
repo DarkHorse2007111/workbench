@@ -531,7 +531,15 @@ impl Monos {
                 .into()
             })
             .collect();
-        let menu = cx.new(|cx| Menu::new("Working copies", items, window, cx).width(280.));
+        let menu = cx.new(|cx| {
+            Menu::new(
+                crate::i18n::t("monos.changes.working_copies"),
+                items,
+                window,
+                cx,
+            )
+            .width(280.)
+        });
         let event = cx.subscribe(&menu, move |this, _, event: &MenuEvent, cx| {
             this.picker = None;
             if let MenuEvent::Picked(action, _) = event
@@ -576,9 +584,9 @@ impl Monos {
                 .py_4()
                 .text_size(px(12.))
                 .text_color(content(0.45))
-                .child(format!(
-                    "Give {} a project to work on, and its changes show up here to commit.",
-                    mono.label()
+                .child(crate::i18n::tf(
+                    "monos.changes.empty",
+                    &[("name", &mono.label())],
                 ))
                 .into_any_element();
         }
@@ -587,7 +595,7 @@ impl Monos {
             .id("mono-changes-projects")
             .debug_selector(|| "mono-changes-projects".into())
             .role(Role::TabList)
-            .aria_label("Projects")
+            .aria_label(crate::i18n::t("monos.changes.projects"))
             .h(px(36.))
             .flex_shrink_0()
             .flex()
@@ -634,10 +642,18 @@ impl Monos {
                     .clone();
                 let mono_id = mono.id.clone();
                 let path = project.path.clone();
-                let title = format!(
-                    "{label}, {count} pending changes{}",
-                    if active { ", selected" } else { "" }
-                );
+                let count_str = count.to_string();
+                let title = if active {
+                    crate::i18n::tf(
+                        "monos.changes.project_tab_selected_aria",
+                        &[("label", &label), ("count", &count_str)],
+                    )
+                } else {
+                    crate::i18n::tf(
+                        "monos.changes.project_tab_aria",
+                        &[("label", &label), ("count", &count_str)],
+                    )
+                };
                 let checkouts = project.checkouts.clone();
                 let picker_mono = mono.id.clone();
                 let picker_project = project.path.clone();
@@ -684,7 +700,7 @@ impl Monos {
                             div()
                                 .id(("mono-changes-checkouts", ix))
                                 .role(Role::Button)
-                                .aria_label("Switch project working copy")
+                                .aria_label(crate::i18n::t("monos.changes.switch_working_copy"))
                                 .size(px(18.))
                                 .mr_1()
                                 .flex()
@@ -732,7 +748,10 @@ impl Monos {
                             .py_2()
                             .text_size(px(12.))
                             .text_color(rgb(0xff6467))
-                            .child(format!("Couldn’t load repositories: {error}")),
+                            .child(crate::i18n::tf(
+                                "monos.changes.load_error",
+                                &[("error", &error)],
+                            )),
                     )
                 },
             )

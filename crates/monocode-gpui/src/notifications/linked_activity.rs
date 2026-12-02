@@ -68,27 +68,27 @@ impl Render for LinkedActivity {
         let session = card.session;
         let number = card.item.number;
         let kind = if card.item.kind == "pr" {
-            "Pull request"
+            crate::i18n::t("notifications.linked_activity.pull_request")
         } else {
-            "Issue"
+            crate::i18n::t("notifications.linked_activity.issue")
         };
         let latest = card.entries.first();
         let discussion = latest
             .is_some_and(|e| matches!(e.kind.as_str(), "comment" | "review" | "review_comment"));
         let commit = latest.is_some_and(|e| e.kind == "commit");
         let agent_label = if discussion {
-            "Address with agent"
+            crate::i18n::t("notifications.linked_activity.address_with_agent")
         } else if commit {
-            "Review with agent"
+            crate::i18n::t("notifications.linked_activity.review_with_agent")
         } else {
-            "Continue with agent"
+            crate::i18n::t("notifications.linked_activity.continue_with_agent")
         };
         let open_label = if commit {
-            "Open commit"
+            crate::i18n::t("notifications.linked_activity.open_commit")
         } else if card.item.kind == "pr" {
-            "Open PR"
+            crate::i18n::t("notifications.linked_activity.open_pr")
         } else {
-            "Open issue"
+            crate::i18n::t("notifications.linked_activity.open_issue")
         };
         let item_url = card.item.url.clone();
         let open_url = latest
@@ -118,13 +118,16 @@ impl Render for LinkedActivity {
                     .flex_1()
                     .text_size(px(12.))
                     .font_weight(gpui::FontWeight::SEMIBOLD)
-                    .child("GitHub activity"),
+                    .child(crate::i18n::t("notifications.linked_activity.title")),
             )
             .child(
                 div()
                     .id("dismiss-linked-activity")
                     .role(Role::Button)
-                    .aria_label(format!("Dismiss updates for {kind} {number}"))
+                    .aria_label(crate::i18n::tf(
+                        "notifications.linked_activity.dismiss_aria",
+                        &[("kind", kind), ("number", &number.to_string())],
+                    ))
                     .cursor_pointer()
                     .size(px(24.))
                     .flex()
@@ -174,23 +177,37 @@ impl Render for LinkedActivity {
         for (ix, entry) in card.entries.iter().take(3).enumerate() {
             let url = entry.url.clone();
             let label = match entry.kind.as_str() {
-                "commit" => format!("Commit {}", entry.id.chars().take(7).collect::<String>()),
-                "review" => "Review".into(),
-                "review_comment" => "Review comment".into(),
-                _ => "Comment".into(),
+                "commit" => {
+                    let short: String = entry.id.chars().take(7).collect();
+                    crate::i18n::tf("notifications.linked_activity.commit_short", &[("hash", &short)])
+                }
+                "review" => crate::i18n::t("notifications.linked_activity.review").to_owned(),
+                "review_comment" => {
+                    crate::i18n::t("notifications.linked_activity.review_comment").to_owned()
+                }
+                _ => crate::i18n::t("notifications.linked_activity.comment").to_owned(),
             };
             let relative = chrono::DateTime::parse_from_rfc3339(&entry.created_at)
                 .ok()
                 .map(|at| {
                     let minutes = (chrono::Utc::now().timestamp() - at.timestamp()).max(0) / 60;
                     if minutes < 1 {
-                        "just now".into()
+                        crate::i18n::t("notifications.linked_activity.just_now").to_owned()
                     } else if minutes < 60 {
-                        format!("{minutes}m ago")
+                        crate::i18n::tf(
+                            "notifications.linked_activity.minutes_ago",
+                            &[("count", &minutes.to_string())],
+                        )
                     } else if minutes < 1440 {
-                        format!("{}h ago", minutes / 60)
+                        crate::i18n::tf(
+                            "notifications.linked_activity.hours_ago",
+                            &[("count", &(minutes / 60).to_string())],
+                        )
                     } else {
-                        format!("{}d ago", minutes / 1440)
+                        crate::i18n::tf(
+                            "notifications.linked_activity.days_ago",
+                            &[("count", &(minutes / 1440).to_string())],
+                        )
                     }
                 })
                 .unwrap_or_default();
@@ -232,7 +249,7 @@ impl Render for LinkedActivity {
                             .line_height(px(19.5))
                             .text_color(content(0.65))
                             .child(if entry.text.is_empty() {
-                                "No message".to_owned()
+                                crate::i18n::t("notifications.linked_activity.no_message").to_owned()
                             } else {
                                 entry.text.clone()
                             }),
@@ -251,7 +268,10 @@ impl Render for LinkedActivity {
                         div()
                             .text_size(px(11.))
                             .text_color(content(0.75))
-                            .child(format!("{terminal}   Clean up this session")),
+                            .child(crate::i18n::tf(
+                                "notifications.linked_activity.cleanup_prompt",
+                                &[("status", terminal)],
+                            )),
                     )
                     .child(
                         div()
@@ -278,9 +298,11 @@ impl Render for LinkedActivity {
                                         ))
                                     })
                                     .child(if self.cleanup == Some(Cleanup::Archive) {
-                                        "Archiving…"
+                                        crate::i18n::t("notifications.linked_activity.archiving")
                                     } else {
-                                        "Archive session"
+                                        crate::i18n::t(
+                                            "notifications.linked_activity.archive_session",
+                                        )
                                     }),
                             )
                             .child(
@@ -303,9 +325,11 @@ impl Render for LinkedActivity {
                                         ))
                                     })
                                     .child(if self.cleanup == Some(Cleanup::Delete) {
-                                        "Deleting…"
+                                        crate::i18n::t("notifications.linked_activity.deleting")
                                     } else {
-                                        "Delete…"
+                                        crate::i18n::t(
+                                            "notifications.linked_activity.delete_ellipsis",
+                                        )
                                     }),
                             ),
                     ),
@@ -373,7 +397,10 @@ impl Render for LinkedActivity {
         super::surface::glass_frame()
             .id("linked-work-item-update-notice")
             .role(Role::Status)
-            .aria_label(format!("New activity on {kind} {number}"))
+            .aria_label(crate::i18n::tf(
+                "notifications.linked_activity.aria",
+                &[("kind", kind), ("number", &number.to_string())],
+            ))
             .w(px(320.))
             .child(body)
             .into_any_element()

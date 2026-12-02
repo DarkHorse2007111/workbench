@@ -298,31 +298,41 @@ impl Render for Arcade {
             );
         }
         if playing {
-            let difficulties = div()
-                .flex()
-                .gap_1()
-                .children(["low", "mid", "hard"].map(|m| {
+            let difficulties = div().flex().gap_1().children(
+                [
+                    ("low", "arcade.difficulty.low"),
+                    ("mid", "arcade.difficulty.mid"),
+                    ("hard", "arcade.difficulty.hard"),
+                ]
+                .map(|(m, key)| {
+                    let level = crate::i18n::t(key);
                     div()
                         .id(m)
                         .role(Role::Button)
-                        .aria_label(format!("Difficulty {m}"))
+                        .aria_label(crate::i18n::tf("arcade.difficulty_aria", &[("level", level)]))
                         .px_2()
                         .py_1()
                         .border_1()
                         .border_color(content(if mode == m { 0.4 } else { 0.1 }))
-                        .child(m)
+                        .child(level)
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.mode = m;
                             cx.notify();
                         }))
-                }));
+                }),
+            );
             let release = div()
                 .id("release-arcade")
                 .role(Role::Button)
-                .aria_label("Release game")
+                .aria_label(crate::i18n::t("arcade.release_aria"))
                 .cursor_pointer()
-                .child("esc · release")
+                .child(crate::i18n::t("arcade.release"))
                 .on_click(cx.listener(|this, _, window, cx| this.release(window, cx)));
+            let lives = if index == 0 {
+                "•".repeat(self.frame.lives as usize)
+            } else {
+                String::new()
+            };
             root = root.child(
                 div()
                     .absolute()
@@ -335,14 +345,12 @@ impl Render for Arcade {
                     .justify_between()
                     .text_size(px(11.))
                     .font_family(crate::fonts::mono())
-                    .child(format!(
-                        "score {} {}",
-                        self.frame.score,
-                        if index == 0 {
-                            "•".repeat(self.frame.lives as usize)
-                        } else {
-                            String::new()
-                        }
+                    .child(crate::i18n::tf(
+                        "arcade.score",
+                        &[
+                            ("score", &self.frame.score.to_string()),
+                            ("lives", &lives),
+                        ],
                     ))
                     .child(difficulties)
                     .child(release),
@@ -352,9 +360,9 @@ impl Render for Arcade {
                 .id("play-arcade")
                 .role(Role::Button)
                 .aria_label(if index == 0 {
-                    "Take control of Pac-man"
+                    crate::i18n::t("arcade.take_control_pacman_aria")
                 } else {
-                    "Take control of Snake"
+                    crate::i18n::t("arcade.take_control_snake_aria")
                 })
                 .opacity(0.)
                 .group_hover("empty-session-arcade", |s| s.opacity(1.))
@@ -362,9 +370,9 @@ impl Render for Arcade {
                 .font_family(crate::fonts::mono())
                 .text_size(px(11.))
                 .child(if index == 0 {
-                    "[ take control · pac-man ]"
+                    crate::i18n::t("arcade.take_control_pacman")
                 } else {
-                    "[ take control · snake ]"
+                    crate::i18n::t("arcade.take_control_snake")
                 })
                 .on_click(cx.listener(|this, _, window, cx| {
                     this.previous = window.focused(cx);
