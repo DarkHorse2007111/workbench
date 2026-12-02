@@ -712,6 +712,8 @@ pub(crate) struct Shell {
     action_terminals: HashMap<(String, String), gpui::WeakEntity<Terminal>>,
     deleting: HashSet<i64>,
     group_writes: Option<gpui::Task<()>>,
+    /// Folder snapshots queued but not yet saved, flushed on quit.
+    group_saves: Arc<Mutex<session_groups::GroupSaves>>,
     selected_sessions: HashSet<i64>,
     selection_anchor: Option<i64>,
     context_selection: bool,
@@ -934,6 +936,18 @@ impl Shell {
             })
         })
         .detach();
+        // The write queue runs on the main thread, which quitting blocks, so
+        // queued folder saves would never land. Save their latest state here.
+        let group_saves = Arc::new(Mutex::new(session_groups::GroupSaves::default()));
+        let quit_groups = group_saves.clone();
+        let folder_store = store.clone();
+        app.on_app_quit(move |_| {
+            // GPUI gives asynchronous quit handlers only 200ms. Finish the
+            // pending folder writes before that timeout starts.
+            session_groups::flush_groups(&folder_store, &quit_groups);
+            std::future::ready(())
+        })
+        .detach();
         let owner = cx.weak_entity();
         let sidebar_frame = cx.new(|_| Chrome {
             owner: owner.clone(),
@@ -1098,6 +1112,7 @@ impl Shell {
             action_terminals: HashMap::new(),
             deleting: HashSet::new(),
             group_writes: None,
+            group_saves,
             selected_sessions: HashSet::new(),
             selection_anchor: None,
             context_selection: false,
@@ -4503,6 +4518,10 @@ impl Shell {
         }
         self.workspace.project = path.clone();
         self.workspace.active = None;
+        // Projects opened after startup were never loaded with the others.
+        if let Err(error) = self.ensure_groups_loaded(&path) {
+            self.error = Some(error);
+        }
         if let Some(ix) = self.workspace.projects.iter().position(|p| p == &path) {
             if ix < self.spaces_start {
                 self.spaces_start = ix;
@@ -4688,12 +4707,8 @@ impl Shell {
                         let id = summary.id;
                         this.add(summary, cx);
                         if let Some(folder) = &folder {
-                            let groups = this.groups.entry(cwd.clone()).or_default();
-                            groups.add_to_folder(folder, id);
-                            let groups = groups.clone();
-                            let project = cwd.clone();
-                            this.store_write("save folders", cx, move |store| {
-                                store.save_groups(&project, &groups)
+                            let _ = this.change_groups(&cwd, "save folders", cx, |groups| {
+                                groups.add_to_folder(folder, id)
                             });
                         }
                         if let Some(view) = this.sessions.get(&id) {

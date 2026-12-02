@@ -131,17 +131,31 @@ impl Shell {
     ) -> Option<Entity<Conversation>> {
         self.ensure_session(id, cx)
     }
-    pub(crate) fn mono_groups(&self, project: &str) -> monocode_core::session_groups::Groups {
-        self.groups.get(project).cloned().unwrap_or_default()
+    #[cfg(test)]
+    pub(crate) fn groups_loaded(&self, project: &str) -> bool {
+        self.groups.contains_key(project)
     }
-    pub(crate) fn mono_apply_groups(
+    /// The project's folders, loaded from the store if needed.
+    pub(crate) fn mono_groups(
         &mut self,
-        project: String,
-        groups: monocode_core::session_groups::Groups,
+        project: &str,
+    ) -> Result<monocode_core::session_groups::Groups, String> {
+        self.ensure_groups_loaded(project).map(|groups| groups.clone())
+    }
+    /// Applies a Mono's folder change to the shell's current folders and
+    /// saves it in order with other folder writes. The change runs on the
+    /// loaded folders, so a project first touched by a Mono keeps the
+    /// folders already saved for it.
+    pub(crate) fn mono_change_groups<R>(
+        &mut self,
+        project: &str,
         cx: &mut Context<Self>,
-    ) {
-        self.groups.insert(project, groups);
-        self.invalidate_chrome(cx);
+        change: impl FnOnce(&mut monocode_core::session_groups::Groups) -> R,
+    ) -> Result<R, String> {
+        // Each change is a full snapshot, so it joins the shell's write queue:
+        // writes that race each other let an older snapshot land last and
+        // drop sessions from the folder once the app reopens.
+        self.change_groups(project, "save folders", cx, change)
     }
     pub(crate) fn mono_remove(
         &mut self,
