@@ -226,35 +226,35 @@ impl Shell {
         cx: &mut Context<Self>,
     ) {
         let project = self.sessions[&id].read(cx).summary.cwd.clone();
-        let folders = self
-            .groups
-            .get(&project)
-            .cloned()
-            .unwrap_or_default()
-            .folders;
+        let folders = match self.ensure_groups_loaded(&project) {
+            Ok(groups) => groups.folders.clone(),
+            Err(error) => {
+                self.error = Some(error);
+                cx.notify();
+                return;
+            }
+        };
         let picker = cx.new(|cx| Picker::new(folders, cx));
         let events = cx.subscribe_in(
             &picker,
             window,
             move |this, _, target: &Target, window, cx| {
                 if !matches!(target, Target::Dismiss) && this.sessions.contains_key(&id) {
-                    let groups = this.groups.entry(project.clone()).or_default();
-                    match target {
-                        Target::Existing(folder) => groups.add_to_folder(folder, id),
-                        Target::New(name) => {
-                            let folder = monocode_core::mono::new_id();
-                            groups.create_folder(&[id], folder.clone());
-                            groups.rename_folder(&folder, name);
-                        }
-                        Target::Dismiss => {}
+                    let changed =
+                        this.change_groups(&project, "save the session folder", cx, |groups| {
+                            match target {
+                                Target::Existing(folder) => groups.add_to_folder(folder, id),
+                                Target::New(name) => {
+                                    let folder = monocode_core::mono::new_id();
+                                    groups.create_folder(&[id], folder.clone());
+                                    groups.rename_folder(&folder, name);
+                                }
+                                Target::Dismiss => {}
+                            }
+                        });
+                    if changed.is_ok() {
+                        this.sessions[&id].update(cx, |session, cx| session.folder_chosen(cx));
                     }
-                    let groups = groups.clone();
-                    let project = project.clone();
-                    this.store_write("save the session folder", cx, move |store| {
-                        store.save_groups(&project, &groups)
-                    });
-                    this.sessions[&id].update(cx, |session, cx| session.folder_chosen(cx));
-                    this.invalidate_chrome(cx);
                 }
                 this.close_folder_picker(window, cx);
             },

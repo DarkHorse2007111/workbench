@@ -514,13 +514,12 @@ impl Monos {
                     Ok(json!({"accepted":true}))
                 }
             }
-            "folders.list" => Ok(json!(
-                self.owner
-                    .upgrade()
-                    .map(|o| o.read(cx).mono_groups(&project))
-                    .unwrap_or_default()
-                    .folders
-            )),
+            "folders.list" => self
+                .owner
+                .update(cx, |o, _| o.mono_groups(&project))
+                .map_err(|_| "MonoCode is closing".to_string())
+                .and_then(|groups| groups)
+                .map(|groups| json!(groups.folders)),
             "folders.move" => {
                 let session = match id(&input, "sessionId") {
                     Ok(id) => id,
@@ -538,28 +537,42 @@ impl Monos {
                     self.finish_call(call, Err("Session is outside this project".into()), cx);
                     return;
                 }
-                let mut groups = self
+                let folder = input.get("folderId").and_then(Value::as_str);
+                let name = input.get("newFolderName").and_then(Value::as_str);
+                let known = self
                     .owner
-                    .upgrade()
-                    .map(|o| o.read(cx).mono_groups(&project))
-                    .unwrap_or_default();
-                if let Some(name) = input.get("newFolderName").and_then(Value::as_str) {
-                    if let Some(folder) = groups.create_folder(&[session], mono::new_id()) {
-                        groups.rename_folder(&folder, name);
-                    }
-                } else if let Some(folder) = input.get("folderId").and_then(Value::as_str) {
-                    if groups.folder(folder).is_none() {
-                        self.finish_call(call, Err("Folder not found".into()), cx);
-                        return;
-                    }
-                    groups.add_to_folder(folder, session);
-                } else {
-                    groups.remove_sessions(&[session]);
+                    .update(cx, |o, _| o.mono_groups(&project))
+                    .map_err(|_| "MonoCode is closing".to_string())
+                    .and_then(|groups| groups)
+                    .and_then(|groups| match (name, folder) {
+                        (None, Some(folder)) if groups.folder(folder).is_none() => {
+                            Err("Folder not found".to_string())
+                        }
+                        _ => Ok(()),
+                    });
+                if let Err(e) = known {
+                    self.finish_call(call, Err(e), cx);
+                    return;
                 }
-                let _ = self
-                    .owner
-                    .update(cx, |o, cx| o.mono_save_groups(project, groups, cx));
-                Ok(json!({"moved":true}))
+                self.owner
+                    .update(cx, |o, cx| {
+                        o.mono_change_groups(&project, cx, |groups| {
+                            if let Some(name) = name {
+                                if let Some(folder) =
+                                    groups.create_folder(&[session], mono::new_id())
+                                {
+                                    groups.rename_folder(&folder, name);
+                                }
+                            } else if let Some(folder) = folder {
+                                groups.add_to_folder(folder, session);
+                            } else {
+                                groups.remove_sessions(&[session]);
+                            }
+                        })
+                    })
+                    .map_err(|_| "MonoCode is closing".to_string())
+                    .and_then(|changed| changed)
+                    .map(|()| json!({"moved":true}))
             }
             "artifacts.list" => Ok(json!(
                 mono.documents
@@ -748,29 +761,27 @@ if let Some(enabled)=input.get("enabled").and_then(Value::as_bool){h.enabled=ena
             return;
         };
         let project = launch.cwd.clone();
-        let mut groups = self
-            .owner
-            .upgrade()
-            .map(|o| o.read(cx).mono_groups(&project))
-            .unwrap_or_default();
-        let folder = groups
-            .folders
+        let label = mono.label();
+        let color = mono::COLORS_MONO
             .iter()
-            .find(|f| f.name == mono.label())
-            .map(|f| f.id.clone())
-            .or_else(|| groups.create_folder(&[session], mono::new_id()));
-        if let Some(folder) = folder {
-            groups.rename_folder(&folder, &mono.label());
-            let color = mono::COLORS_MONO
-                .iter()
-                .position(|c| *c == mono.color)
-                .map(|n| if n == 8 { 6 } else { n + 1 });
-            groups.set_color(&folder, color);
-            groups.add_to_folder(&folder, session);
-        }
-        let _ = self
-            .owner
-            .update(cx, |o, cx| o.mono_save_groups(project, groups, cx));
+            .position(|c| *c == mono.color)
+            .map(|n| if n == 8 { 6 } else { n + 1 });
+        // A failed folder read is reported by the shell and saves nothing.
+        let _ = self.owner.update(cx, |o, cx| {
+            o.mono_change_groups(&project, cx, |groups| {
+                let folder = groups
+                    .folders
+                    .iter()
+                    .find(|f| f.name == label)
+                    .map(|f| f.id.clone())
+                    .or_else(|| groups.create_folder(&[session], mono::new_id()));
+                if let Some(folder) = folder {
+                    groups.rename_folder(&folder, &label);
+                    groups.set_color(&folder, color);
+                    groups.add_to_folder(&folder, session);
+                }
+            })
+        });
     }
     pub(super) fn check_completions(&mut self, cx: &mut Context<Self>) {
         let views = self

@@ -533,46 +533,48 @@ impl Shell {
                 );
                 return;
             }
-            "folders.list" => Ok(
-                json!({"cwd":project,"folders":self.groups.get(&project).cloned().unwrap_or_default().folders.iter().map(|f|json!({"id":f.id,"name":f.name,"sessionIds":f.session_ids})).collect::<Vec<_>>()}),
-            ),
+            "folders.list" => self.ensure_groups_loaded(&project).map(|groups| {
+                json!({"cwd":project,"folders":groups.folders.iter().map(|f|json!({"id":f.id,"name":f.name,"sessionIds":f.session_ids})).collect::<Vec<_>>()})
+            }),
             "folders.move" => match self.app_target(&input, call.session, &project, false, cx) {
                 Err(e) => Err(e),
-                Ok(id) => {
-                    let mut groups = self.groups.get(&project).cloned().unwrap_or_default();
-                    let folder = app::optional_text(&input, "folderId", 256);
-                    let name = app::optional_text(&input, "newFolderName", 100);
-                    match folder.and_then(|f| name.map(|n| (f, n))) {
-                        Err(e) => Err(e),
-                        Ok((folder, name)) => {
-                            if folder.is_some() == name.is_some() {
-                                Err("Supply exactly one of folderId or newFolderName".into())
-                            } else {
-                                let folder = if let Some(name) = name {
-                                    let folder = groups
-                                        .create_folder(&[id], monocode_core::mono::new_id())
-                                        .unwrap();
-                                    groups.rename_folder(&folder, &name);
-                                    folder
+                Ok(id) => match self.ensure_groups_loaded(&project).map(|g| g.clone()) {
+                    Err(e) => Err(e),
+                    Ok(mut groups) => {
+                        let folder = app::optional_text(&input, "folderId", 256);
+                        let name = app::optional_text(&input, "newFolderName", 100);
+                        match folder.and_then(|f| name.map(|n| (f, n))) {
+                            Err(e) => Err(e),
+                            Ok((folder, name)) => {
+                                if folder.is_some() == name.is_some() {
+                                    Err("Supply exactly one of folderId or newFolderName".into())
                                 } else {
-                                    folder.unwrap()
-                                };
-                                if groups.folder(&folder).is_none() {
-                                    Err("Folder not found".into())
-                                } else {
-                                    groups.add_to_folder(&folder, id);
-                                    let name = groups.folder(&folder).unwrap().name.clone();
-                                    self.groups.insert(project.clone(), groups.clone());
-                                    self.invalidate_chrome(cx);
-                                    self.store_write("save folders", cx, move |store| {
-                                        store.save_groups(&project, &groups)
-                                    });
-                                    Ok(json!({"sessionId":id,"folderId":folder,"folderName":name}))
+                                    let folder = if let Some(name) = name {
+                                        let folder = groups
+                                            .create_folder(&[id], monocode_core::mono::new_id())
+                                            .unwrap();
+                                        groups.rename_folder(&folder, &name);
+                                        folder
+                                    } else {
+                                        folder.unwrap()
+                                    };
+                                    if groups.folder(&folder).is_none() {
+                                        Err("Folder not found".into())
+                                    } else {
+                                        groups.add_to_folder(&folder, id);
+                                        let name = groups.folder(&folder).unwrap().name.clone();
+                                        self.change_groups(&project, "save folders", cx, |saved| {
+                                            *saved = groups
+                                        })
+                                        .map(|()| {
+                                            json!({"sessionId":id,"folderId":folder,"folderName":name})
+                                        })
+                                    }
                                 }
                             }
                         }
                     }
-                }
+                },
             },
             "worktrees.list" | "worktrees.create" => {
                 self.app_background(

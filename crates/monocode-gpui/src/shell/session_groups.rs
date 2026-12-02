@@ -293,14 +293,63 @@ impl Shell {
         change: impl FnOnce(&mut Groups),
     ) {
         let project = self.workspace.project.clone();
-        let groups = self.groups.entry(project.clone()).or_default();
-        change(groups);
-        let groups = groups.clone();
-        self.store_write("save folders", cx, move |store| {
-            store.save_groups(&project, &groups)
+        if self
+            .change_groups(&project, "save folders", cx, change)
+            .is_ok()
+        {
+            cx.notify();
+        }
+    }
+    /// The project's folders, read from the store the first time they are
+    /// needed. Startup loads only the projects it knows about; anything
+    /// opened, switched to or started in later is loaded here. A failed read
+    /// is an error, never an empty set: saving that would erase the folders.
+    pub(crate) fn ensure_groups_loaded(&mut self, project: &str) -> Result<&mut Groups, String> {
+        if !self.groups.contains_key(project) {
+            let groups = locked(&self.store)
+                .and_then(|store| store.groups(project))
+                .map_err(|error| format!("Could not load folders: {error}"))?;
+            self.groups.insert(project.to_string(), groups);
+        }
+        Ok(self.groups.get_mut(project).unwrap())
+    }
+    /// Changes a project's folders in memory, then queues the full snapshot
+    /// behind earlier folder writes. Refuses to change or save anything if
+    /// the saved folders could not be read, and reports why.
+    pub(crate) fn change_groups<R>(
+        &mut self,
+        project: &str,
+        what: &'static str,
+        cx: &mut Context<Self>,
+        change: impl FnOnce(&mut Groups) -> R,
+    ) -> Result<R, String> {
+        let groups = match self.ensure_groups_loaded(project) {
+            Ok(groups) => groups,
+            Err(error) => {
+                self.error = Some(error.clone());
+                cx.notify();
+                return Err(error);
+            }
+        };
+        let result = change(groups);
+        let groups = Arc::new(groups.clone());
+        let project = project.to_string();
+        let saves = self.group_saves.clone();
+        lock_saves(&saves).pending.insert(project.clone(), groups.clone());
+        self.store_write(what, cx, move |store| {
+            // Holding the store, so a quit flush cannot interleave with this.
+            if lock_saves(&saves).closed {
+                return Ok(());
+            }
+            store.save_groups(&project, &groups)?;
+            let mut saves = lock_saves(&saves);
+            if saves.pending.get(&project).is_some_and(|latest| Arc::ptr_eq(latest, &groups)) {
+                saves.pending.remove(&project);
+            }
+            Ok(())
         });
         self.invalidate_chrome(cx);
-        cx.notify();
+        Ok(result)
     }
     pub(super) fn store_write(
         &mut self,
@@ -601,11 +650,7 @@ impl Shell {
                     due_at,
                     fired_at: None,
                 }));
-                let project = self.workspace.project.clone();
-                if let Some(groups) = self.groups.get_mut(&project) {
-                    groups.reminders_collapsed = false;
-                }
-                self.update_groups(cx, |_| {});
+                self.update_groups(cx, |groups| groups.reminders_collapsed = false);
                 self.store_write("set the reminder", cx, move |s| {
                     s.set_reminders(&ids, due_at)
                 });
@@ -886,11 +931,8 @@ impl Shell {
             .map(|(p, _)| p.clone())
             .collect();
         for project in projects {
-            let groups = self.groups.get_mut(&project).unwrap();
-            groups.remove_sessions(&[id]);
-            let groups = groups.clone();
-            self.store_write("save folders", cx, move |s| {
-                s.save_groups(&project, &groups)
+            let _ = self.change_groups(&project, "save folders", cx, |groups| {
+                groups.remove_sessions(&[id])
             });
         }
         self.persist(cx);
@@ -1927,6 +1969,28 @@ impl Shell {
     }
 }
 
+/// Which projects have a folder snapshot queued but not yet written.
+#[derive(Default)]
+pub(crate) struct GroupSaves {
+    pending: HashMap<String, Arc<Groups>>,
+    closed: bool,
+}
+pub(super) fn flush_groups(store: &Database, saves: &Mutex<GroupSaves>) {
+    let pending = {
+        let mut saves = lock_saves(saves);
+        saves.closed = true;
+        std::mem::take(&mut saves.pending)
+    };
+    for (project, groups) in pending {
+        if let Err(error) = locked(store).and_then(|store| store.save_groups(&project, &groups)) {
+            log::error!("could not save folders for {project} on quit: {error}");
+        }
+    }
+}
+fn lock_saves(saves: &Mutex<GroupSaves>) -> std::sync::MutexGuard<'_, GroupSaves> {
+    saves.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2186,14 +2250,17 @@ mod tests {
                         .create("codex", &project)
                         .unwrap();
                     started.push(summary.id);
-                    let mut groups = shell.mono_groups(&project);
-                    let id = folder
-                        .clone()
-                        .or_else(|| groups.create_folder(&[summary.id], "mono".into()))
+                    let id = shell
+                        .mono_change_groups(&project, cx, |groups| {
+                            let id = folder
+                                .clone()
+                                .or_else(|| groups.create_folder(&[summary.id], "mono".into()))
+                                .unwrap();
+                            groups.add_to_folder(&id, summary.id);
+                            id
+                        })
                         .unwrap();
-                    groups.add_to_folder(&id, summary.id);
                     folder = Some(id);
-                    shell.mono_save_groups(project.clone(), groups, cx);
                 }
                 (project, folder.unwrap(), started)
             })
@@ -2209,6 +2276,106 @@ mod tests {
                 assert_eq!(saved.folder(&folder).unwrap().session_ids, started);
             })
             .unwrap();
+    }
+
+    /// A project first touched after startup reads its saved folders before
+    /// any change. If that read fails, nothing is changed or saved, so the
+    /// saved folders are never replaced by an empty set.
+    #[gpui::test]
+    fn folders_of_an_unloaded_project_load_first_and_never_save_after_a_failed_read(
+        cx: &mut TestAppContext,
+    ) {
+        let (window, a, b) = setup(cx);
+        let saved = window
+            .update(cx, |shell, _, _| {
+                let mut groups = Groups::default();
+                groups.create_folder(&[a], "kept".into());
+                for project in ["/later/loaded", "/later/unreadable"] {
+                    locked(&shell.store)
+                        .unwrap()
+                        .save_groups(project, &groups)
+                        .unwrap();
+                    assert!(!shell.groups.contains_key(project));
+                }
+                groups
+            })
+            .unwrap();
+        window
+            .update(cx, |shell, window, cx| {
+                shell.select_project("/later/loaded".into(), window, cx);
+                assert_eq!(shell.groups["/later/loaded"], saved);
+                shell
+                    .change_groups("/later/loaded", "save folders", cx, |groups| {
+                        groups.create_folder(&[b], "added".into());
+                    })
+                    .unwrap();
+            })
+            .unwrap();
+        cx.run_until_parked();
+        window
+            .update(cx, |shell, _, cx| {
+                let stored = locked(&shell.store).unwrap().groups("/later/loaded").unwrap();
+                assert_eq!(stored.folder("kept"), saved.folder("kept"));
+                assert_eq!(stored.folder("added").unwrap().session_ids, vec![b]);
+                assert_eq!(shell.groups["/later/loaded"], stored);
+
+                // Poison the store, as a panic while it was held would.
+                let store = shell.store.clone();
+                let _ = std::thread::spawn(move || {
+                    let _held = store.lock().unwrap();
+                    panic!("poison the store");
+                })
+                .join();
+                let changed = shell.change_groups("/later/unreadable", "save folders", cx, |g| {
+                    g.create_folder(&[b], "lost".into());
+                });
+                assert!(changed.is_err());
+                assert!(shell.error.as_deref().unwrap().contains("Could not load folders"));
+                assert!(!shell.groups.contains_key("/later/unreadable"));
+            })
+            .unwrap();
+        cx.run_until_parked();
+        window
+            .update(cx, |shell, _, _| {
+                let store = shell.store.lock().unwrap_or_else(|e| e.into_inner());
+                assert_eq!(store.groups("/later/unreadable").unwrap(), saved);
+            })
+            .unwrap();
+    }
+
+    /// Quitting blocks the main thread, where the folder write queue runs.
+    /// The quit hook saves the newest folders of every project still queued.
+    #[gpui::test]
+    fn quitting_saves_folder_changes_still_waiting_in_the_write_queue(cx: &mut TestAppContext) {
+        let (window, a, b) = setup(cx);
+        let (project, store) = window
+            .update(cx, |shell, _, cx| {
+                let project = shell.workspace.project.clone();
+                for id in [a, b] {
+                    shell
+                        .change_groups(&project, "save folders", cx, |groups| {
+                            if groups.folder("queued").is_none() {
+                                groups.create_folder(&[id], "queued".into());
+                            }
+                            groups.add_to_folder("queued", id);
+                        })
+                        .unwrap();
+                }
+                // Nothing has run yet: the queued writes are still pending.
+                assert!(
+                    locked(&shell.store)
+                        .unwrap()
+                        .groups(&project)
+                        .unwrap()
+                        .folder("queued")
+                        .is_none()
+                );
+                (project, shell.store.clone())
+            })
+            .unwrap();
+        cx.quit();
+        let stored = locked(&store).unwrap().groups(&project).unwrap();
+        assert_eq!(stored.folder("queued").unwrap().session_ids, vec![a, b]);
     }
 
     #[gpui::test]
