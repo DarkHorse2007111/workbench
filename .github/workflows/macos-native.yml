@@ -1,0 +1,66 @@
+name: Build macOS app
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_note:
+        description: "备注（可选）"
+        required: false
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: macos-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-macos:
+    # Apple Silicon runner. Private repos bill macOS minutes at 10x.
+    runs-on: macos-14
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "crates/monocode-gpui -> target"
+
+      - name: Install JS deps
+        run: npm ci
+
+      - name: Build native app
+        run: npm run native:build
+
+      - name: Locate app bundle
+        id: bundle
+        run: |
+          APP="crates/monocode-gpui/target/release/Monocode Native.app"
+          if [ ! -d "$APP" ]; then
+            echo "app bundle not found" >&2
+            ls -la crates/monocode-gpui/target/release/ >&2 || true
+            exit 1
+          fi
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Built version: $VERSION"
+
+      - name: Package
+        run: |
+          APP="crates/monocode-gpui/target/release/Monocode Native.app"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "Monocode-Native-${{ steps.bundle.outputs.version }}.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Monocode-Native-${{ steps.bundle.outputs.version }}
+          path: Monocode-Native-*.zip
+          if-no-files-found: error
+          retention-days: 14
