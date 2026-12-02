@@ -331,17 +331,8 @@ impl Protocol {
         let settings = &self.request.settings;
         let planning = settings.plan || settings.access == AccessMode::ReadOnly;
         let mode = match kind {
-            Kind::Antigravity => {
-                if planning {
-                    "default"
-                } else {
-                    match settings.access {
-                        AccessMode::FullAccess => "yolo",
-                        AccessMode::AutoAcceptEdits => "auto_edit",
-                        _ => "default",
-                    }
-                }
-            }
+            // agy advertises accept-edits / auto / plan: never assume a mode id.
+            Kind::Antigravity => antigravity_mode(planning, settings.access, setup),
             Kind::Hermes => {
                 if planning {
                     "default"
@@ -384,12 +375,11 @@ impl Protocol {
             _ => "",
         };
         let modes = setup["modes"]["availableModes"].as_array();
+        // Antigravity is absent here on purpose: its mode id is resolved against
+        // availableModes by `antigravity_mode`, so the advertised-id check applies.
         if !mode.is_empty()
             && (modes.is_some_and(|modes| modes.iter().any(|m| m["id"] == mode))
-                || matches!(
-                    kind,
-                    Kind::Antigravity | Kind::Hermes | Kind::Devin | Kind::Fx
-                ))
+                || matches!(kind, Kind::Hermes | Kind::Devin | Kind::Fx))
         {
             self.acp.mode = Some(mode);
         }
@@ -1413,6 +1403,30 @@ pub(super) fn respond(
     )
 }
 
+/// Picks an Antigravity session mode that the running agy server actually
+/// advertises. Preference order per access mode; an empty string means "do not
+/// set a mode" so the server keeps its own default instead of rejecting us.
+fn antigravity_mode(planning: bool, access: AccessMode, setup: &Value) -> &'static str {
+    let available: Vec<&str> = setup["modes"]["availableModes"]
+        .as_array()
+        .map(|modes| modes.iter().filter_map(|m| m["id"].as_str()).collect())
+        .unwrap_or_default();
+    let preference: &[&'static str] = if planning {
+        &["plan", "default"]
+    } else {
+        match access {
+            AccessMode::FullAccess => &["auto", "bypass", "yolo"],
+            AccessMode::AutoAcceptEdits => &["accept-edits", "auto_edit"],
+            _ => &["default", "ask"],
+        }
+    };
+    preference
+        .iter()
+        .copied()
+        .find(|mode| available.contains(mode))
+        .unwrap_or("")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1668,6 +1682,37 @@ mod tests {
         assert!(choices
             .iter()
             .any(|p| p["configId"] == "fast" && p["type"].is_null() && p["value"] == "false"));
+    }
+    #[test]
+    fn antigravity_uses_only_modes_its_server_advertises() {
+        // agy advertises accept-edits / auto / plan; yolo, auto_edit and default
+        // do not exist and make every session fail with "Unknown mode".
+        let setup = json!({"modes":{"availableModes":[
+            {"id":"accept-edits"},{"id":"auto"},{"id":"plan"}
+        ]}});
+        for (access, plan, expected) in [
+            (AccessMode::FullAccess, false, Some("auto")),
+            (AccessMode::ReadOnly, false, Some("plan")),
+            (AccessMode::Supervised, true, Some("plan")),
+            (AccessMode::AutoAcceptEdits, false, Some("accept-edits")),
+            // Neither "default" nor "ask" is advertised, so no mode is sent.
+            (AccessMode::Supervised, false, None),
+        ] {
+            let mut p = protocol(Kind::Antigravity);
+            p.request.settings.access = access;
+            p.request.settings.plan = plan;
+            p.acp_options(&setup).unwrap();
+            assert_eq!(p.acp.mode.as_deref(), expected, "{access:?} plan={plan}");
+            assert!(
+                !matches!(p.acp.mode.as_deref(), Some("yolo" | "auto_edit" | "default")),
+                "{access:?} plan={plan} produced an unadvertised mode"
+            );
+        }
+        // Without availableModes nothing can be validated, so stay silent.
+        let mut p = protocol(Kind::Antigravity);
+        p.request.settings.access = AccessMode::FullAccess;
+        p.acp_options(&json!({})).unwrap();
+        assert_eq!(p.acp.mode, None);
     }
     #[test]
     fn cursor_planning_denies_execution_without_requiring_a_session_mode() {

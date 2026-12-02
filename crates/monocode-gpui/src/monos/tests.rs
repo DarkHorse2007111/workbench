@@ -2817,3 +2817,173 @@ fn completion_report_flags_a_child_stopped_before_a_restart(cx: &mut TestAppCont
         );
     });
 }
+
+/// Sends a Mono app call without running the executor, so several calls can
+/// be in flight at once.
+fn send(
+    s: &Setup,
+    request: &str,
+    action: &str,
+    input: Value,
+    cx: &mut TestAppContext,
+) -> mpsc::Receiver<Result<Value, String>> {
+    let (reply, rx) = mpsc::channel();
+    let call = mono::bridge::Call {
+        session: s.session,
+        request_id: request.into(),
+        action: action.into(),
+        input,
+        reply,
+    };
+    let handle: gpui::AnyWindowHandle = s.window.into();
+    handle
+        .update(cx, |_, w, cx| {
+            s.manager.update(cx, |m, cx| m.app_call(call, w, cx))
+        })
+        .unwrap();
+    rx
+}
+fn started_id(rx: &mpsc::Receiver<Result<Value, String>>) -> i64 {
+    rx.try_recv().unwrap().unwrap()["sessionId"].as_i64().unwrap()
+}
+/// The Mono's folder in memory and in the store, which must agree.
+fn mono_folder(s: &Setup, project: &str, cx: &mut TestAppContext) -> Vec<i64> {
+    let (label, memory) = s
+        .window
+        .update(cx, |shell, _, cx| {
+            let label = s.manager.read(cx).roster.get(&s.id).unwrap().label();
+            (label, shell.mono_groups(project).unwrap())
+        })
+        .unwrap();
+    let saved = locked(&s.store).unwrap().groups(project).unwrap();
+    assert_eq!(memory, saved, "the saved folders match the sidebar");
+    saved
+        .folders
+        .iter()
+        .find(|f| f.name == label)
+        .map(|f| f.session_ids.clone())
+        .unwrap_or_default()
+}
+
+/// Launches through `sessions.start` file each child into the Mono's folder
+/// as its launch finishes; none of them may be lost from the saved folder.
+#[gpui::test(iterations = 16)]
+fn back_to_back_mono_starts_keep_every_child_in_the_saved_folder(cx: &mut TestAppContext) {
+    let s = setup(cx);
+    s.manager
+        .update(cx, |m, cx| m.sidebar_preferences(&s.id, true, true, cx));
+    cx.run_until_parked();
+    let calls: Vec<_> = (0..5)
+        .map(|n| {
+            send(
+                &s,
+                &format!("burst-{n}"),
+                "sessions.start",
+                json!({"project":s.project,"prompt":format!("Task {n}"),"draft":true}),
+                cx,
+            )
+        })
+        .collect();
+    cx.run_until_parked();
+    let mut started: Vec<_> = calls.iter().map(started_id).collect();
+    let mut filed = mono_folder(&s, &s.project, cx);
+    started.sort();
+    filed.sort();
+    assert_eq!(filed, started);
+}
+
+/// Folder moves made by the Mono while its launches are still finishing
+/// apply to the same folders the launches save, in order.
+#[gpui::test(iterations = 16)]
+fn mono_folder_moves_between_starts_agree_in_memory_and_in_the_store(cx: &mut TestAppContext) {
+    let s = setup(cx);
+    s.manager
+        .update(cx, |m, cx| m.sidebar_preferences(&s.id, true, true, cx));
+    let start = |n: usize, cx: &mut TestAppContext| {
+        send(
+            &s,
+            &format!("start-{n}"),
+            "sessions.start",
+            json!({"project":s.project,"prompt":format!("Task {n}"),"draft":true}),
+            cx,
+        )
+    };
+    let first = start(0, cx);
+    let second = start(1, cx);
+    cx.run_until_parked();
+    let (first, second) = (started_id(&first), started_id(&second));
+    let third = start(2, cx);
+    let moved = send(
+        &s,
+        "move-first",
+        "folders.move",
+        json!({"project":s.project,"sessionId":first,"newFolderName":"Manual"}),
+        cx,
+    );
+    let fourth = start(3, cx);
+    let ungrouped = send(
+        &s,
+        "ungroup-second",
+        "folders.move",
+        json!({"project":s.project,"sessionId":second}),
+        cx,
+    );
+    cx.run_until_parked();
+    moved.try_recv().unwrap().unwrap();
+    ungrouped.try_recv().unwrap().unwrap();
+    let (third, fourth) = (started_id(&third), started_id(&fourth));
+    let mut filed = mono_folder(&s, &s.project, cx);
+    filed.sort();
+    let mut expected = vec![third, fourth];
+    expected.sort();
+    assert_eq!(filed, expected);
+    let saved = locked(&s.store).unwrap().groups(&s.project).unwrap();
+    let manual = saved.folders.iter().find(|f| f.name == "Manual").unwrap();
+    assert_eq!(manual.session_ids, vec![first]);
+    assert!(saved.folder_of(second).is_none());
+}
+
+/// A project the shell did not know at startup has no folders in memory.
+/// Filing a Mono launch there must add to the folders saved for it, not
+/// replace them with only the Mono's folder.
+#[gpui::test]
+fn mono_launch_into_a_project_opened_later_keeps_its_saved_folders(cx: &mut TestAppContext) {
+    let s = setup(cx);
+    let other = std::env::temp_dir().join(format!("native-monos-other-{}", mono::new_id()));
+    std::fs::create_dir_all(&other).unwrap();
+    let other = other.to_string_lossy().to_string();
+    let mine = {
+        let store = locked(&s.store).unwrap();
+        let kept = store.create("codex", &other).unwrap().id;
+        let mut groups = monocode_core::session_groups::Groups::default();
+        let folder = groups.create_folder(&[kept], "user-folder".into()).unwrap();
+        groups.rename_folder(&folder, "Mine");
+        store.save_groups(&other, &groups).unwrap();
+        (folder, kept)
+    };
+    s.window
+        .update(cx, |shell, _, _| {
+            assert!(
+                !shell.groups_loaded(&other),
+                "the fixture starts with the project unloaded"
+            )
+        })
+        .unwrap();
+    s.manager.update(cx, |m, cx| {
+        m.roster.get_mut(&s.id).unwrap().projects.push(other.clone());
+        m.sidebar_preferences(&s.id, true, true, cx);
+    });
+    cx.run_until_parked();
+    let child = started_id(&call(
+        &s,
+        "start-elsewhere",
+        "sessions.start",
+        json!({"project":other,"prompt":"Work elsewhere","draft":true}),
+        cx,
+    ));
+    let saved = locked(&s.store).unwrap().groups(&other).unwrap();
+    let kept = saved.folder(&mine.0).expect("the user's folder survives");
+    assert_eq!(kept.name, "Mine");
+    assert_eq!(kept.session_ids, vec![mine.1]);
+    assert_eq!(mono_folder(&s, &other, cx), vec![child]);
+}

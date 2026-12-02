@@ -494,11 +494,13 @@ impl Shell {
                             cx,
                         );
                         if !due.automation.session_folder_id.is_empty() {
-                            this.groups
-                                .entry(due.automation.cwd.clone())
-                                .or_default()
-                                .add_to_folder(&due.automation.session_folder_id, id);
-                            this.persist_automation_folder(&due.automation.cwd, cx);
+                            let folder = &due.automation.session_folder_id;
+                            let _ = this.change_groups(
+                                &due.automation.cwd,
+                                "save the automation folder",
+                                cx,
+                                |groups| groups.add_to_folder(folder, id),
+                            );
                         }
                         // Background runs append a tab without changing the focused project.
                         if !this.workspace.tabs.contains(&id) {
@@ -610,27 +612,6 @@ impl Shell {
                 }
                 cx.notify();
             });
-        }));
-    }
-
-    fn persist_automation_folder(&mut self, cwd: &str, cx: &mut Context<Self>) {
-        let cwd = cwd.to_string();
-        let groups = self.groups.get(&cwd).cloned().unwrap_or_default();
-        let store = self.store.clone();
-        let previous = self.group_writes.take();
-        self.group_writes = Some(cx.spawn(async move |this, cx| {
-            if let Some(previous) = previous {
-                previous.await;
-            }
-            let work = cx
-                .background_executor()
-                .spawn(async move { locked(&store)?.save_groups(&cwd, &groups) });
-            if let Err(error) = work.await {
-                let _ = this.update(cx, |this, cx| {
-                    this.error = Some(error);
-                    cx.notify();
-                });
-            }
         }));
     }
 }
