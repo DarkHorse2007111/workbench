@@ -216,6 +216,14 @@ impl AgentPanels {
         changed.dedup();
         changed
     }
+    /// Step bookkeeping and live scroll handles are keyed by source index, so
+    /// renumbered or evicted rows only ever build new keys and orphan the old
+    /// ones. Drop them; the reader's disclosure choices in `parts` stay.
+    pub(super) fn forget_steps(&mut self) {
+        self.scrolls = HashMap::new();
+        self.groups = HashMap::new();
+        self.arrivals = HashMap::new();
+    }
     pub(super) fn settle(&mut self) {
         self.arrivals.clear();
         for part in self.parts.values_mut() {

@@ -312,6 +312,11 @@ impl TranscriptView {
         self.phase_layouts.clear();
         self.selection.clear();
         self.outline = Default::default();
+        // Keyed by source index and rebuilt lazily by the next render; the
+        // old keys would otherwise stay behind for the life of the view.
+        self.phase_tiles.clear();
+        self.work_tiles.clear();
+        self.agent_panels.forget_steps();
     }
     /// Forget older pages; the next history numbers rows from the window again.
     fn drop_older_history(&mut self) {
@@ -434,6 +439,9 @@ impl TranscriptView {
         self.hovered_prompt_actions = None;
         self.action_anchors = HashMap::new();
         self.outline = Default::default();
+        self.phase_tiles = HashMap::new();
+        self.work_tiles = HashMap::new();
+        self.agent_panels.forget_steps();
         self.reflow = Default::default();
         self.follow = Default::default();
         // A running syntax task owns its input until completion; its old epoch
