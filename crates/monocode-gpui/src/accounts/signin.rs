@@ -37,11 +37,11 @@ impl Accounts {
             .is_some_and(|s| !s.complete && s.error.is_none());
         let disabled = auth_running || complete || self.working;
         let label: SharedString = if running {
-            "Waiting for browser…".into()
+            crate::i18n::t("settings.accounts.waiting").into()
         } else if complete {
-            "Signed in".into()
+            crate::i18n::t("signin.signed_in").into()
         } else {
-            format!("Sign in to {}", kind.label()).into()
+            crate::i18n::tf("signin.sign_in_to", &[("provider", kind.label())]).into()
         };
         let click_id = id.to_owned();
         let keyboard_id = id.to_owned();
@@ -51,9 +51,9 @@ impl Accounts {
             .id("footer-provider-signin-panel")
             .role(Role::Status)
             .aria_label(if complete {
-                "Signed in"
+                crate::i18n::t("signin.signed_in")
             } else {
-                "Authentication required"
+                crate::i18n::t("settings.accounts.auth_required")
             })
             .min_h(px(272.))
             .px(px(20.))
@@ -84,9 +84,9 @@ impl Accounts {
                     .font_weight(FontWeight::MEDIUM)
                     .text_center()
                     .child(if complete {
-                        format!("Signed in to {}", kind.label())
+                        crate::i18n::tf("settings.accounts.signed_in", &[("provider", kind.label())])
                     } else {
-                        "Authentication required".into()
+                        crate::i18n::t("settings.accounts.auth_required").into()
                     }),
             )
             .child(
@@ -98,9 +98,9 @@ impl Accounts {
                     .text_color(content(0.45))
                     .text_center()
                     .child(if complete {
-                        "You can retry your last message now.".into()
+                        crate::i18n::t("settings.accounts.retry_message").into()
                     } else {
-                        format!("Sign in to continue using {}.", kind.label())
+                        crate::i18n::tf("signin.sign_in_continue", &[("provider", kind.label())])
                     }),
             )
             .child(
@@ -166,7 +166,7 @@ impl Accounts {
                     div()
                         .id("footer-provider-auth-cancel")
                         .role(Role::Button)
-                        .aria_label("Cancel sign-in")
+                        .aria_label(crate::i18n::t("signin.cancel_aria"))
                         .mt(px(8.))
                         .px(px(8.))
                         .py(px(2.))
@@ -176,7 +176,7 @@ impl Accounts {
                         .text_color(content(0.5))
                         .cursor_pointer()
                         .hover(|s| s.text_color(content(0.8)))
-                        .child("Cancel")
+                        .child(crate::i18n::t("common.cancel"))
                         .on_click(cx.listener(|this, _, _, cx| this.cancel_auth(cx))),
                 )
             })

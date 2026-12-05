@@ -337,9 +337,7 @@ impl Conversation {
         self.save_follow_ups(cx);
         self.catalog_epoch += 1;
         self.catalog.clear();
-        self.status =
-            "This provider account is no longer signed in. Choose another account to continue."
-                .into();
+        self.status = crate::i18n::t("accounts.signed_out_status").into();
         cx.notify();
     }
     pub(crate) fn account_authenticated(&mut self, cx: &mut Context<Self>) {
@@ -398,7 +396,7 @@ impl Conversation {
             controls = controls.child(
                 usage_button(
                     "usage-account-picker",
-                    "Choose another account",
+                    crate::i18n::t("accounts.choose_another"),
                     false,
                     switching,
                     mono,
@@ -413,11 +411,11 @@ impl Conversation {
                 })
                 .child(self.account_anchor.probe())
                 .child(if switching {
-                    "Switching…"
+                    crate::i18n::t("accounts.switching")
                 } else if mono {
-                    "Choose another account"
+                    crate::i18n::t("accounts.choose_another")
                 } else {
-                    "Switch account"
+                    crate::i18n::t("accounts.switch_account")
                 })
                 .child(icon("chevron-down", 12.).text_color(content(0.5)))
                 .when(!switching, |d| {
@@ -429,19 +427,19 @@ impl Conversation {
         }
         let resume = if waiting {
             if armed {
-                "Resuming at reset"
+                crate::i18n::t("accounts.resuming_at_reset")
             } else {
-                "Resume at reset"
+                crate::i18n::t("accounts.resume_at_reset")
             }
         } else {
-            "Resume"
+            crate::i18n::t("accounts.resume")
         };
         controls = controls
             .child(
                 usage_button(
                     "resume-usage-limit",
                     if waiting && armed {
-                        "Cancel the automatic resume"
+                        crate::i18n::t("accounts.cancel_auto_resume")
                     } else {
                         resume
                     },
@@ -625,7 +623,7 @@ fn usage_button(
 pub(super) fn usage_reset_label(limit: &Limit, now: i64) -> Option<String> {
     limit.resets_at.map(|at| {
         if at <= now {
-            return "Limit has reset".to_owned();
+            return crate::i18n::t("accounts.limit_has_reset").to_owned();
         }
         let when = chrono::DateTime::from_timestamp_millis(at)
             .map(|d| {
@@ -640,14 +638,15 @@ pub(super) fn usage_reset_label(limit: &Limit, now: i64) -> Option<String> {
                     .to_string()
             })
             .unwrap_or_default();
-        format!(
-            "Resets {when} · in {}",
-            usage::Window {
-                used_percent: 100.,
-                minutes: 300,
-                resets_at: Some(at)
-            }
-            .countdown(now)
+        let countdown = usage::Window {
+            used_percent: 100.,
+            minutes: 300,
+            resets_at: Some(at),
+        }
+        .countdown(now);
+        crate::i18n::tf(
+            "accounts.resets_at",
+            &[("when", &when), ("countdown", &countdown)],
         )
     })
 }

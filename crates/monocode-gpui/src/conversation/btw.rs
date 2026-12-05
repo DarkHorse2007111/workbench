@@ -24,7 +24,6 @@ const CLOSE_MS: f32 = 260.;
 const OPEN_EASE: fx::Ease = (0.22, 1., 0.36, 1.);
 const CLOSE_EASE: fx::Ease = (0.4, 0., 0.2, 1.);
 const BURST_MS: f32 = 1900.;
-const MODEL_NOTE: &str = "Answer side questions with another model.";
 const BLOCK_CHARS: usize = 8_000;
 
 fn supported(kind: Kind) -> bool {
@@ -490,7 +489,7 @@ impl Btw {
                     title: if *selection {
                         monocode_core::notes::title(text)
                     } else {
-                        "Side question".into()
+                        crate::i18n::t("conv_extra.btw.note_title").into()
                     },
                     body: text.clone(),
                     tags: Vec::new(),
@@ -720,8 +719,8 @@ impl Btw {
                 provider::run(Request { kind:provider, binary, cwd:cwd.into(), prompt, provider_id:None, model, settings }, cancel.clone(), |events| {
                     for event in events {
                         match event {
-                            Event::Text(text) => tx.send_blocking(Stream::Text(text)).map_err(|_| "Side question closed".to_owned())?,
-                            Event::Tool(_) | Event::Approval(_) | Event::Question(_) => return Err("The side-question provider attempted to use tools or request input.".into()),
+                            Event::Text(text) => tx.send_blocking(Stream::Text(text)).map_err(|_| crate::i18n::t("conv_extra.btw.closed").to_owned())?,
+                            Event::Tool(_) | Event::Approval(_) | Event::Question(_) => return Err(crate::i18n::t("conv_extra.btw.tools_not_allowed").into()),
                             _ => {}
                         }
                     }
@@ -834,7 +833,9 @@ impl Btw {
     /// The response menu's model rows for the side thread's own provider:
     /// each model, with its reasoning efforts in a submenu.
     fn model_items(&self, result: Result<Vec<Model>, String>) -> Vec<MenuItem> {
-        let mut items = vec![MenuItem::Note(MODEL_NOTE.into())];
+        let mut items = vec![MenuItem::Note(
+            crate::i18n::t("conv_extra.btw.model_note").into(),
+        )];
         let Some(thread) = self.active() else {
             return items;
         };
@@ -843,7 +844,7 @@ impl Btw {
             Ok(models) => models,
             Err(error) => {
                 items.push(MenuItem::Note(
-                    format!("Couldn't load models: {error}").into(),
+                    crate::i18n::tf("error.load_models", &[("error", &error.to_string())]).into(),
                 ));
                 return items;
             }
@@ -876,7 +877,7 @@ impl Btw {
             .checked(selected);
             if !model.efforts.is_empty() {
                 let mut efforts = vec![
-                    MenuAction::new(target(None), "Default")
+                    MenuAction::new(target(None), crate::i18n::t("effort.default"))
                         .checked(selected && thread.effort.is_none()),
                 ];
                 efforts.extend(model.efforts.iter().map(|effort| {
@@ -888,7 +889,9 @@ impl Btw {
             items.push(option.into());
         }
         if items.len() == 1 {
-            items.push(MenuItem::Note("No models are available.".into()));
+            items.push(MenuItem::Note(
+                crate::i18n::t("conv_extra.btw.no_models").into(),
+            ));
         }
         items
     }
@@ -914,8 +917,8 @@ impl Btw {
         let items = match cached {
             Some(models) => self.model_items(Ok(models)),
             None => vec![
-                MenuItem::Note(MODEL_NOTE.into()),
-                MenuItem::Note("Loading models…".into()),
+                MenuItem::Note(crate::i18n::t("conv_extra.btw.model_note").into()),
+                MenuItem::Note(crate::i18n::t("picker.models.loading").into()),
             ],
         };
         let menu = cx.new(|cx| {
@@ -1041,7 +1044,7 @@ fn compact_question(text: Option<&str>) -> String {
     let compact = text
         .map(|text| text.split_whitespace().collect::<Vec<_>>().join(" "))
         .filter(|text| !text.is_empty())
-        .unwrap_or_else(|| "New question".into());
+        .unwrap_or_else(|| crate::i18n::t("conv_extra.btw.new_question").into());
     if compact.chars().count() > 48 {
         format!("{}…", bounded(&compact, 45))
     } else {
@@ -1191,7 +1194,11 @@ impl Btw {
                         div()
                             .id(format!("btw-tab-{id}"))
                             .role(Role::Tab)
-                            .aria_label(question.unwrap_or("New question").to_owned())
+                            .aria_label(
+                                question
+                                    .unwrap_or(crate::i18n::t("conv_extra.btw.new_question"))
+                                    .to_owned(),
+                            )
                             .aria_selected(selected)
                             .cursor_pointer()
                             .h_full()
@@ -1214,9 +1221,9 @@ impl Btw {
                             .id(format!("btw-remove-{remove_id}"))
                             .role(Role::Button)
                             .aria_label(if persisted {
-                                format!("Delete “{label}”")
+                                crate::i18n::tf("conv_extra.btw.delete_tab", &[("label", &label)])
                             } else {
-                                "Discard new question".into()
+                                crate::i18n::t("conv_extra.btw.discard_new").into()
                             })
                             .cursor_pointer()
                             .mr(px(4.))
@@ -1253,7 +1260,7 @@ impl Btw {
                 div()
                     .id("btw-tabs")
                     .role(Role::TabList)
-                    .aria_label("Side questions")
+                    .aria_label(crate::i18n::t("conv_extra.btw.tabs_aria"))
                     .flex_1()
                     .min_w_0()
                     .flex()
@@ -1263,13 +1270,18 @@ impl Btw {
                     .children(tabs),
             )
             .child(
-                header_button("btw-new", "New side question", "plus", 14.)
-                    .on_click(cx.listener(|this, _, _, cx| this.new_thread(cx))),
+                header_button(
+                    "btw-new",
+                    crate::i18n::t("conv_extra.btw.new_aria"),
+                    "plus",
+                    14.,
+                )
+                .on_click(cx.listener(|this, _, _, cx| this.new_thread(cx))),
             )
             .child(
                 header_button(
                     "btw-close",
-                    "Back to the conversation (Esc)",
+                    crate::i18n::t("conv_extra.btw.close_aria"),
                     "chevron-down",
                     16.,
                 )
@@ -1288,9 +1300,9 @@ impl Btw {
                     .clone()
                     .filter(|e| !e.is_empty())
                     .unwrap_or_else(|| {
-                        format!(
-                            "{} could not answer this side question.",
-                            Kind::from_id(&thread.provider).label()
+                        crate::i18n::tf(
+                            "conv_extra.btw.provider_failed",
+                            &[("provider", Kind::from_id(&thread.provider).label())],
                         )
                     })
             });
@@ -1319,7 +1331,7 @@ impl Btw {
                                     .text_size(px(10.))
                                     .font_weight(gpui::FontWeight::MEDIUM)
                                     .text_color(red(0xfecaca, 0.7))
-                                    .child("COULDN’T FINISH"),
+                                    .child(crate::i18n::t("conv_extra.btw.couldnt_finish")),
                             )
                             .child(
                                 div()
@@ -1335,7 +1347,7 @@ impl Btw {
                             div()
                                 .id("btw-retry")
                                 .role(Role::Button)
-                                .aria_label("Retry side question")
+                                .aria_label(crate::i18n::t("conv_extra.btw.retry_aria"))
                                 .cursor_pointer()
                                 .flex_shrink_0()
                                 .h(px(24.))
@@ -1350,7 +1362,7 @@ impl Btw {
                                 .hover(|s| s.bg(red(0xfecaca, 0.1)).text_color(red(0xfef2f2, 1.)))
                                 .when(running, |d| d.opacity(0.5))
                                 .child(icon("refresh-cw", 12.))
-                                .child("Retry")
+                                .child(crate::i18n::t("common.retry"))
                                 .on_click(cx.listener(|this, _, _, cx| this.retry(cx))),
                         )
                     }),
@@ -1374,7 +1386,12 @@ impl Btw {
                     ),
                 )
             })
-            .unwrap_or_else(|| (self.target.provider.id().into(), "Model".into()));
+            .unwrap_or_else(|| {
+                (
+                    self.target.provider.id().into(),
+                    crate::i18n::t("composer.model").into(),
+                )
+            });
         let focused = self.input.focus_handle(cx).is_focused(window);
         div().flex_shrink_0().px(px(6.)).pb(px(6.)).child(
             div()
@@ -1409,7 +1426,7 @@ impl Btw {
                         .px_2()
                         .pb(px(10.))
                         .child(
-                            tool_pill("btw-model", "Model")
+                            tool_pill("btw-model", crate::i18n::t("composer.model"))
                                 .min_w_0()
                                 .max_w(px(220.))
                                 .flex_shrink(1.)
@@ -1443,7 +1460,11 @@ impl Btw {
                         .child(
                             send_button(
                                 "btw-send",
-                                if running { "Stop" } else { "Send" },
+                                if running {
+                                    crate::i18n::t("composer.stop")
+                                } else {
+                                    crate::i18n::t("composer.send")
+                                },
                                 running,
                                 "send",
                                 running || can_submit,
@@ -1508,7 +1529,7 @@ impl Render for Btw {
             .flex()
             .flex_col()
             .role(Role::Dialog)
-            .aria_label("By-the-way conversations")
+            .aria_label(crate::i18n::t("conv_extra.btw.sheet_aria"))
             .when(open, |d| {
                 d.on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             })
@@ -1855,8 +1876,7 @@ impl Conversation {
         }
         self.attach_account(cx);
         let Some(target) = self.btw_target(cx) else {
-            self.status =
-                "Finish a supported conversation turn before asking a side question.".into();
+            self.status = crate::i18n::t("conv_extra.btw.need_turn").into();
             cx.notify();
             return false;
         };

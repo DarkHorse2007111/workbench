@@ -216,7 +216,7 @@ pub(crate) fn summary(tools: &[ToolCall], live: bool) -> (String, &'static str) 
                 .unwrap_or("")
                 .to_owned()
         } else {
-            format!("{} files", paths.len())
+            crate::i18n::tf("activity_ui.n_files", &[("count", &paths.len().to_string())])
         }
     };
     let title = order
@@ -224,70 +224,88 @@ pub(crate) fn summary(tools: &[ToolCall], live: bool) -> (String, &'static str) 
         .map(|kind| {
             let live = *kind == current;
             match *kind {
-                "research" if searches > 0 && !reads.is_empty() => if live {
-                    "Exploring the project"
+                "research" if searches > 0 && !reads.is_empty() => crate::i18n::t(if live {
+                    "activity_ui.exploring_project"
                 } else {
-                    "Explored the project"
-                }
+                    "activity_ui.explored_project"
+                })
                 .into(),
-                "research" if !reads.is_empty() => format!(
-                    "{} {}",
-                    if live { "Reading" } else { "Read" },
-                    file_label(&reads)
+                "research" if !reads.is_empty() => crate::i18n::tf(
+                    if live {
+                        "activity_ui.reading"
+                    } else {
+                        "activity_ui.read"
+                    },
+                    &[("target", &file_label(&reads))],
                 ),
-                "research" => if live {
-                    "Searching the project"
+                "research" => crate::i18n::t(if live {
+                    "activity_ui.searching_project"
                 } else {
-                    "Searched the project"
-                }
+                    "activity_ui.searched_project"
+                })
                 .into(),
-                "edit" => format!(
-                    "{} {}",
-                    if live { "Editing" } else { "Edited" },
-                    file_label(&edits)
-                ),
-                "run" => format!(
-                    "{} {}",
-                    if live { "Running" } else { "Ran" },
-                    if commands == 1 {
-                        "a command".into()
+                "edit" => crate::i18n::tf(
+                    if live {
+                        "activity_ui.editing"
                     } else {
-                        format!("{commands} commands")
-                    }
+                        "activity_ui.edited"
+                    },
+                    &[("target", &file_label(&edits))],
                 ),
-                "visual" if charts == 0 => if live {
-                    "Planning a chart"
+                "run" => match (live, commands == 1) {
+                    (true, true) => crate::i18n::t("activity_ui.running_command").into(),
+                    (true, false) => crate::i18n::tf(
+                        "activity_ui.running_commands",
+                        &[("count", &commands.to_string())],
+                    ),
+                    (false, true) => crate::i18n::t("activity_ui.ran_command").into(),
+                    (false, false) => crate::i18n::tf(
+                        "activity_ui.ran_commands",
+                        &[("count", &commands.to_string())],
+                    ),
+                },
+                "visual" if charts == 0 => crate::i18n::t(if live {
+                    "activity_ui.planning_chart"
                 } else {
-                    "Planned a chart"
-                }
+                    "activity_ui.planned_chart"
+                })
                 .into(),
-                "visual" => format!(
-                    "{} {}",
-                    if live { "Drawing" } else { "Drew" },
-                    if charts == 1 {
-                        "a chart".into()
-                    } else {
-                        format!("{charts} charts")
-                    }
-                ),
-                "agent" => format!(
-                    "{} {}",
-                    if live { "Running" } else { "Ran" },
-                    if agents == 1 {
-                        "a subagent".into()
-                    } else {
-                        format!("{agents} subagents")
-                    }
-                ),
-                _ => format!(
-                    "{} {}",
-                    if live { "Running" } else { "Ran" },
-                    if others == 1 {
-                        "a tool".into()
-                    } else {
-                        format!("{others} tools")
-                    }
-                ),
+                "visual" => match (live, charts == 1) {
+                    (true, true) => crate::i18n::t("activity_ui.drawing_chart").into(),
+                    (true, false) => crate::i18n::tf(
+                        "activity_ui.drawing_charts",
+                        &[("count", &charts.to_string())],
+                    ),
+                    (false, true) => crate::i18n::t("activity_ui.drew_chart").into(),
+                    (false, false) => crate::i18n::tf(
+                        "activity_ui.drew_charts",
+                        &[("count", &charts.to_string())],
+                    ),
+                },
+                "agent" => match (live, agents == 1) {
+                    (true, true) => crate::i18n::t("activity_ui.running_subagent").into(),
+                    (true, false) => crate::i18n::tf(
+                        "activity_ui.running_subagents",
+                        &[("count", &agents.to_string())],
+                    ),
+                    (false, true) => crate::i18n::t("activity_ui.ran_subagent").into(),
+                    (false, false) => crate::i18n::tf(
+                        "activity_ui.ran_subagents",
+                        &[("count", &agents.to_string())],
+                    ),
+                },
+                _ => match (live, others == 1) {
+                    (true, true) => crate::i18n::t("activity_ui.running_tool").into(),
+                    (true, false) => crate::i18n::tf(
+                        "activity_ui.running_tools",
+                        &[("count", &others.to_string())],
+                    ),
+                    (false, true) => crate::i18n::t("activity_ui.ran_tool").into(),
+                    (false, false) => crate::i18n::tf(
+                        "activity_ui.ran_tools",
+                        &[("count", &others.to_string())],
+                    ),
+                },
             }
         })
         .collect::<Vec<String>>()

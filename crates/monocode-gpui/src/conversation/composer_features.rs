@@ -67,7 +67,7 @@ impl Conversation {
     }
     pub(crate) fn toggle_mode(&mut self, id: &str, cx: &mut Context<Self>) {
         if self.is_remote() && matches!(id, "operator" | "orchestrator") {
-            self.status = "This mode is not available on remote projects.".into();
+            self.status = crate::i18n::t("composer.remote_mode_unavailable").into();
             cx.notify();
             return;
         }
@@ -164,7 +164,7 @@ impl Conversation {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Attach files".into()),
+            prompt: Some(crate::i18n::t("composer.attach_files").into()),
         });
         cx.spawn(async move |this, cx| {
             if let Ok(Ok(Some(paths))) = paths.await {
@@ -214,7 +214,7 @@ impl Conversation {
                 || images.iter().map(|i| i.bytes().len() as u64).sum::<u64>()
                     > monocode_core::composer::MAX_EMBED_BYTES
             {
-                return Err("Attach up to 20 files totalling 20 MB.".to_owned());
+                return Err(crate::i18n::t("composer.attach_limit").to_owned());
             }
             // Kept with the conversation so deleting it removes them.
             let root = locked(&store)?
@@ -573,9 +573,9 @@ impl Conversation {
                         .flex()
                         .gap_2()
                         .child(
-                            tool_pill("start-orchestration", "Start agents")
+                            tool_pill("start-orchestration", crate::i18n::t("composer.start_agents"))
                                 .bg(content(0.1))
-                                .child("Start agents")
+                                .child(crate::i18n::t("composer.start_agents"))
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     if let Some(plan) = this.orchestration_plan.clone() {
                                         cx.emit(StartOrchestration(plan));
@@ -583,8 +583,8 @@ impl Conversation {
                                 })),
                         )
                         .child(
-                            tool_pill("dismiss-orchestration", "Dismiss plan")
-                                .child("Dismiss")
+                            tool_pill("dismiss-orchestration", crate::i18n::t("composer.dismiss_plan"))
+                                .child(crate::i18n::t("composer.dismiss"))
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     this.orchestration_plan = None;
                                     cx.notify();
@@ -597,8 +597,8 @@ impl Conversation {
             card = card
                 .child(div().text_color(tint(AMBER_400, 0.9)).child(error.clone()))
                 .child(
-                    tool_pill("dismiss-plan-error", "Dismiss")
-                        .child("Dismiss")
+                    tool_pill("dismiss-plan-error", crate::i18n::t("composer.dismiss"))
+                        .child(crate::i18n::t("composer.dismiss"))
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.orchestration_error = None;
                             cx.notify();
@@ -609,8 +609,8 @@ impl Conversation {
             card = card
                 .child(div().text_color(content(0.6)).child(progress.clone()))
                 .child(
-                    tool_pill("stop-orchestration", "Stop agents")
-                        .child("Stop agents")
+                    tool_pill("stop-orchestration", crate::i18n::t("composer.stop_agents"))
+                        .child(crate::i18n::t("composer.stop_agents"))
                         .on_click(cx.listener(|_, _, _, cx| cx.emit(StopOrchestration))),
                 );
         }

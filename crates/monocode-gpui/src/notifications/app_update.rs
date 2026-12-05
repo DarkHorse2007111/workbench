@@ -60,7 +60,10 @@ impl Render for InstalledUpdateNotice {
         let Some(version) = self.version.clone() else {
             return div().into_any_element();
         };
-        let label = format!("Updated to {version}");
+        let label = crate::i18n::tf(
+            "notifications.app_update.updated_to",
+            &[("version", &version)],
+        );
         div()
             .id("installed-update-notice")
             .role(Role::Status)
@@ -114,7 +117,7 @@ impl Render for InstalledUpdateNotice {
                                     .mt(px(2.))
                                     .text_size(px(11.))
                                     .text_color(content(0.5))
-                                    .child("What's new"),
+                                    .child(crate::i18n::t("settings.general.whats_new")),
                             ),
                     ),
             )
@@ -122,7 +125,7 @@ impl Render for InstalledUpdateNotice {
                 div()
                     .id("dismiss-installed-update")
                     .role(Role::Button)
-                    .aria_label("Dismiss update notification")
+                    .aria_label(crate::i18n::t("notifications.app_update.dismiss_aria"))
                     .debug_selector(|| "dismiss-installed-update".into())
                     // The X sits over the clickable card; keep its click from opening What's new.
                     .block_mouse_except_scroll()
@@ -268,7 +271,7 @@ impl Render for WhatsNew {
                 div()
                     .text_size(px(13.))
                     .text_color(content(0.6))
-                    .child("Release notes for this version are not available in this build."),
+                    .child(crate::i18n::t("notifications.app_update.no_release_notes")),
             );
         }
         for (ix, row) in self.rows.iter().enumerate() {
@@ -285,7 +288,7 @@ impl Render for WhatsNew {
         div()
             .id("whats-new-dialog")
             .role(Role::Dialog)
-            .aria_label("What's new")
+            .aria_label(crate::i18n::t("settings.general.whats_new"))
             .relative()
             .w(px(512.))
             .max_w_full()
@@ -316,7 +319,7 @@ impl Render for WhatsNew {
                                 div()
                                     .text_size(px(16.))
                                     .font_weight(FontWeight::SEMIBOLD)
-                                    .child("What's new"),
+                                    .child(crate::i18n::t("settings.general.whats_new")),
                             )
                             .child(
                                 div()
@@ -330,7 +333,7 @@ impl Render for WhatsNew {
                         div()
                             .id("close-whats-new")
                             .role(Role::Button)
-                            .aria_label("Close")
+                            .aria_label(crate::i18n::t("common.close"))
                             .cursor_pointer()
                             .size(px(24.))
                             .flex()

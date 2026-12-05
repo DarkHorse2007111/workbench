@@ -596,11 +596,11 @@ impl Completion {
                         server.provider,
                         server.scope,
                         if server.provider != self.provider.id() {
-                            "Different provider"
+                            crate::i18n::t("composer_completion.mcp_different_provider")
                         } else if !server.enabled {
-                            "Disabled in provider configuration"
+                            crate::i18n::t("composer_completion.mcp_disabled")
                         } else {
-                            "Configured for this provider"
+                            crate::i18n::t("composer_completion.mcp_configured")
                         }
                     ),
                     insertion: String::new(),
@@ -664,46 +664,58 @@ impl Completion {
             for (order, (id, label, detail)) in [
                 (
                     "draft",
-                    "Draft",
-                    "Save this message without starting the agent",
+                    crate::i18n::t("composer.add.draft"),
+                    crate::i18n::t("composer.add.draft_desc"),
                 ),
                 (
                     "orchestrator",
-                    "Orchestrator",
-                    "Plan and coordinate agent work",
+                    crate::i18n::t("composer.add.orchestrator"),
+                    crate::i18n::t("composer.add.orchestrator_desc"),
                 ),
                 (
                     "operator",
-                    "Operator",
-                    "Give this thread access to MonoCode",
+                    crate::i18n::t("composer.add.operator"),
+                    crate::i18n::t("composer.add.operator_desc"),
                 ),
-                ("plan", "Plan mode", "Review a plan before building"),
+                (
+                    "plan",
+                    crate::i18n::t("composer.add.plan"),
+                    crate::i18n::t("composer.add.plan_desc"),
+                ),
                 (
                     "btw",
-                    "Side question",
-                    "Ask a read-only side question about the current turn",
+                    crate::i18n::t("composer_completion.cmd.btw"),
+                    crate::i18n::t("composer_completion.cmd.btw_desc"),
                 ),
                 (
                     "compact",
-                    "Compact context",
-                    "Summarize older conversation context to free space",
+                    crate::i18n::t("composer_completion.cmd.compact"),
+                    crate::i18n::t("composer_completion.cmd.compact_desc"),
                 ),
                 (
                     "add-to-folder",
-                    "Add to folder",
-                    "Place this session in an existing or new sidebar folder",
+                    crate::i18n::t("composer_completion.cmd.add_to_folder"),
+                    crate::i18n::t("composer_completion.cmd.add_to_folder_desc"),
                 ),
-                ("mcp", "MCP server", "Find an MCP server for this message"),
-                ("stage", "Stage", "Stage only this session's changes"),
+                (
+                    "mcp",
+                    crate::i18n::t("composer_completion.cmd.mcp"),
+                    crate::i18n::t("composer_completion.cmd.mcp_desc"),
+                ),
+                (
+                    "stage",
+                    crate::i18n::t("docs.stage"),
+                    crate::i18n::t("composer_completion.cmd.stage_desc"),
+                ),
                 (
                     "commit",
-                    "Commit",
-                    "Stage and commit this session's changes",
+                    crate::i18n::t("docs.commit"),
+                    crate::i18n::t("composer_completion.cmd.commit_desc"),
                 ),
                 (
                     "visualize",
-                    "Visualize",
-                    "Create an inline visual of this topic or a specific request",
+                    crate::i18n::t("composer_completion.cmd.visualize"),
+                    crate::i18n::t("composer_completion.cmd.visualize_desc"),
                 ),
             ]
             .into_iter()
@@ -1023,15 +1035,15 @@ impl Render for Completion {
                 .collect();
             let weak = cx.weak_entity();
             let title = if self.mcp_open {
-                "MCP SERVERS"
+                crate::i18n::t("composer_completion.section.mcp")
             } else if self
                 .token
                 .as_ref()
                 .is_some_and(|t| t.trigger == Trigger::Mention)
             {
-                "FILES & NOTES"
+                crate::i18n::t("composer_completion.section.files_notes")
             } else {
-                "SKILLS & COMMANDS"
+                crate::i18n::t("composer_completion.section.skills_commands")
             };
             let anchor = if self.composer_anchor.get().is_some() {
                 self.composer_anchor.clone()
@@ -1115,11 +1127,13 @@ impl Render for Completion {
                                         .text_size(px(12.))
                                         .text_color(content(0.45))
                                         .child(SharedString::from(if self.loading {
-                                            "Loading…".to_owned()
+                                            crate::i18n::t("docs.loading").to_owned()
                                         } else {
                                             self.error
                                                 .clone()
-                                                .unwrap_or_else(|| "No matches".into())
+                                                .unwrap_or_else(|| {
+                                                    crate::i18n::t("quick.no_matches").into()
+                                                })
                                         })),
                                 )
                             })
@@ -1134,7 +1148,7 @@ impl Render for Completion {
                                     .border_color(content(0.07))
                                     .text_size(px(10.))
                                     .text_color(content(0.35))
-                                    .child("↑ ↓ navigate    ↵ / Tab select    Esc dismiss"),
+                                    .child(crate::i18n::t("composer_completion.hint")),
                             ),
                     ),
             );

@@ -25,7 +25,10 @@ impl Monos {
         cx.spawn(async move |this, cx| {
             let files = work.await?;
             this.update(cx, |this, cx| {
-                let mono = this.roster.get_mut(&id).ok_or("Mono no longer exists")?;
+                let mono = this
+                    .roster
+                    .get_mut(&id)
+                    .ok_or(crate::i18n::t("monos.files.mono_missing"))?;
                 mono.name.clear();
                 let key = format!("{id}:SOUL.md");
                 this.fields.remove(&format!("file:{key}"));
@@ -75,7 +78,7 @@ impl Monos {
                 cx,
             );
             editor.update(cx, |v, cx| {
-                v.set_placeholder("Who it is, and what it should always keep in mind", cx)
+                v.set_placeholder(crate::i18n::t("monos.files.soul_placeholder"), cx)
             });
             let focus = editor.focus_handle(cx);
             div()
@@ -100,7 +103,7 @@ impl Monos {
                 .text_center()
                 .text_size(px(12.))
                 .text_color(content(0.45))
-                .child("Loading…")
+                .child(crate::i18n::t("monos.files.loading"))
                 .into_any_element()
         };
         let _ = mono;
@@ -111,7 +114,7 @@ impl Monos {
             .min_h_0()
             .flex()
             .flex_col()
-            .child(Self::settings_page_header("Soul"))
+            .child(Self::settings_page_header(crate::i18n::t("monos.files.soul")))
             .child(body)
             .into_any_element()
     }
@@ -180,8 +183,9 @@ impl Monos {
                             this.reload_files(&id, cx);
                         }
                         Err(e) => {
-                            this.error = Some(format!(
-                                "Could not save: {e}. Your edits are still in the editor."
+                            this.error = Some(crate::i18n::tf(
+                                "monos.files.save_error",
+                                &[("error", &e)],
                             ))
                         }
                     }
@@ -221,9 +225,12 @@ impl Monos {
     ) {
         let prompt = window.prompt(
             gpui::PromptLevel::Warning,
-            "Reset conversation?",
-            Some("The chat will be cleared. Its soul, memory and habits stay."),
-            &["Cancel", "Reset"],
+            crate::i18n::t("monos.files.reset_conversation_title"),
+            Some(crate::i18n::t("monos.files.reset_conversation_detail")),
+            &[
+                crate::i18n::t("common.cancel"),
+                crate::i18n::t("monos.files.reset"),
+            ],
             cx,
         );
         let id = id.to_string();
@@ -252,9 +259,12 @@ impl Monos {
     pub(super) fn delete_mono(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
         let prompt = window.prompt(
             gpui::PromptLevel::Warning,
-            "Delete mono?",
-            Some("Its scheduled habits stop. Sessions and notes it created stay saved."),
-            &["Cancel", "Delete"],
+            crate::i18n::t("monos.files.delete_mono_title"),
+            Some(crate::i18n::t("monos.files.delete_mono_detail")),
+            &[
+                crate::i18n::t("common.cancel"),
+                crate::i18n::t("common.delete"),
+            ],
             cx,
         );
         let id = id.to_string();

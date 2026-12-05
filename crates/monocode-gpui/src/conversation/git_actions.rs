@@ -59,18 +59,18 @@ impl GitAction {
     }
     pub(crate) fn label(self) -> &'static str {
         match self {
-            Self::Stage => "Stage",
-            Self::Commit => "Commit",
-            Self::CommitPush => "Commit & push",
-            Self::Push => "Push",
+            Self::Stage => crate::i18n::t("git_actions.stage"),
+            Self::Commit => crate::i18n::t("git_actions.commit"),
+            Self::CommitPush => crate::i18n::t("git_actions.commit_push"),
+            Self::Push => crate::i18n::t("git_actions.push"),
         }
     }
     fn description(self) -> &'static str {
         match self {
-            Self::Stage => "Stage only this session's changes",
-            Self::Commit => "Stage and commit with a written message",
-            Self::CommitPush => "Commit, then push the branch",
-            Self::Push => "Push this session's commits",
+            Self::Stage => crate::i18n::t("git_actions.stage_desc"),
+            Self::Commit => crate::i18n::t("git_actions.commit_desc"),
+            Self::CommitPush => crate::i18n::t("git_actions.commit_push_desc"),
+            Self::Push => crate::i18n::t("git_actions.push_desc"),
         }
     }
     pub(crate) fn icon(self) -> &'static str {
@@ -305,12 +305,9 @@ impl Conversation {
         }
         if !self.git_actions_ready() {
             self.status = if self.busy || !self.follow_ups.state.messages.is_empty() {
-                format!(
-                    "Wait for the current turn and queued messages before /{}.",
-                    action.id()
-                )
+                crate::i18n::tf("git_actions.wait_turn", &[("action", action.id())])
             } else {
-                format!("/{} is not available in this session.", action.id())
+                crate::i18n::tf("git_actions.unavailable", &[("action", action.id())])
             };
             cx.notify();
             return true;
@@ -365,7 +362,7 @@ impl Conversation {
             .child(div().text_size(px(12.)).child(current.label()))
             .on_click(cx.listener(move |this, _, _, cx| this.run_git_action(current, cx)));
         let chevron = segment("git-action-menu")
-            .aria_label("Git actions")
+            .aria_label(crate::i18n::t("git_actions.aria"))
             .aria_expanded(menu_open)
             .relative()
             .px(px(7.))
@@ -380,7 +377,7 @@ impl Conversation {
                 .id("git-actions")
                 .debug_selector(|| "git-actions".into())
                 .role(Role::Group)
-                .aria_label("Git actions")
+                .aria_label(crate::i18n::t("git_actions.aria"))
                 .relative()
                 .h(px(30.))
                 .flex()

@@ -129,13 +129,27 @@ impl TranscriptView {
         let title = peek_item(&key(work))
             .map(|item| item.title.trim().to_owned())
             .filter(|title| !title.is_empty());
-        let label = format!(
-            "Open {} #{} in {}{}",
-            if pr { "pull request" } else { "issue" },
-            work.number,
-            work.repo,
-            title.map(|t| format!(": {t}")).unwrap_or_default()
-        );
+        let kind_noun = if pr {
+            crate::i18n::t("transcript.user_links.pull_request_lower")
+        } else {
+            crate::i18n::t("work_item.issue")
+        };
+        let number = work.number.to_string();
+        let label = match title {
+            Some(t) => crate::i18n::tf(
+                "transcript.user_links.open_aria_titled",
+                &[
+                    ("kind", kind_noun),
+                    ("number", &number),
+                    ("repo", &work.repo),
+                    ("title", &t),
+                ],
+            ),
+            None => crate::i18n::tf(
+                "transcript.user_links.open_aria",
+                &[("kind", kind_noun), ("number", &number), ("repo", &work.repo)],
+            ),
+        };
         let open_url = url.to_owned();
         let hovered = work.clone();
         div()
@@ -169,7 +183,11 @@ impl TranscriptView {
                     )
                     .child(format!(
                         "{} #{}",
-                        if pr { "PR" } else { "Issue" },
+                        if pr {
+                            crate::i18n::t("transcript.user_links.pr_short")
+                        } else {
+                            crate::i18n::t("transcript.user_links.issue_short")
+                        },
                         work.number
                     )),
             )
@@ -350,7 +368,11 @@ impl TranscriptView {
                 .mt(px(8.))
                 .child(headline(format!(
                     "{} #{}",
-                    if pr { "Pull request" } else { "Issue" },
+                    if pr {
+                        crate::i18n::t("notifications.linked_activity.pull_request")
+                    } else {
+                        crate::i18n::t("notifications.linked_activity.issue")
+                    },
                     work.number
                 )))
                 .child(if summary.is_empty() {
@@ -359,9 +381,7 @@ impl TranscriptView {
                         .text_size(px(11.))
                         .line_height(px(11. * 1.625))
                         .text_color(content(0.5))
-                        .child(
-                            "Details aren't available here, but the link can still be opened on GitHub.",
-                        )
+                        .child(crate::i18n::t("transcript.user_links.details_unavailable"))
                 } else {
                     summary_text(summary.clone())
                 })
@@ -515,7 +535,10 @@ impl TranscriptView {
                                 .join(", ");
                             let mut stack = div()
                                 .id("work-item-assignees")
-                                .aria_label(format!("Assigned to {names}"))
+                                .aria_label(crate::i18n::tf(
+                                    "transcript.user_links.assigned_to",
+                                    &[("names", &names)],
+                                ))
                                 .flex_shrink_0()
                                 .flex();
                             for (ix, person) in assignees.iter().take(3).enumerate() {
@@ -642,21 +665,37 @@ fn status(pr: bool, item: Option<&Item>) -> (&'static str, &'static str, Hsla) {
     match item {
         None => (
             open_icon,
-            if pr { "Pull request" } else { "Issue" },
+            if pr {
+                crate::i18n::t("notifications.linked_activity.pull_request")
+            } else {
+                crate::i18n::t("notifications.linked_activity.issue")
+            },
             content(0.5),
         ),
-        Some(item) if item.draft => ("git-pull-request-draft", "Draft", content(0.5)),
-        Some(item) if item.state == "merged" => ("git-merge", "Merged", alpha(rgb(VIOLET), 0.9)),
+        Some(item) if item.draft => (
+            "git-pull-request-draft",
+            crate::i18n::t("transcript.user_links.status_draft"),
+            content(0.5),
+        ),
+        Some(item) if item.state == "merged" => (
+            "git-merge",
+            crate::i18n::t("transcript.user_links.status_merged"),
+            alpha(rgb(VIOLET), 0.9),
+        ),
         Some(item) if item.state == "closed" => (
             if pr {
                 "git-pull-request-closed"
             } else {
                 "circle-x"
             },
-            "Closed",
+            crate::i18n::t("transcript.user_links.status_closed"),
             alpha(rgb(ROSE), 0.9),
         ),
-        Some(_) => (open_icon, "Open", alpha(rgb(EMERALD), 0.9)),
+        Some(_) => (
+            open_icon,
+            crate::i18n::t("transcript.user_links.status_open"),
+            alpha(rgb(EMERALD), 0.9),
+        ),
     }
 }
 
@@ -693,7 +732,7 @@ fn skeleton() -> AnyElement {
     };
     div()
         .id("work-item-loading")
-        .aria_label("Loading GitHub details")
+        .aria_label(crate::i18n::t("transcript.user_links.loading_aria"))
         .mt(px(10.))
         .flex()
         .flex_col()

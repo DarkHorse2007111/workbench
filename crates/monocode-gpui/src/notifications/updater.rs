@@ -79,10 +79,10 @@ impl Updater {
         let setup = (|| {
             let endpoint = option_env!("MONOCODE_NATIVE_UPDATER_ENDPOINT")
                 .filter(|v| !v.is_empty())
-                .ok_or("Automatic updates aren’t configured for this build")?;
+                .ok_or(crate::i18n::t("settings.general.updates_disabled"))?;
             let key = option_env!("MONOCODE_NATIVE_UPDATER_PUBKEY")
                 .filter(|v| !v.is_empty())
-                .ok_or("This build has no update verification key")?;
+                .ok_or(crate::i18n::t("settings.general.update_key_missing"))?;
             Config::new(endpoint, key, version())
         })();
         let (config, message) = match setup {
@@ -176,7 +176,10 @@ impl Updater {
                         };
                         this.message = Some(error.clone());
                         if manual {
-                            cx.emit(Event::Error(format!("Couldn’t check for updates: {error}")));
+                            cx.emit(Event::Error(crate::i18n::tf(
+                                "notifications.updater.check_failed",
+                                &[("error", &error)],
+                            )));
                         }
                     }
                 }
@@ -214,7 +217,9 @@ impl Updater {
                 })?;
                 {
                     let mut gate = gate.lock().unwrap_or_else(|e| e.into_inner());
-                    if gate.quitting { return Err("The app is closing; the update was not installed".into()); }
+                    if gate.quitting {
+                        return Err(crate::i18n::t("notifications.updater.closing_cancelled").into());
+                    }
                     gate.installing = true;
                 }
                 let _ = tx.send_blocking(Progress::Installing);
@@ -257,8 +262,9 @@ impl Updater {
                     if let Err(error) = app_update::schedule_relaunch(&path) {
                         this.phase = Phase::Available;
                         this.message = Some(error.clone());
-                        cx.emit(Event::Error(format!(
-                            "The update was installed. Reopen Monocode Native to finish: {error}"
+                        cx.emit(Event::Error(crate::i18n::tf(
+                            "notifications.updater.relaunch_failed",
+                            &[("error", &error)],
                         )));
                         this.changed(cx);
                     } else {
@@ -269,8 +275,9 @@ impl Updater {
                 Err(error) => {
                     this.phase = Phase::Available;
                     this.message = Some(error.clone());
-                    cx.emit(Event::Error(format!(
-                        "Couldn’t install the update: {error}"
+                    cx.emit(Event::Error(crate::i18n::tf(
+                        "notifications.updater.install_failed",
+                        &[("error", &error)],
                     )));
                     this.changed(cx);
                     if this.gate.lock().unwrap_or_else(|e| e.into_inner()).quitting {
@@ -292,7 +299,7 @@ pub(crate) fn action(entity: &Entity<Updater>, cx: &App) -> Action {
     let state = entity.read(cx);
     match state.phase {
         Phase::Available => Action::Install(state.pending_version()),
-        Phase::Checking => Action::Busy("Checking…".into()),
+        Phase::Checking => Action::Busy(crate::i18n::t("run.checking").into()),
         Phase::Downloading | Phase::Installing => Action::Busy(state.progress_label()),
         Phase::Disabled | Phase::Idle | Phase::Current => Action::Check,
     }
@@ -301,7 +308,7 @@ pub(crate) fn action(entity: &Entity<Updater>, cx: &App) -> Action {
 pub(crate) fn status(entity: &Entity<Updater>, cx: &App) -> Option<String> {
     let state = entity.read(cx);
     match state.phase {
-        Phase::Current => Some("You’re on the latest version.".into()),
+        Phase::Current => Some(crate::i18n::t("settings.general.current").into()),
         Phase::Checking => None,
         _ => state.message.clone(),
     }
@@ -318,11 +325,16 @@ impl Updater {
     }
     fn progress_label(&self) -> String {
         match self.phase {
-            Phase::Installing => "Installing…".into(),
+            Phase::Installing => crate::i18n::t("settings.general.installing").into(),
             _ => self
                 .progress
-                .map(|p| format!("Downloading {p}%"))
-                .unwrap_or_else(|| "Downloading…".into()),
+                .map(|p| {
+                    crate::i18n::tf(
+                        "settings.general.download_progress",
+                        &[("percent", &p.to_string())],
+                    )
+                })
+                .unwrap_or_else(|| crate::i18n::t("settings.general.downloading").into()),
         }
     }
 }
@@ -333,7 +345,8 @@ pub(crate) fn row(entity: Entity<Updater>, cx: &App) -> gpui::AnyElement {
     let available = state.phase == Phase::Available;
     // Matches the desktop footer: one line, accent-tinted until it starts.
     let label = if available {
-        format!("Update to v{}", state.pending_version())
+        let ver = format!("v{}", state.pending_version());
+        crate::i18n::tf("settings.general.update_to", &[("version", &ver)])
     } else {
         state.progress_label()
     };
@@ -404,7 +417,7 @@ pub(crate) fn row(entity: Entity<Updater>, cx: &App) -> gpui::AnyElement {
         );
     if available {
         button = button
-            .aria_label("Install the available Monocode Native update")
+            .aria_label(crate::i18n::t("notifications.updater.install_aria"))
             .cursor_pointer()
             .hover(|s| s.bg(accent_color().opacity(0.2)))
             .on_click(move |_, _, cx| action.update(cx, |updater, cx| updater.install(cx)));

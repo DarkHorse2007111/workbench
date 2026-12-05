@@ -61,10 +61,22 @@ impl Focusable for Notes {
 
 impl Notes {
     pub(crate) fn new(store: Database, cx: &mut Context<Self>) -> Self {
-        let query = cx.new(|cx| Input::field("Filter notes", "Filter notes", content(0.4), cx));
+        let query = cx.new(|cx| {
+            Input::field(
+                crate::i18n::t("notes_ui.filter"),
+                crate::i18n::t("notes_ui.filter"),
+                content(0.4),
+                cx,
+            )
+        });
         query.update(cx, |input, _| input.set_font_size(12.));
         let title = cx.new(|cx| {
-            let mut input = Input::field("Note title", "Untitled", content(0.35), cx);
+            let mut input = Input::field(
+                crate::i18n::t("notes_ui.title_label"),
+                crate::i18n::t("notes_ui.untitled"),
+                content(0.35),
+                cx,
+            );
             input.set_font_size(20.);
             input.set_max_chars(notes::MAX_TITLE);
             input
@@ -77,13 +89,24 @@ impl Notes {
             input
         });
         let tag = cx.new(|cx| {
-            let mut input = Input::field("Add note tag", "Add tag…", content(0.35), cx);
+            let mut input = Input::field(
+                crate::i18n::t("notes_ui.add_tag_aria"),
+                crate::i18n::t("notes_ui.add_tag_placeholder"),
+                content(0.35),
+                cx,
+            );
             input.set_font_size(11.);
             input.set_max_chars(notes::MAX_TAG_LENGTH + 1);
             input
         });
-        let project_query =
-            cx.new(|cx| Input::field("Find project", "Find project…", content(0.4), cx));
+        let project_query = cx.new(|cx| {
+            Input::field(
+                crate::i18n::t("notes_ui.find_project_aria"),
+                crate::i18n::t("notes_ui.find_project_placeholder"),
+                content(0.4),
+                cx,
+            )
+        });
         let subscriptions = vec![
             cx.subscribe(&query, |_, _, _: &input::Changed, cx| cx.notify()),
             cx.subscribe(&title, |this, _, _: &input::Changed, cx| this.edited(cx)),
@@ -308,7 +331,12 @@ impl Notes {
                 self.dirty = false;
                 self.error = None;
             }
-            Err(error) => self.error = Some(format!("Could not save note: {error}")),
+            Err(error) => {
+                self.error = Some(crate::i18n::tf(
+                    "error.save_note",
+                    &[("error", &error.to_string())],
+                ))
+            }
         }
         cx.notify();
     }
@@ -498,7 +526,7 @@ impl Notes {
             }
             if images.is_empty() {
                 return Err(
-                    failure.unwrap_or_else(|| "Drop a PNG, JPG, GIF, WebP, or SVG image.".into())
+                    failure.unwrap_or_else(|| crate::i18n::t("notes_ui.drop_image_formats").into())
                 );
             }
             Ok((id, images))
@@ -622,13 +650,13 @@ impl Notes {
                     div()
                         .id("note-no-project")
                         .role(Role::Button)
-                        .aria_label("No project")
+                        .aria_label(crate::i18n::t("quick.no_project"))
                         .px_2()
                         .py_1p5()
                         .rounded_md()
                         .text_size(px(12.))
                         .hover(|style| style.bg(content(0.08)))
-                        .child("No project")
+                        .child(crate::i18n::t("quick.no_project"))
                         .on_click(cx.listener(|this, _, _, cx| this.move_project("~".into(), cx))),
                 )
                 .child(
@@ -672,7 +700,7 @@ impl Notes {
             .relative()
             .id("note-move-project")
             .role(Role::Button)
-            .aria_label("Move note to project")
+            .aria_label(crate::i18n::t("notes_ui.move_to_project"))
             .rounded_md()
             .px_1p5()
             .py_1()
@@ -689,7 +717,10 @@ impl Notes {
                             .map(|path| self.project_mark(path, 12.))
                             .unwrap_or_else(|| icon("folder", 12.).into_any_element()),
                     )
-                    .child(note.project_name().unwrap_or_else(|| "No project".into()))
+                    .child(
+                        note.project_name()
+                            .unwrap_or_else(|| crate::i18n::t("quick.no_project").into()),
+                    )
                     .child(icon("chevron-down", 11.)),
             )
             .on_click(cx.listener(|this, _, window, cx| {
@@ -707,7 +738,12 @@ impl Notes {
             .items_center()
             .gap_1p5()
             .text_size(px(11.))
-            .child(div().mr(px(2.)).text_color(content(0.45)).child("Tags"))
+            .child(
+                div()
+                    .mr(px(2.))
+                    .text_color(content(0.45))
+                    .child(crate::i18n::t("notes_ui.tags")),
+            )
             .children(note.tags.iter().enumerate().map(|(ix, tag)| {
                 let tag = tag.clone();
                 div()
@@ -726,7 +762,7 @@ impl Notes {
                         div()
                             .id(("remove-note-tag", ix))
                             .role(Role::Button)
-                            .aria_label(format!("Remove #{tag}"))
+                            .aria_label(crate::i18n::tf("notes_ui.remove_tag", &[("tag", &tag)]))
                             .size(px(16.))
                             .flex()
                             .items_center()
@@ -754,7 +790,7 @@ impl Notes {
                 div()
                     .id("note-add-to-chat")
                     .role(Role::Button)
-                    .aria_label("Add to chat")
+                    .aria_label(crate::i18n::t("docs.add_to_chat"))
                     .h(px(28.))
                     .px_3()
                     .rounded_md()
@@ -782,13 +818,13 @@ impl Notes {
                             }
                         }
                     }))
-                    .child("Add to chat"),
+                    .child(crate::i18n::t("docs.add_to_chat")),
             )
             .child(
                 div()
                     .id("delete-note")
                     .role(Role::Button)
-                    .aria_label("Delete note")
+                    .aria_label(crate::i18n::t("notes_ui.delete_note"))
                     .h(px(28.))
                     .px_3()
                     .rounded_md()
@@ -801,7 +837,7 @@ impl Notes {
                     .cursor_pointer()
                     .hover(|style| style.bg(content(0.08)))
                     .child(icon("trash", 14.).text_color(danger))
-                    .child("Delete")
+                    .child(crate::i18n::t("common.delete"))
                     .on_click(cx.listener(|this, _, _, cx| this.delete(cx))),
             )
             .when_some(source, |d, source| {
@@ -809,14 +845,14 @@ impl Notes {
                     div()
                         .id("note-source-session")
                         .role(Role::Button)
-                        .aria_label("Open source conversation")
+                        .aria_label(crate::i18n::t("notes_ui.open_source_conversation"))
                         .rounded_md()
                         .px_2()
                         .py_1()
                         .text_size(px(12.))
                         .text_color(content(0.5))
                         .hover(|style| style.bg(content(0.08)))
-                        .child("Source conversation")
+                        .child(crate::i18n::t("notes_ui.source_conversation"))
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.flush(cx);
                             if this.dirty {
@@ -828,21 +864,23 @@ impl Notes {
                             {
                                 cx.emit(Event::OpenSource(id));
                             } else {
-                                this.error = Some("Source conversation no longer exists.".into());
+                                this.error =
+                                    Some(crate::i18n::t("notes_ui.source_missing").into());
                                 cx.notify();
                             }
                         })),
                 )
             })
             .child(
-                icon_button("copy-note", "Copy note", "response-copy").on_click(move |_, _, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(body.clone()))
-                }),
+                icon_button("copy-note", crate::i18n::t("notes_ui.copy_note"), "response-copy")
+                    .on_click(move |_, _, cx| {
+                        cx.write_to_clipboard(ClipboardItem::new_string(body.clone()))
+                    }),
             );
         let tabs = div()
             .id("note-sections")
             .role(Role::TabList)
-            .aria_label("Note sections")
+            .aria_label(crate::i18n::t("notes_ui.sections"))
             .h(px(36.))
             .flex()
             .items_stretch()
@@ -850,7 +888,11 @@ impl Notes {
             .border_b_1()
             .border_color(content(0.07))
             .children(
-                [(false, "Preview"), (true, "Source")].map(|(source, label)| {
+                [
+                    (false, crate::i18n::t("docs.preview")),
+                    (true, crate::i18n::t("docs.source")),
+                ]
+                .map(|(source, label)| {
                     div()
                         .id(if source {
                             "note-source"
@@ -939,9 +981,9 @@ impl Notes {
                         .text_size(px(12.))
                         .text_color(content(0.7))
                         .child(if self.image_busy {
-                            "Adding images…"
+                            crate::i18n::t("notes_ui.adding_images")
                         } else {
-                            "Drop images here"
+                            crate::i18n::t("notes_ui.drop_images_here")
                         }),
                 )
             });
@@ -974,7 +1016,7 @@ impl Notes {
                                     .text_size(px(12.))
                                     .text_color(content(0.5))
                                     .child(icon("note", 14.))
-                                    .child("Note")
+                                    .child(crate::i18n::t("notes_ui.note_badge"))
                                     .child(div().min_w_0().truncate().child(note.slug.clone()))
                                     .child(project),
                             )
@@ -987,7 +1029,10 @@ impl Notes {
                                 div()
                                     .text_size(px(12.))
                                     .text_color(content(0.5))
-                                    .child(format!("Updated {}", relative_time(note.updated_at))),
+                                    .child(crate::i18n::tf(
+                                        "run.updated",
+                                        &[("when", &relative_time(note.updated_at))],
+                                    )),
                             )
                             .child(tags)
                             .child(actions),
@@ -1314,10 +1359,19 @@ fn project_name(path: &str) -> String {
 fn relative_time(at: i64) -> String {
     let seconds = (monocode_core::time::now_ms() as i64 - at).max(0) / 1000;
     match seconds {
-        0..60 => "now".into(),
-        60..3600 => format!("{}m", seconds / 60),
-        3600..86400 => format!("{}h", seconds / 3600),
-        86400..604800 => format!("{}d", seconds / 86400),
+        0..60 => crate::i18n::t("notes_ui.time_now").into(),
+        60..3600 => crate::i18n::tf(
+            "notes_ui.time_minutes",
+            &[("count", &(seconds / 60).to_string())],
+        ),
+        3600..86400 => crate::i18n::tf(
+            "notes_ui.time_hours",
+            &[("count", &(seconds / 3600).to_string())],
+        ),
+        86400..604800 => crate::i18n::tf(
+            "notes_ui.time_days",
+            &[("count", &(seconds / 86400).to_string())],
+        ),
         _ => chrono::DateTime::from_timestamp_millis(at)
             .map(|date| date.format("%b %-d").to_string())
             .unwrap_or_default(),

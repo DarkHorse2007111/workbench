@@ -518,7 +518,7 @@ impl Shell {
                 let _ = this.update(cx, |this, cx| this.finish_worktree_action(Err(e), cx));
                 return;
             }
-            let pending = match this.update_in(cx, |this, window, cx| {
+            let started = this.update_in(cx, |this, window, cx| {
                 // Recheck before deleting any conversations after the preflight worker.
                 if this
                     .terminals
@@ -536,64 +536,68 @@ impl Shell {
                         this.delete_session(*id, window, cx);
                     }
                 }
-                Ok((this.group_writes.take(), this.store.clone()))
-            }) {
-                Ok(Ok(v)) => v,
-                Ok(Err(e)) => {
-                    let _ = this.update(cx, |this, cx| this.finish_worktree_action(Err(e), cx));
-                    return;
-                }
-                Err(_) => return,
-            };
-            if let Some(task) = pending.0 {
-                task.await;
-            }
-            let worker_cwd = cwd.clone();
-            let worker_path = path.clone();
-            let store = pending.1;
-            let work = cx.background_executor().spawn(async move {
-                if delete_sessions {
-                    let store = locked(&store)?;
-                    let paths = store.session_worktrees()?;
-                    if store.sessions()?.iter().any(|s| {
-                        is_equal_or_inside(
-                            paths
-                                .get(&s.id)
-                                .and_then(|p| p.as_deref())
-                                .unwrap_or(&s.cwd),
-                            &worker_path,
-                        )
-                    }) {
-                        return Err(crate::i18n::t("error.worktree.sessions_kept").into());
+                // The removal joins the end of the folder-write queue: it runs
+                // after the deletions above are saved, and writes queued
+                // while it runs still wait for every earlier write.
+                let previous = this.group_writes.take();
+                let store = this.store.clone();
+                let path = path.clone();
+                let cwd = cwd.clone();
+                this.group_writes = Some(cx.spawn(async move |this, cx| {
+                    if let Some(previous) = previous {
+                        previous.await;
                     }
-                }
-                let snapshot = monocode_core::git::snapshot(Path::new(&worker_cwd))?;
-                let main = snapshot
-                    .worktrees
-                    .first()
-                    .ok_or(crate::i18n::t("error.worktree.no_main"))?;
-                monocode_core::worktree_management::remove(
-                    Path::new(&main.path),
-                    Path::new(&worker_path),
-                )?;
-                locked(&store)?.detach_worktree(&worker_path, &main.path)
-            });
-            let result = work.await;
-            let _ = this.update(cx, |this, cx| {
-                let result = result.map(|detached| {
-                    for (summary, settings) in detached {
-                        this.session_summaries.insert(summary.id, summary.clone());
-                        this.session_worktrees
-                            .insert(summary.id, settings.worktree_cwd.clone());
-                        if let Some(view) = this.sessions.get(&summary.id) {
-                            view.update(cx, |v, cx| v.worktree_deleted(summary, settings, cx));
+                    let worker_cwd = cwd.clone();
+                    let worker_path = path.clone();
+                    let work = cx.background_executor().spawn(async move {
+                        if delete_sessions {
+                            let store = locked(&store)?;
+                            let paths = store.session_worktrees()?;
+                            if store.sessions()?.iter().any(|s| {
+                                is_equal_or_inside(
+                                    paths
+                                        .get(&s.id)
+                                        .and_then(|p| p.as_deref())
+                                        .unwrap_or(&s.cwd),
+                                    &worker_path,
+                                )
+                            }) {
+                                return Err(crate::i18n::t("error.worktree.sessions_kept").into());
+                            }
                         }
-                    }
-                    this.worktree_focus
-                        .retain(|_, focus| !is_equal_or_inside(&focus.path, &path));
-                });
-                this.finish_worktree_action(result, cx);
+                        let snapshot = monocode_core::git::snapshot(Path::new(&worker_cwd))?;
+                        let main = snapshot
+                            .worktrees
+                            .first()
+                            .ok_or(crate::i18n::t("error.worktree.no_main"))?;
+                        monocode_core::worktree_management::remove(
+                            Path::new(&main.path),
+                            Path::new(&worker_path),
+                        )?;
+                        locked(&store)?.detach_worktree(&worker_path, &main.path)
+                    });
+                    let result = work.await;
+                    let _ = this.update(cx, |this, cx| {
+                        let result = result.map(|detached| {
+                            for (summary, settings) in detached {
+                                this.session_summaries.insert(summary.id, summary.clone());
+                                this.session_worktrees
+                                    .insert(summary.id, settings.worktree_cwd.clone());
+                                if let Some(view) = this.sessions.get(&summary.id) {
+                                    view.update(cx, |v, cx| v.worktree_deleted(summary, settings, cx));
+                                }
+                            }
+                            this.worktree_focus
+                                .retain(|_, focus| !is_equal_or_inside(&focus.path, &path));
+                        });
+                        this.finish_worktree_action(result, cx);
+                    });
+                }));
+                Ok(())
             });
+            if let Ok(Err(e)) = started {
+                let _ = this.update(cx, |this, cx| this.finish_worktree_action(Err(e), cx));
+            }
         })
         .detach();
         let _ = window;

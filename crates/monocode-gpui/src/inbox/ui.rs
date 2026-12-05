@@ -108,30 +108,60 @@ pub(crate) fn relative_time(iso: &str) -> String {
     }
     let amount = value as i64;
     match (unit, amount) {
-        ("second", 0) => "now".into(),
-        ("day", -1) => "yesterday".into(),
-        ("day", 1) => "tomorrow".into(),
-        ("week" | "month" | "year", -1) => format!("last {unit}"),
-        ("week" | "month" | "year", 1) => format!("next {unit}"),
+        ("second", 0) => crate::i18n::t("inbox.time.now").into(),
+        ("day", -1) => crate::i18n::t("inbox.time.yesterday").into(),
+        ("day", 1) => crate::i18n::t("inbox.time.tomorrow").into(),
+        ("week", -1) => crate::i18n::t("inbox.time.last_week").into(),
+        ("month", -1) => crate::i18n::t("inbox.time.last_month").into(),
+        ("year", -1) => crate::i18n::t("inbox.time.last_year").into(),
+        ("week", 1) => crate::i18n::t("inbox.time.next_week").into(),
+        ("month", 1) => crate::i18n::t("inbox.time.next_month").into(),
+        ("year", 1) => crate::i18n::t("inbox.time.next_year").into(),
         _ => {
             let count = amount.unsigned_abs();
-            let label = format!("{count} {unit}{}", if count == 1 { "" } else { "s" });
-            if amount > 0 {
-                format!("in {label}")
-            } else {
-                format!("{label} ago")
-            }
+            let count_str = count.to_string();
+            let key = match (unit, amount > 0, count == 1) {
+                ("second", true, true) => "inbox.time.in_second_one",
+                ("second", true, false) => "inbox.time.in_second_many",
+                ("second", false, true) => "inbox.time.second_ago_one",
+                ("second", false, false) => "inbox.time.second_ago_many",
+                ("minute", true, true) => "inbox.time.in_minute_one",
+                ("minute", true, false) => "inbox.time.in_minute_many",
+                ("minute", false, true) => "inbox.time.minute_ago_one",
+                ("minute", false, false) => "inbox.time.minute_ago_many",
+                ("hour", true, true) => "inbox.time.in_hour_one",
+                ("hour", true, false) => "inbox.time.in_hour_many",
+                ("hour", false, true) => "inbox.time.hour_ago_one",
+                ("hour", false, false) => "inbox.time.hour_ago_many",
+                ("day", true, true) => "inbox.time.in_day_one",
+                ("day", true, false) => "inbox.time.in_day_many",
+                ("day", false, true) => "inbox.time.day_ago_one",
+                ("day", false, false) => "inbox.time.day_ago_many",
+                ("week", true, true) => "inbox.time.in_week_one",
+                ("week", true, false) => "inbox.time.in_week_many",
+                ("week", false, true) => "inbox.time.week_ago_one",
+                ("week", false, false) => "inbox.time.week_ago_many",
+                ("month", true, true) => "inbox.time.in_month_one",
+                ("month", true, false) => "inbox.time.in_month_many",
+                ("month", false, true) => "inbox.time.month_ago_one",
+                ("month", false, false) => "inbox.time.month_ago_many",
+                (_, true, true) => "inbox.time.in_year_one",
+                (_, true, false) => "inbox.time.in_year_many",
+                (_, false, true) => "inbox.time.year_ago_one",
+                (_, false, false) => "inbox.time.year_ago_many",
+            };
+            crate::i18n::tf(key, &[("count", &count_str)])
         }
     }
 }
 fn review_label(state: &str) -> String {
     match state.trim().to_uppercase().as_str() {
-        "APPROVED" => "Approved".into(),
-        "CHANGES_REQUESTED" => "Changes requested".into(),
-        "COMMENTED" => "Commented".into(),
-        "DISMISSED" => "Dismissed".into(),
-        "PENDING" => "Pending".into(),
-        "REVIEW_REQUIRED" => "Review required".into(),
+        "APPROVED" => crate::i18n::t("inbox.review.approved").into(),
+        "CHANGES_REQUESTED" => crate::i18n::t("inbox.review.changes_requested").into(),
+        "COMMENTED" => crate::i18n::t("inbox.review.commented").into(),
+        "DISMISSED" => crate::i18n::t("inbox.review.dismissed").into(),
+        "PENDING" => crate::i18n::t("inbox.review.pending").into(),
+        "REVIEW_REQUIRED" => crate::i18n::t("inbox.review.review_required").into(),
         _ => state.replace('_', " ").to_lowercase(),
     }
 }
@@ -257,19 +287,28 @@ fn status_icon(item: &Item) -> &'static str {
         "circle-dot"
     }
 }
+fn status_label(status: &str) -> String {
+    match status {
+        "Open" => crate::i18n::t("inbox.status.open").into(),
+        "Draft" => crate::i18n::t("inbox.status.draft").into(),
+        "Closed" => crate::i18n::t("inbox.status.closed").into(),
+        "Merged" => crate::i18n::t("inbox.status.merged").into(),
+        other => other.into(),
+    }
+}
 fn attention_label(reason: &str) -> String {
     let reason = reason.trim().to_lowercase();
     match reason.as_str() {
-        "assigned" => "Assigned to you",
-        "mentioned" | "directly_addressed" => "Mentioned you",
-        "review_requested" => "Review requested",
-        "review_submitted" => "Review submitted",
-        "approval_required" => "Approval required",
-        "build_failed" => "Pipeline failed",
-        "unmergeable" => "Cannot be merged",
-        "merge_train_removed" => "Removed from merge train",
-        "member_access_requested" => "Access requested",
-        "marked" => "Added to your to-dos",
+        "assigned" => crate::i18n::t("inbox.attention.assigned"),
+        "mentioned" | "directly_addressed" => crate::i18n::t("inbox.attention.mentioned"),
+        "review_requested" => crate::i18n::t("inbox.attention.review_requested"),
+        "review_submitted" => crate::i18n::t("inbox.attention.review_submitted"),
+        "approval_required" => crate::i18n::t("inbox.attention.approval_required"),
+        "build_failed" => crate::i18n::t("inbox.attention.build_failed"),
+        "unmergeable" => crate::i18n::t("inbox.attention.unmergeable"),
+        "merge_train_removed" => crate::i18n::t("inbox.attention.merge_train_removed"),
+        "member_access_requested" => crate::i18n::t("inbox.attention.member_access_requested"),
+        "marked" => crate::i18n::t("inbox.attention.marked"),
         _ => {
             return reason
                 .split('_')
@@ -407,7 +446,7 @@ impl Inbox {
                 div()
                     .id("inbox-add-connection")
                     .role(Role::Button)
-                    .aria_label("Add connection")
+                    .aria_label(crate::i18n::t("inbox.add_connection"))
                     .relative()
                     .h(px(24.))
                     .flex_1()
@@ -424,7 +463,11 @@ impl Inbox {
                     .child(self.connection_anchor.probe())
                     .child(icon("plus", 14.))
                     .when(connected.len() < 2, |d| {
-                        d.child(div().truncate().child("Add connection"))
+                        d.child(
+                            div()
+                                .truncate()
+                                .child(crate::i18n::t("inbox.add_connection")),
+                        )
                     })
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.connections_open = !this.connections_open;
@@ -454,7 +497,11 @@ impl Inbox {
                     .child(self.search.clone()),
             )
             .child(
-                icon_button("inbox-filter", "Filter inbox", "filter")
+                icon_button(
+                    "inbox-filter",
+                    crate::i18n::t("inbox.filter_placeholder"),
+                    "filter",
+                )
                     .relative()
                     .child(self.filter_anchor.probe())
                     .when(self.filters_open || self.filters_active(), |d| {
@@ -467,22 +514,25 @@ impl Inbox {
                     })),
             )
             .child(
-                icon_button("inbox-read-all", "Mark all as read", "check-2").on_click(cx.listener(
-                    |this, _, _, cx| {
-                        for item in &this.snapshot.items {
-                            if item.provider == this.state.source {
-                                this.state.seen.mark(item);
-                            }
+                icon_button(
+                    "inbox-read-all",
+                    crate::i18n::t("inbox.mark_all_read"),
+                    "check-2",
+                )
+                .on_click(cx.listener(|this, _, _, cx| {
+                    for item in &this.snapshot.items {
+                        if item.provider == this.state.source {
+                            this.state.seen.mark(item);
                         }
-                        this.save();
-                        cx.notify();
-                    },
-                )),
+                    }
+                    this.save();
+                    cx.notify();
+                })),
             )
             .child(
                 icon_button(
                     "inbox-refresh",
-                    "Refresh",
+                    crate::i18n::t("inbox.refresh"),
                     if self.loading { "loader" } else { "refresh-cw" },
                 )
                 .on_click(cx.listener(|this, _, _, cx| {
@@ -491,19 +541,22 @@ impl Inbox {
                 })),
             );
         let empty = if connected.is_empty() && !self.loading {
-            "Add a connection to start using the Inbox.".into()
+            crate::i18n::t("inbox.empty.no_connection").into()
         } else if self.loading && self.snapshot.items.is_empty() {
-            "Loading inbox…".into()
+            crate::i18n::t("inbox.loading").into()
         } else if let Some(error) = self.snapshot.errors.get(&self.state.source) {
             error.clone()
         } else if self.projects.is_empty() && !model::is_tracker(&self.state.source) {
-            "Open a project to fill the inbox".into()
+            crate::i18n::t("inbox.empty.no_project").into()
         } else if self.filters_active() || !self.search.read(cx).content.is_empty() {
-            "No items match these filters".into()
+            crate::i18n::t("inbox.empty.no_matches").into()
         } else if model::is_tracker(&self.state.source) {
-            format!("No {} issues", model::provider_label(&self.state.source))
+            crate::i18n::tf(
+                "inbox.empty.no_provider_issues",
+                &[("provider", model::provider_label(&self.state.source))],
+            )
         } else {
-            "No matching issues or pull requests".into()
+            crate::i18n::t("inbox.empty.no_items").into()
         };
         let rows = items
             .into_iter()
@@ -515,12 +568,12 @@ impl Inbox {
                 let tracker = model::is_tracker(&item.provider);
                 let kind = if item.kind == "pr" {
                     if item.provider == "gitlab" {
-                        "Merge request"
+                        crate::i18n::t("inbox.kind.merge_request")
                     } else {
-                        "Pull request"
+                        crate::i18n::t("inbox.kind.pull_request")
                     }
                 } else {
-                    "Issue"
+                    crate::i18n::t("inbox.kind.issue")
                 };
                 let source = if tracker && !item.team_name.is_empty() {
                     item.team_name.clone()
@@ -638,7 +691,7 @@ impl Inbox {
                 div()
                     .id("inbox-list-scroll")
                     .role(Role::ListBox)
-                    .aria_label("Inbox items")
+                    .aria_label(crate::i18n::t("inbox.list_aria"))
                     .min_h_0()
                     .flex_1()
                     .overflow_y_scroll()
@@ -653,7 +706,7 @@ impl Inbox {
                 div()
                     .id("inbox-list-resize")
                     .role(Role::Splitter)
-                    .aria_label("Resize inbox list")
+                    .aria_label(crate::i18n::t("inbox.resize_list"))
                     .absolute()
                     .right(px(-3.))
                     .top_0()
@@ -698,7 +751,7 @@ impl Inbox {
                 .justify_center()
                 .gap(px(12.))
                 .child(icon("inbox", 24.).text_color(content(0.3)))
-                .child(message("Select an inbox item").text_size(px(13.)))
+                .child(message(crate::i18n::t("inbox.select_item")).text_size(px(13.)))
                 .into_any_element();
         };
         let is_pr = item.kind == "pr";
@@ -754,12 +807,12 @@ impl Inbox {
                             .child(provider_mark(&item.provider))
                             .child(if is_pr {
                                 if item.provider == "gitlab" {
-                                    "Merge request"
+                                    crate::i18n::t("inbox.kind.merge_request")
                                 } else {
-                                    "Pull request"
+                                    crate::i18n::t("inbox.kind.pull_request")
                                 }
                             } else {
-                                "Issue"
+                                crate::i18n::t("inbox.kind.issue")
                             })
                             .child(item.reference())
                             .child(
@@ -772,7 +825,7 @@ impl Inbox {
                                         icon(status_icon(&item), 14.)
                                             .text_color(status_color(&item)),
                                     )
-                                    .child(item.status()),
+                                    .child(status_label(item.status())),
                             )
                             .when(!item.attention_reason.is_empty(), |d| {
                                 d.child(
@@ -835,15 +888,19 @@ impl Inbox {
                                         item.provider.as_str(),
                                         "github" | "gitlab" | "azuredevops"
                                     ),
-                                |d| d.child("·").child("Unassigned"),
+                                |d| d.child("·").child(crate::i18n::t("inbox.detail.unassigned")),
                             )
                             .when(!item.created_at.is_empty(), |d| {
-                                d.child("·")
-                                    .child(format!("Created {}", relative_time(&item.created_at)))
+                                d.child("·").child(crate::i18n::tf(
+                                    "inbox.detail.created",
+                                    &[("when", &relative_time(&item.created_at))],
+                                ))
                             })
                             .when(!item.updated_at.is_empty(), |d| {
-                                d.child("·")
-                                    .child(format!("Updated {}", relative_time(&item.updated_at)))
+                                d.child("·").child(crate::i18n::tf(
+                                    "inbox.detail.updated",
+                                    &[("when", &relative_time(&item.updated_at))],
+                                ))
                             })
                             .when(!base_ref.is_empty() && !head_ref.is_empty(), |d| {
                                 let branch = head_ref.to_owned();
@@ -863,7 +920,7 @@ impl Inbox {
                                         .child(
                                             icon_button(
                                                 "inbox-copy-branch",
-                                                "Copy branch name",
+                                                crate::i18n::t("inbox.detail.copy_branch"),
                                                 "response-copy",
                                             )
                                             .size(px(18.))
@@ -894,7 +951,7 @@ impl Inbox {
                                     div()
                                         .text_size(px(11.))
                                         .text_color(content(0.45))
-                                        .child("Related threads"),
+                                        .child(crate::i18n::t("inbox.detail.related_threads")),
                                 )
                                 .children(self.related_sessions(&item).into_iter().map(
                                     |session| {
@@ -924,7 +981,10 @@ impl Inbox {
                             .gap(px(8.))
                             .when(!is_pr, |d| {
                                 d.child(
-                                    action("inbox-send-agent", "Open in new session")
+                                    action(
+                                        "inbox-send-agent",
+                                        crate::i18n::t("inbox.detail.open_new_session"),
+                                    )
                                         .px(px(12.))
                                         .bg(content(1.))
                                         .text_color(shell_fill())
@@ -966,10 +1026,13 @@ impl Inbox {
                             .child(
                                 icon_action(
                                     "inbox-open-external",
-                                    &format!(
-                                        "{} {}",
-                                        if is_pr { "Review on" } else { "Open in" },
-                                        model::provider_label(&item.provider)
+                                    &crate::i18n::tf(
+                                        if is_pr {
+                                            "inbox.detail.review_on"
+                                        } else {
+                                            "inbox.detail.open_in"
+                                        },
+                                        &[("provider", model::provider_label(&item.provider))],
                                     ),
                                     "external-link",
                                 )
@@ -989,23 +1052,23 @@ impl Inbox {
                             div()
                                 .id("inbox-pr-tabs")
                                 .role(Role::TabList)
-                                .aria_label("Pull request details")
+                                .aria_label(crate::i18n::t("inbox.pr.tabs_aria"))
                                 .h(px(36.))
                                 .flex()
                                 .items_stretch()
                                 .gap(px(16.))
                                 .children(
                                     [
-                                        (Tab::Summary, "Summary"),
-                                        (Tab::Code, "Code"),
-                                        (Tab::Checks, "Checks"),
+                                        (Tab::Summary, "Summary", crate::i18n::t("inbox.tab.summary")),
+                                        (Tab::Code, "Code", crate::i18n::t("inbox.tab.code")),
+                                        (Tab::Checks, "Checks", crate::i18n::t("inbox.tab.checks")),
                                     ]
                                     .into_iter()
-                                    .filter(|(tab, _)| {
+                                    .filter(|(tab, _, _)| {
                                         *tab != Tab::Checks || item.provider == "github"
                                     })
-                                    .map(|(tab, label)| {
-                                        plain_action(format!("inbox-tab-{label}"), label)
+                                    .map(|(tab, id, label)| {
+                                        plain_action(format!("inbox-tab-{id}"), label)
                                             .role(Role::Tab)
                                             .h_full()
                                             .px_0()
@@ -1080,7 +1143,7 @@ impl Inbox {
         let button = match copied {
             Some(press) => icon_action_with(
                 "inbox-copy-link",
-                "Copied link",
+                crate::i18n::t("inbox.copied_link"),
                 action_icon("check", COPIED).with_animation(
                     ("inbox-copied-tick", press),
                     Animation::new(COPIED_POP).with_easing(|t| 1. - (1. - t).powi(3)),
@@ -1089,8 +1152,12 @@ impl Inbox {
                 COPIED,
             )
             .text_color(content(1.)),
-            None => icon_action("inbox-copy-link", "Copy link", "response-copy")
-                .when(item.url.is_empty(), |d| d.opacity(0.4)),
+            None => icon_action(
+                "inbox-copy-link",
+                crate::i18n::t("inbox.copy_link"),
+                "response-copy",
+            )
+            .when(item.url.is_empty(), |d| d.opacity(0.4)),
         };
         button.on_click(on_click).into_any_element()
     }
@@ -1098,9 +1165,9 @@ impl Inbox {
         let open = item.state.eq_ignore_ascii_case("open");
         let selected = self.merge_action.clone();
         let merge_label = match selected.as_str() {
-            "squash" => "Squash and merge",
-            "rebase" => "Rebase and merge",
-            _ => "Merge pull request",
+            "squash" => crate::i18n::t("inbox.pr.squash_merge"),
+            "rebase" => crate::i18n::t("inbox.pr.rebase_merge"),
+            _ => crate::i18n::t("inbox.pr.merge"),
         };
         div()
             .flex()
@@ -1144,7 +1211,7 @@ impl Inbox {
                             div()
                                 .id("inbox-merge-options")
                                 .role(Role::Button)
-                                .aria_label("Merge options")
+                                .aria_label(crate::i18n::t("inbox.pr.merge_options"))
                                 .h_full()
                                 .w(px(28.))
                                 .flex()
@@ -1165,13 +1232,17 @@ impl Inbox {
             })
             .children(
                 [
-                    (open && item.draft, "ready", "Ready for review"),
-                    (open && !item.draft, "draft", "Convert to draft"),
-                    (open, "close", "Close pull request"),
+                    (open && item.draft, "ready", crate::i18n::t("inbox.pr.ready")),
+                    (
+                        open && !item.draft,
+                        "draft",
+                        crate::i18n::t("inbox.pr.convert_draft"),
+                    ),
+                    (open, "close", crate::i18n::t("inbox.pr.close")),
                     (
                         item.state.eq_ignore_ascii_case("closed"),
                         "reopen",
-                        "Reopen pull request",
+                        crate::i18n::t("inbox.pr.reopen"),
                     ),
                 ]
                 .into_iter()
@@ -1310,8 +1381,11 @@ impl Inbox {
                     )))
             })
             .when(comment.resolved, |d| {
-                d.child("·")
-                    .child(div().text_color(rgb(0x4ade80)).child("Resolved"))
+                d.child("·").child(
+                    div()
+                        .text_color(rgb(0x4ade80))
+                        .child(crate::i18n::t("inbox.comment.resolved")),
+                )
             })
             .when(!comment.created_at.is_empty(), |d| {
                 d.child("·").child(
@@ -1335,7 +1409,10 @@ impl Inbox {
             .when(!reply_id.is_empty(), |d| {
                 let name = author.to_string();
                 d.child("·").child(
-                    action(format!("inbox-reply-{}", comment.id), "Reply")
+                    action(
+                        format!("inbox-reply-{}", comment.id),
+                        crate::i18n::t("inbox.comment.reply"),
+                    )
                         .h_auto()
                         .px_0()
                         .text_color(content(0.5))
@@ -1386,7 +1463,11 @@ impl Inbox {
                             d.child(
                                 action(
                                     format!("inbox-expand-comment-{}", comment.id),
-                                    if clamped { "Show more" } else { "Show less" },
+                                    if clamped {
+                                        crate::i18n::t("inbox.comment.show_more")
+                                    } else {
+                                        crate::i18n::t("inbox.comment.show_less")
+                                    },
                                 )
                                 .mt(px(6.))
                                 .h_auto()
@@ -1576,10 +1657,10 @@ impl Inbox {
                 };
                 let body = if event {
                     let verb = match state.as_str() {
-                        "APPROVED" => "approved",
-                        "CHANGES_REQUESTED" => "requested changes",
-                        "DISMISSED" => "had a review dismissed",
-                        _ => "reviewed",
+                        "APPROVED" => crate::i18n::t("inbox.timeline.approved"),
+                        "CHANGES_REQUESTED" => crate::i18n::t("inbox.timeline.changes_requested"),
+                        "DISMISSED" => crate::i18n::t("inbox.timeline.dismissed"),
+                        _ => crate::i18n::t("inbox.timeline.reviewed"),
                     };
                     timeline_event(&comment.author, verb, &comment.created_at).into_any_element()
                 } else {
@@ -1615,6 +1696,14 @@ impl Inbox {
                     .map(|commit| commit.committed_date.clone())
                     .unwrap_or_default();
                 let node = avatar::image(&item.provider, &author, "", 20., window, cx);
+                let commits_action = if commits.len() == 1 {
+                    crate::i18n::t("inbox.timeline.added_commit_one").to_owned()
+                } else {
+                    crate::i18n::tf(
+                        "inbox.timeline.added_commit_many",
+                        &[("count", &commits.len().to_string())],
+                    )
+                };
                 activity.push(
                     div()
                         .min_w_0()
@@ -1623,14 +1712,7 @@ impl Inbox {
                         .child(self.timeline_rail(node, first, false, false))
                         .child(div().min_w_0().flex_1().pb(px(12.)).child(timeline_event(
                             &author,
-                            &format!(
-                                "added {}",
-                                if commits.len() == 1 {
-                                    "a commit".into()
-                                } else {
-                                    format!("{} commits", commits.len())
-                                }
-                            ),
+                            &commits_action,
                             &time,
                         )))
                         .into_any_element(),
@@ -1672,7 +1754,7 @@ impl Inbox {
                                         div()
                                             .id(format!("inbox-commit-{}", commit.oid))
                                             .role(Role::Button)
-                                            .aria_label("Open commit")
+                                            .aria_label(crate::i18n::t("inbox.timeline.open_commit"))
                                             .h(px(20.))
                                             .flex()
                                             .items_center()
@@ -1737,6 +1819,27 @@ impl Inbox {
             .filter(|comment| !(timeline && review_event(comment)))
             .map(|comment| 1 + comment.replies.len())
             .sum::<usize>();
+        let comments_label = crate::i18n::tf(
+            if count == 1 {
+                "inbox.discussion.comment_one"
+            } else {
+                "inbox.discussion.comment_many"
+            },
+            &[("count", &count.to_string())],
+        );
+        let commits_label = if thread.commits.is_empty() {
+            String::new()
+        } else {
+            let commits = crate::i18n::tf(
+                if thread.commits.len() == 1 {
+                    "inbox.discussion.commit_one"
+                } else {
+                    "inbox.discussion.commit_many"
+                },
+                &[("count", &thread.commits.len().to_string())],
+            );
+            format!(" · {commits}")
+        };
         Some(
             div()
                 .w_full()
@@ -1755,36 +1858,17 @@ impl Inbox {
                         .text_size(px(12.))
                         .text_color(content(0.5))
                         .child(div().text_color(content(0.7)).child(if timeline {
-                            "Activity".into()
+                            crate::i18n::t("inbox.discussion.activity").into()
                         } else {
-                            format!(
-                                "{count} {}",
-                                if count == 1 { "comment" } else { "comments" }
-                            )
+                            comments_label.clone()
                         }))
                         .when(timeline, |d| {
-                            d.child(format!(
-                                "{count} {}{}",
-                                if count == 1 { "comment" } else { "comments" },
-                                if thread.commits.is_empty() {
-                                    String::new()
-                                } else {
-                                    format!(
-                                        " · {} {}",
-                                        thread.commits.len(),
-                                        if thread.commits.len() == 1 {
-                                            "commit"
-                                        } else {
-                                            "commits"
-                                        }
-                                    )
-                                }
-                            ))
+                            d.child(format!("{comments_label}{commits_label}"))
                         })
                         .when(thread.truncated, |d| {
-                            d.child(format!(
-                                "Latest comments · more on {}",
-                                model::provider_label(&item.provider)
+                            d.child(crate::i18n::tf(
+                                "inbox.discussion.truncated",
+                                &[("provider", model::provider_label(&item.provider))],
                             ))
                         }),
                 )
@@ -1903,7 +1987,7 @@ impl Inbox {
                     )
                 })
                 .when(self.detail_loading && self.details.is_none(), |d| {
-                    d.child(message("Loading description…"))
+                    d.child(message(crate::i18n::t("inbox.detail.loading_description")))
                 })
                 .when(
                     self.details
@@ -1914,7 +1998,7 @@ impl Inbox {
                             div()
                                 .text_size(px(13.))
                                 .text_color(content(0.45))
-                                .child("No description"),
+                                .child(crate::i18n::t("inbox.detail.no_description")),
                         )
                     },
                 )
@@ -1959,10 +2043,17 @@ impl Inbox {
                                         div()
                                             .min_w_0()
                                             .truncate()
-                                            .child(format!("Replying to {author}")),
+                                            .child(crate::i18n::tf(
+                                                "inbox.comment.replying_to",
+                                                &[("author", &author)],
+                                            )),
                                     )
                                     .child(
-                                        icon_button("inbox-cancel-reply", "Cancel reply", "close")
+                                        icon_button(
+                                            "inbox-cancel-reply",
+                                            crate::i18n::t("inbox.comment.cancel_reply"),
+                                            "close",
+                                        )
                                             .size(px(20.))
                                             .on_click(cx.listener(|this, _, _, cx| {
                                                 this.reply = None;
@@ -1992,11 +2083,11 @@ impl Inbox {
                                         action(
                                             "inbox-post-comment",
                                             if self.posting {
-                                                "Posting..."
+                                                crate::i18n::t("inbox.comment.posting")
                                             } else if self.reply.is_some() {
-                                                "Reply"
+                                                crate::i18n::t("inbox.comment.reply")
                                             } else {
-                                                "Comment"
+                                                crate::i18n::t("inbox.comment.post")
                                             },
                                         )
                                         .px(px(12.))
@@ -2037,29 +2128,37 @@ impl Inbox {
             .flex_1()
             .flex()
             .flex_col()
-            .when(self.extra_loading, |d| d.child(message("Loading changes…")))
+            .when(self.extra_loading, |d| {
+                d.child(message(crate::i18n::t("inbox.diff.loading")))
+            })
             .when_some(self.extra_error.clone(), |d, text| d.child(error(text)))
             .when(self.diff.is_some(), |d| {
                 d.child(div().flex_1().min_h_0().child(self.diff_view.clone()))
             })
             .when(self.diff.as_ref().is_some_and(|diff| diff.truncated), |d| {
-                d.child(message(
-                    "This diff is truncated. Open the pull request to see all changes.",
-                ))
+                d.child(message(crate::i18n::t("inbox.diff.truncated")))
             })
             .into_any_element()
     }
 
     fn checks_view(&self, cx: &mut Context<Self>) -> AnyElement {
         div().id("inbox-checks-scroll").min_h_0().flex_1().overflow_y_scroll().px(px(12.)).py(px(20.))
-            .when(self.extra_loading, |d| d.child(message("Loading checks…")))
+            .when(self.extra_loading, |d| d.child(message(crate::i18n::t("inbox.checks.loading"))))
             .when_some(self.extra_error.clone(), |d, text| d.child(error(text)))
             .when_some(self.checks.clone(), |d, checks| {
                 let failed = checks.checks.iter().filter(|c| matches!(c.state.to_lowercase().as_str(), "failure" | "failed" | "error" | "timed_out" | "cancelled" | "action_required")).cloned().collect::<Vec<_>>();
-                d.when(checks.checks.is_empty(), |d| d.child(message("No checks reported")))
+                let failed_label = crate::i18n::tf(
+                    if failed.len() == 1 {
+                        "inbox.checks.failing_one"
+                    } else {
+                        "inbox.checks.failing_many"
+                    },
+                    &[("count", &failed.len().to_string())],
+                );
+                d.when(checks.checks.is_empty(), |d| d.child(message(crate::i18n::t("inbox.checks.empty"))))
                     .when(!failed.is_empty(), |d| d.child(div().mb(px(12.)).flex().items_center().gap(px(8.))
-                        .child(div().flex_1().text_size(px(12.)).text_color(content(0.7)).child(format!("{} failing checks", failed.len())))
-                        .child(action("inbox-fix-checks", "Fix with agent").bg(content(0.1)).on_click(cx.listener(move |this, _, _, cx| {
+                        .child(div().flex_1().text_size(px(12.)).text_color(content(0.7)).child(failed_label))
+                        .child(action("inbox-fix-checks", crate::i18n::t("inbox.checks.fix_with_agent")).bg(content(0.1)).on_click(cx.listener(move |this, _, _, cx| {
                             if let Some(mut item) = this.item() {
                                 if item.project_path.is_empty() { item.project_path = this.start_project.to_string_lossy().into_owned(); }
                                 let evidence = failed.iter().map(|check| format!("{}: {} {}", check.name, check.state, check.url.as_deref().unwrap_or(""))).collect::<Vec<_>>().join("\n");
@@ -2078,7 +2177,7 @@ impl Inbox {
                             .child(div().flex_1().min_w_0().child(div().text_size(px(12.)).text_color(content(0.85)).child(check.name.clone()))
                                 .child(div().text_size(px(11.)).text_color(content(0.4)).child(check.workflow.clone())))
                             .child(div().text_size(px(11.)).text_color(color).child(check.state.replace('_', " ").to_lowercase()))
-                            .when(url.is_some(), |d| d.child(action(format!("inbox-check-link-{ix}"), "Details ↗").on_click(move |_, _, cx| { if let Some(url) = &url { cx.open_url(url); } })))
+                            .when(url.is_some(), |d| d.child(action(format!("inbox-check-link-{ix}"), crate::i18n::t("inbox.checks.details")).on_click(move |_, _, cx| { if let Some(url) = &url { cx.open_url(url); } })))
                     }))
             }).into_any_element()
     }
@@ -2114,13 +2213,13 @@ impl Inbox {
         let f = &self.state.filters;
         let tracker = model::is_tracker(&self.state.source);
         let mut rows = vec![
-            caption("FILTER INBOX").into_any_element(),
+            caption(crate::i18n::t("inbox.filter.heading")).into_any_element(),
             menu_row(
                 "inbox-assigned",
                 if matches!(self.state.source.as_str(), "gitlab" | "azuredevops") {
-                    "Needs my attention"
+                    crate::i18n::t("inbox.filter.needs_attention")
                 } else {
-                    "Assigned to me"
+                    crate::i18n::t("inbox.filter.assigned_to_me")
                 },
                 f.assigned_to_me,
             )
@@ -2129,13 +2228,13 @@ impl Inbox {
                 this.filters_changed(true, cx);
             }))
             .into_any_element(),
-            caption("UPDATED").into_any_element(),
+            caption(crate::i18n::t("inbox.filter.updated")).into_any_element(),
         ];
         for (time, label) in [
-            ("all", "Any time"),
-            ("today", "Today"),
-            ("7d", "Last 7 days"),
-            ("30d", "Last 30 days"),
+            ("all", crate::i18n::t("inbox.filter.time_all")),
+            ("today", crate::i18n::t("inbox.filter.time_today")),
+            ("7d", crate::i18n::t("inbox.filter.time_7d")),
+            ("30d", crate::i18n::t("inbox.filter.time_30d")),
         ] {
             rows.push(
                 menu_row(format!("inbox-time-{time}"), label, f.time == time)
@@ -2146,7 +2245,7 @@ impl Inbox {
                     .into_any_element(),
             );
         }
-        rows.push(caption("STATUS").into_any_element());
+        rows.push(caption(crate::i18n::t("inbox.filter.status")).into_any_element());
         for status in ["Open", "Draft", "Closed", "Merged"]
             .into_iter()
             .filter(|s| !tracker || matches!(*s, "Open" | "Closed"))
@@ -2158,7 +2257,7 @@ impl Inbox {
                 _ => f.status.merged,
             };
             rows.push(
-                menu_row(format!("inbox-status-{status}"), status, checked)
+                menu_row(format!("inbox-status-{status}"), status_label(status), checked)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         let s = &mut this.state.filters.status;
                         match status {
@@ -2173,15 +2272,15 @@ impl Inbox {
             );
         }
         if !tracker {
-            rows.push(caption("TYPE").into_any_element());
+            rows.push(caption(crate::i18n::t("inbox.filter.type")).into_any_element());
             for (kind, label) in [
-                ("issue", "Issues"),
+                ("issue", crate::i18n::t("inbox.filter.issues")),
                 (
                     "pr",
                     if self.state.source == "gitlab" {
-                        "Merge requests"
+                        crate::i18n::t("inbox.filter.merge_requests")
                     } else {
-                        "Pull requests"
+                        crate::i18n::t("inbox.filter.pull_requests")
                     },
                 ),
             ] {
@@ -2198,7 +2297,7 @@ impl Inbox {
                     .into_any_element(),
                 );
             }
-            rows.push(caption("PROJECTS").into_any_element());
+            rows.push(caption(crate::i18n::t("inbox.filter.projects")).into_any_element());
             for (ix, project) in self.projects.iter().enumerate() {
                 let key = project.to_string_lossy().into_owned();
                 rows.push(
@@ -2224,9 +2323,9 @@ impl Inbox {
         if tracker && !provider_options.is_empty() {
             rows.push(
                 caption(if self.state.source == "linear" {
-                    "TEAMS"
+                    crate::i18n::t("inbox.filter.teams")
                 } else {
-                    "PROJECTS"
+                    crate::i18n::t("inbox.filter.projects")
                 })
                 .into_any_element(),
             );
@@ -2271,13 +2370,13 @@ impl Inbox {
                     })
                     .or_insert_with(|| {
                         if item.project_name.is_empty() {
-                            "No project".into()
+                            crate::i18n::t("inbox.filter.no_project").into()
                         } else {
                             item.project_name.clone()
                         }
                     });
             }
-            rows.push(caption("LINEAR PROJECTS").into_any_element());
+            rows.push(caption(crate::i18n::t("inbox.filter.linear_projects")).into_any_element());
             for (ix, (id, name)) in projects.into_iter().enumerate() {
                 rows.push(
                     menu_row(
@@ -2294,7 +2393,7 @@ impl Inbox {
             }
         }
         rows.push(
-            action("inbox-clear-filters", "Clear filters")
+            action("inbox-clear-filters", crate::i18n::t("inbox.filter.clear"))
                 .w_full()
                 .justify_start()
                 .mt(px(8.))
@@ -2343,17 +2442,20 @@ impl Inbox {
                 cx.notify();
             });
         })
-        .child(caption("CONNECTIONS"))
+        .child(caption(crate::i18n::t("inbox.connections.heading")))
         .children(model::PROVIDERS.into_iter().map(|provider| {
             let connected = self
                 .snapshot
                 .connections
                 .get(provider)
                 .is_some_and(|s| s.connected);
-            let label = format!(
-                "{} {}",
-                if connected { "Manage" } else { "Connect" },
-                model::provider_label(provider)
+            let label = crate::i18n::tf(
+                if connected {
+                    "inbox.connections.manage"
+                } else {
+                    "inbox.connections.connect"
+                },
+                &[("provider", model::provider_label(provider))],
             );
             div()
                 .id(SharedString::from(format!("inbox-connect-{provider}")))
@@ -2386,23 +2488,20 @@ impl Inbox {
             .connections
             .get(&provider)
             .is_some_and(|s| s.connected);
-        let title = format!(
-            "{} {}",
-            if connected { "Manage" } else { "Connect" },
-            model::provider_label(&provider)
+        let title = crate::i18n::tf(
+            if connected {
+                "inbox.connections.manage"
+            } else {
+                "inbox.connections.connect"
+            },
+            &[("provider", model::provider_label(&provider))],
         );
         let hint = match provider.as_str() {
-            "github" => {
-                "Install GitHub CLI, then run gh auth login in a terminal. Check again when signed in."
-            }
-            "linear" => "Create a personal API key in Linear → Settings → Security & Access.",
-            "jira" => "Connect your Jira Cloud site with your Atlassian email and an API token.",
-            "gitlab" => {
-                "Connect GitLab.com or your GitLab instance with a personal access token with API access."
-            }
-            _ => {
-                "Connect your ADO organization using a personal access token with Boards and Repos read & write access."
-            }
+            "github" => crate::i18n::t("inbox.connect.hint_github"),
+            "linear" => crate::i18n::t("inbox.connect.hint_linear"),
+            "jira" => crate::i18n::t("inbox.connect.hint_jira"),
+            "gitlab" => crate::i18n::t("inbox.connect.hint_gitlab"),
+            _ => crate::i18n::t("inbox.connect.hint_ado"),
         };
         div()
             .absolute()
@@ -2440,7 +2539,11 @@ impl Inbox {
                                     .child(title),
                             )
                             .child(
-                                icon_button("inbox-close-connect", "Close connection", "close")
+                                icon_button(
+                                    "inbox-close-connect",
+                                    crate::i18n::t("inbox.connect.close_aria"),
+                                    "close",
+                                )
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         if !this.connecting {
                                             this.connect_provider = None;
@@ -2500,7 +2603,10 @@ impl Inbox {
                             .gap(px(8.))
                             .when(connected && provider != "github", |d| {
                                 d.child(
-                                    action("inbox-disconnect", "Disconnect")
+                                    action(
+                                        "inbox-disconnect",
+                                        crate::i18n::t("inbox.connect.disconnect"),
+                                    )
                                         .text_color(rgb(0xf87171))
                                         .on_click(
                                             cx.listener(|this, _, _, cx| this.connect(true, cx)),
@@ -2509,9 +2615,11 @@ impl Inbox {
                             })
                             .when(provider == "github", |d| {
                                 d.child(
-                                    action("inbox-gh-guide", "Installation guide").on_click(
-                                        |_, _, cx| cx.open_url("https://cli.github.com/"),
-                                    ),
+                                    action(
+                                        "inbox-gh-guide",
+                                        crate::i18n::t("inbox.connect.install_guide"),
+                                    )
+                                    .on_click(|_, _, cx| cx.open_url("https://cli.github.com/")),
                                 )
                             })
                             .child(div().flex_1())
@@ -2520,11 +2628,11 @@ impl Inbox {
                                     crate::modal::primary_button(
                                         "inbox-connect-submit",
                                         if self.connecting {
-                                            "Connecting…"
+                                            crate::i18n::t("inbox.connect.connecting")
                                         } else if provider == "github" {
-                                            "Check again"
+                                            crate::i18n::t("inbox.connect.check_again")
                                         } else {
-                                            "Connect"
+                                            crate::i18n::t("inbox.connect.submit")
                                         },
                                     ),
                                     self.connecting,
@@ -2585,18 +2693,18 @@ impl Inbox {
             [
                 (
                     "merge",
-                    "Create a merge commit",
-                    "Add every commit to the base branch.",
+                    crate::i18n::t("inbox.pr.merge_commit_title"),
+                    crate::i18n::t("inbox.pr.merge_commit_desc"),
                 ),
                 (
                     "squash",
-                    "Squash and merge",
-                    "Combine the commits into one.",
+                    crate::i18n::t("inbox.pr.squash_merge"),
+                    crate::i18n::t("inbox.pr.squash_merge_desc"),
                 ),
                 (
                     "rebase",
-                    "Rebase and merge",
-                    "Add the commits without a merge commit.",
+                    crate::i18n::t("inbox.pr.rebase_merge"),
+                    crate::i18n::t("inbox.pr.rebase_merge_desc"),
                 ),
             ]
             .into_iter()
@@ -2653,63 +2761,66 @@ impl Inbox {
         let action_name = self.confirm_action.clone().unwrap_or_default();
         let details = self.details.clone().unwrap_or_default();
         let source = if details.head_ref_name.is_empty() {
-            "this branch".into()
+            crate::i18n::t("inbox.pr.this_branch").into()
         } else {
             format!("“{}”", details.head_ref_name)
         };
         let destination = if details.base_ref_name.is_empty() {
-            "the base branch".into()
+            crate::i18n::t("inbox.pr.base_branch").into()
         } else {
             format!("“{}”", details.base_ref_name)
         };
         let (title, detail, label, progress) = match action_name.as_str() {
             "merge" => (
-                "Merge this pull request?",
-                format!(
-                    "Every commit from {source} will be added to {destination} with a merge commit."
+                crate::i18n::t("inbox.pr.confirm_merge_title"),
+                crate::i18n::tf(
+                    "inbox.pr.confirm_merge_detail",
+                    &[("source", &source), ("destination", &destination)],
                 ),
-                "Merge pull request",
-                "Merging…",
+                crate::i18n::t("inbox.pr.merge"),
+                crate::i18n::t("inbox.pr.merging"),
             ),
             "squash" => (
-                "Squash and merge?",
-                format!(
-                    "The commits from {source} will be combined into one commit on {destination}."
+                crate::i18n::t("inbox.pr.confirm_squash_title"),
+                crate::i18n::tf(
+                    "inbox.pr.confirm_squash_detail",
+                    &[("source", &source), ("destination", &destination)],
                 ),
-                "Squash and merge",
-                "Merging…",
+                crate::i18n::t("inbox.pr.squash_merge"),
+                crate::i18n::t("inbox.pr.merging"),
             ),
             "rebase" => (
-                "Rebase and merge?",
-                format!(
-                    "The commits from {source} will be rebased individually onto {destination}."
+                crate::i18n::t("inbox.pr.confirm_rebase_title"),
+                crate::i18n::tf(
+                    "inbox.pr.confirm_rebase_detail",
+                    &[("source", &source), ("destination", &destination)],
                 ),
-                "Rebase and merge",
-                "Merging…",
+                crate::i18n::t("inbox.pr.rebase_merge"),
+                crate::i18n::t("inbox.pr.merging"),
             ),
             "close" => (
-                "Close this pull request?",
-                "The pull request will close without merging. You can reopen it later.".into(),
-                "Close pull request",
-                "Closing…",
+                crate::i18n::t("inbox.pr.confirm_close_title"),
+                crate::i18n::t("inbox.pr.confirm_close_detail").into(),
+                crate::i18n::t("inbox.pr.close"),
+                crate::i18n::t("inbox.pr.closing"),
             ),
             "reopen" => (
-                "Reopen this pull request?",
-                "The pull request will return to the open state.".into(),
-                "Reopen pull request",
-                "Reopening…",
+                crate::i18n::t("inbox.pr.confirm_reopen_title"),
+                crate::i18n::t("inbox.pr.confirm_reopen_detail").into(),
+                crate::i18n::t("inbox.pr.reopen"),
+                crate::i18n::t("inbox.pr.reopening"),
             ),
             "ready" => (
-                "Mark as ready for review?",
-                "Reviewers will see that this pull request is ready for feedback.".into(),
-                "Ready for review",
-                "Updating…",
+                crate::i18n::t("inbox.pr.confirm_ready_title"),
+                crate::i18n::t("inbox.pr.confirm_ready_detail").into(),
+                crate::i18n::t("inbox.pr.ready"),
+                crate::i18n::t("inbox.pr.updating"),
             ),
             _ => (
-                "Convert to draft?",
-                "Reviewers will see that this pull request is not ready to merge.".into(),
-                "Convert to draft",
-                "Converting…",
+                crate::i18n::t("inbox.pr.confirm_draft_title"),
+                crate::i18n::t("inbox.pr.confirm_draft_detail").into(),
+                crate::i18n::t("inbox.pr.convert_draft"),
+                crate::i18n::t("inbox.pr.converting"),
             ),
         };
         let anchor = match action_name.as_str() {
@@ -2772,7 +2883,7 @@ impl Inbox {
                     .justify_end()
                     .gap(px(8.))
                     .child(
-                        action("inbox-action-cancel", "Cancel")
+                        action("inbox-action-cancel", crate::i18n::t("common.cancel"))
                             .when(self.acting, |d| d.opacity(0.4))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 if !this.acting {
@@ -2821,7 +2932,7 @@ impl gpui::Render for Inbox {
         div()
             .id("inbox-view")
             .role(Role::Group)
-            .aria_label("Inbox")
+            .aria_label(crate::i18n::t("app_view.inbox"))
             .track_focus(&self.focus)
             .relative()
             .size_full()

@@ -3,18 +3,24 @@ use super::*;
 impl Automations {
     pub(super) fn render_gallery(&self, cx: &mut Context<Self>) -> AnyElement {
         let categories = [
-            ("popular", "Popular"),
-            ("review", "Code Review"),
-            ("security", "Security"),
-            ("incidents", "Incidents & Triage"),
-            ("research", "Data & Research"),
-            ("environment", "Environment"),
+            ("popular", crate::i18n::t("automations.gallery.cat_popular")),
+            ("review", crate::i18n::t("automations.gallery.cat_review")),
+            ("security", crate::i18n::t("automations.gallery.cat_security")),
+            (
+                "incidents",
+                crate::i18n::t("automations.gallery.cat_incidents"),
+            ),
+            ("research", crate::i18n::t("automations.gallery.cat_research")),
+            (
+                "environment",
+                crate::i18n::t("automations.gallery.cat_environment"),
+            ),
         ];
         let mut cards = vec![
             div()
                 .id("automation-scratch")
                 .role(Role::Button)
-                .aria_label("Start from scratch")
+                .aria_label(crate::i18n::t("automations.gallery.scratch_title"))
                 .min_h(px(148.))
                 .p(px(16.))
                 .rounded(px(12.))
@@ -49,13 +55,13 @@ impl Automations {
                                     div()
                                         .text_size(px(13.))
                                         .font_weight(gpui::FontWeight::MEDIUM)
-                                        .child("Start from scratch"),
+                                        .child(crate::i18n::t("automations.gallery.scratch_title")),
                                 )
                                 .child(
                                     div()
                                         .text_size(px(12.))
                                         .text_color(content(0.5))
-                                        .child("Write your own instructions and choose a trigger."),
+                                        .child(crate::i18n::t("automations.gallery.scratch_desc")),
                                 ),
                         ),
                 )
@@ -182,14 +188,14 @@ impl Automations {
                         div()
                             .text_size(px(20.))
                             .font_weight(gpui::FontWeight::SEMIBOLD)
-                            .child("New automation"),
+                            .child(crate::i18n::t("automations.new")),
                     )
                     .child(
                         div()
                             .mt(px(6.))
                             .text_size(px(13.))
                             .text_color(content(0.5))
-                            .child("Pick an example or start from scratch."),
+                            .child(crate::i18n::t("automations.gallery.subtitle")),
                     )
                     .child(
                         div()

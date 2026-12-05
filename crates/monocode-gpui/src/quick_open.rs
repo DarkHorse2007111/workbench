@@ -25,23 +25,23 @@ pub(crate) enum Command {
     Operator,
     Orchestrator,
 }
-const COMMANDS: &[(Command, &str, &str)] = &[
-    (Command::New, "New conversation", "⌘N"),
-    (Command::Project, "Open project", "⌘O"),
-    (Command::Model, "Switch model", "⌘."),
-    (Command::Settings, "Open settings", "⌘,"),
-    (Command::Sidebar, "Toggle sidebar", "⌘B"),
-    (Command::Panel, "Toggle files and changes", "⌘⇧B"),
-    (Command::Terminal, "Toggle terminal", "⌘J"),
-    (Command::Layout, "Switch workspace layout", "⌘⇧L"),
+const COMMANDS: &[(Command, &'static str, &'static str)] = &[
+    (Command::New, "quick_open_ui.cmd.new", "⌘N"),
+    (Command::Project, "project.open", "⌘O"),
+    (Command::Model, "quick_open_ui.cmd.model", "⌘."),
+    (Command::Settings, "quick_open_ui.cmd.settings", "⌘,"),
+    (Command::Sidebar, "quick_open_ui.cmd.sidebar", "⌘B"),
+    (Command::Panel, "quick_open_ui.cmd.panel", "⌘⇧B"),
+    (Command::Terminal, "quick_open_ui.cmd.terminal", "⌘J"),
+    (Command::Layout, "quick_open_ui.cmd.layout", "⌘⇧L"),
     (
         Command::WorkspaceStyle,
-        "Switch rounded or boxy workspace",
+        "quick_open_ui.cmd.workspace_style",
         "⌘⌥L",
     ),
-    (Command::Plan, "Toggle Plan mode", ""),
-    (Command::Operator, "Toggle Operator", ""),
-    (Command::Orchestrator, "Toggle Orchestrator", ""),
+    (Command::Plan, "quick_open_ui.cmd.plan", ""),
+    (Command::Operator, "quick_open_ui.cmd.operator", ""),
+    (Command::Orchestrator, "quick_open_ui.cmd.orchestrator", ""),
 ];
 pub(crate) enum Picked {
     File(String),
@@ -132,12 +132,13 @@ impl QuickOpen {
         self.rows = if let Some(query) = query.strip_prefix('>') {
             let mut commands: Vec<_> = COMMANDS
                 .iter()
-                .filter_map(|(command, label, hint)| {
+                .filter_map(|(command, label_key, hint)| {
+                    let label = crate::i18n::t(label_key);
                     composer::score(query.trim(), label).map(|score| {
                         (
                             score,
                             Row {
-                                label: (*label).into(),
+                                label: label.into(),
                                 detail: if cfg!(target_os = "macos") {
                                     (*hint).into()
                                 } else {
@@ -272,7 +273,7 @@ impl Render for QuickOpen {
                 div()
                     .id("quick-open-results")
                     .role(Role::ListBox)
-                    .aria_label("Results")
+                    .aria_label(crate::i18n::t("quick_open_ui.results"))
                     .p_1p5()
                     .max_h(px(380.))
                     .overflow_y_scroll()

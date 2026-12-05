@@ -59,9 +59,9 @@ impl Card {
         if !parts.is_empty() {
             parts.join(" · ")
         } else if self.details_error {
-            "Updated on GitHub · details unavailable".into()
+            crate::i18n::t("notifications.github.details_unavailable").into()
         } else {
-            "Metadata or status changed".into()
+            crate::i18n::t("notifications.github.metadata_changed").into()
         }
     }
     pub(crate) fn terminal_label(&self) -> Option<&'static str> {
@@ -69,9 +69,9 @@ impl Card {
             self.item.kind.as_str(),
             self.state.to_ascii_lowercase().as_str(),
         ) {
-            ("pr", "merged") => Some("Pull request merged"),
-            ("pr", "closed") => Some("Pull request closed"),
-            ("issue", "closed") => Some("Issue closed"),
+            ("pr", "merged") => Some(crate::i18n::t("notifications.github.pr_merged")),
+            ("pr", "closed") => Some(crate::i18n::t("notifications.github.pr_closed")),
+            ("issue", "closed") => Some(crate::i18n::t("notifications.github.issue_closed")),
             _ => None,
         }
     }
