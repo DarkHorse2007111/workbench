@@ -16,6 +16,8 @@ use monocode_core::scm::{self, HistoryCommit};
 use std::{collections::HashMap, path::PathBuf};
 
 const ROW: f32 = 44.;
+/// Checkouts whose last read stays cached; each keeps up to 200 commits.
+const CACHED_CHECKOUTS: usize = 24;
 actions!(history, [CloseSearch]);
 
 pub(crate) fn bind(cx: &mut App) {
@@ -175,6 +177,11 @@ impl History {
                                 .zip(&history.commits)
                                 .all(|(a, b)| &a.commit == b);
                         if !same {
+                            if this.cache.len() >= CACHED_CHECKOUTS
+                                && !this.cache.contains_key(&cwd)
+                            {
+                                this.cache.clear();
+                            }
                             this.cache.insert(cwd, history.commits.clone());
                             this.set_commits(history.commits);
                         }

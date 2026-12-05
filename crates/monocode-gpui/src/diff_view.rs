@@ -476,6 +476,8 @@ impl DiffView {
         }
         offsets.push(at);
         self.rows = rows;
+        // One slot per row index ever drawn; rows past the end never return.
+        self.action_slots.retain(|ix, _| *ix < self.rows.len());
         self.offsets = offsets;
         self.total = at;
         self.hunks = hunks;
