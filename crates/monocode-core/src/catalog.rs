@@ -768,8 +768,12 @@ fn query_provider(
                 json!({"type":"control_request","request_id":"init-models","request":{"subtype":"initialize"}}),
             )?;
         }
-        let deadline =
-            Instant::now() + Duration::from_secs(if method == "model/list" { 15 } else { 20 });
+        let deadline = Instant::now()
+            + Duration::from_secs(match (kind, method) {
+                (Kind::Claude, "model/list") => 35,
+                (_, "model/list") => 15,
+                _ => 20,
+            });
         let mut request_deadline = Instant::now() + Duration::from_secs(12);
         let operation = if method == "model/list" {
             "model discovery"
