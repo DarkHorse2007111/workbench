@@ -874,7 +874,10 @@ mod tests {
                 assert_eq!(view.work_item_cards.loads[&key(&work)], Load::Ready);
                 assert!(view.work_item_card(window, cx).is_some());
                 let item = peek_item(&key(&work));
-                assert_eq!(status(true, item.as_ref()).1, "Merged");
+                assert_eq!(
+                    status(true, item.as_ref()).1,
+                    crate::i18n::t("transcript.user_links.status_merged")
+                );
                 view.hide_work_item_card_after_delay(cx);
             })
             .unwrap();
