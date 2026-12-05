@@ -562,16 +562,19 @@ impl Accounts {
         let value = id
             .as_ref()
             .and_then(|id| self.book.list(kind).into_iter().find(|a| a.id == *id))
-            .map(|a| a.label)
+            .map(|a| self.display_name(&a).to_owned())
             .unwrap_or_default();
         let input = cx.new(|cx| {
             let mut input = Input::field(
-                format!(
-                    "{} {} account",
-                    if id.is_some() { "Rename" } else { "New" },
-                    kind.label()
+                crate::i18n::tf(
+                    if id.is_some() {
+                        "usage.rename_account_field"
+                    } else {
+                        "usage.new_account_field"
+                    },
+                    &[("provider", kind.label())],
                 ),
-                "Work or Personal",
+                crate::i18n::t("usage.account_placeholder"),
                 crate::theme::content(0.25),
                 cx,
             );

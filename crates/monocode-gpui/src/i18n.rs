@@ -1,4 +1,6 @@
 //! Lightweight i18n runtime with English fallback and system locale detection.
+pub(crate) mod usage;
+
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, OnceLock, RwLock};
 
@@ -166,6 +168,21 @@ fn lookup_in<'a>(cats: &'a Catalogs, loc: Locale, key: &'a str) -> &'a str {
 
 pub(crate) fn t(key: &'static str) -> &'static str {
     lookup_in(catalogs(), locale(), key)
+}
+
+pub(crate) fn english(key: &'static str) -> &'static str {
+    lookup_in(catalogs(), Locale::En, key)
+}
+
+pub(crate) fn access_label(mode: monocode_core::agent::AccessMode) -> &'static str {
+    use monocode_core::agent::AccessMode;
+    t(match mode {
+        AccessMode::ReadOnly => "permissions.read_only",
+        AccessMode::Supervised => "automations.access.supervised",
+        AccessMode::AutoAcceptEdits => "automations.access.auto_accept_edits",
+        AccessMode::Auto => "automations.access.auto",
+        AccessMode::FullAccess => "automations.access.full_access",
+    })
 }
 
 pub(crate) fn tf(key: &'static str, args: &[(&str, &str)]) -> String {

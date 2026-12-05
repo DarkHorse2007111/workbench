@@ -1275,7 +1275,11 @@ impl QuickComposer {
                             content(0.7)
                         },
                     ))
-                    .child(div().truncate().child(self.access.label()))
+                    .child(
+                        div()
+                            .truncate()
+                            .child(crate::i18n::access_label(self.access)),
+                    )
                     .child(icon("chevron-down", 12.).text_color(content(0.4)))
                     .on_click(
                         cx.listener(|this, _, window, cx| {
@@ -1467,7 +1471,7 @@ impl QuickComposer {
                     .map(|(ix, (mode, glyph, hint))| {
                         let selected = mode == self.access;
                         self.option_row(("quick-permission", ix), ix == self.highlight, cx)
-                            .aria_label(mode.label())
+                            .aria_label(crate::i18n::access_label(mode))
                             .aria_selected(selected)
                             .px_3()
                             .py_2()
@@ -1489,7 +1493,7 @@ impl QuickComposer {
                                         div()
                                             .text_size(px(13.))
                                             .font_weight(gpui::FontWeight::MEDIUM)
-                                            .child(mode.label()),
+                                            .child(crate::i18n::access_label(mode)),
                                     )
                                     .child(
                                         div()

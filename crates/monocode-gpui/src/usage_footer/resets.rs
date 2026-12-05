@@ -59,7 +59,7 @@ impl UsageFooter {
                             div()
                                 .text_size(px(10.))
                                 .text_color(content(0.5))
-                                .child(format!("{count} available")),
+                                .child(tf("usage.available", &[("count", &count.to_string())])),
                         ),
                 )
                 .child(
@@ -99,7 +99,7 @@ impl UsageFooter {
                                 content(0.65)
                             },
                         )
-                        .child(message.to_owned())
+                        .child(display::error(message))
                 }))
                 .into_any_element(),
         )
@@ -119,7 +119,7 @@ impl UsageFooter {
             Some(at) if at <= now => crate::i18n::t("run.expires_now").into(),
             Some(at) => crate::i18n::tf(
                 "run.expires_in",
-                &[("duration", &usage::duration(at - now))],
+                &[("duration", &display::compact(&usage::duration(at - now)))],
             ),
         };
         div()

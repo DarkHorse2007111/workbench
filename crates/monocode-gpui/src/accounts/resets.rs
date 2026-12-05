@@ -27,14 +27,16 @@ pub(crate) fn rows(snapshot: Option<&Snapshot>) -> Vec<ResetRow> {
                 .title
                 .clone()
                 .filter(|s| !s.trim().is_empty())
-                .unwrap_or_else(|| format!("Banked reset {}", i + 1)),
+                .unwrap_or_else(|| {
+                    crate::i18n::tf("usage.banked", &[("count", &(i + 1).to_string())])
+                }),
         })
         .collect();
     for i in rows.len()..credits.available_count as usize {
         rows.push(ResetRow {
             key: format!("unlisted:{i}"),
             credit: None,
-            title: format!("Banked reset {}", i + 1),
+            title: crate::i18n::tf("usage.banked", &[("count", &(i + 1).to_string())]),
         });
     }
     rows

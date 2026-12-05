@@ -405,7 +405,7 @@ pub(crate) fn mobile_access_modes()
 -> impl Iterator<Item = (&'static str, &'static str, &'static str)> {
     ACCESS_MODES
         .iter()
-        .map(|(id, label, hint, _)| (*id, *label, *hint))
+        .map(|&(mode, hint, _)| (mode.id(), mode.label(), crate::i18n::english(hint)))
 }
 
 /// Saved and live watches use the same desktop-owned state and reset wording.

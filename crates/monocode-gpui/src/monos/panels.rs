@@ -1050,14 +1050,18 @@ impl Monos {
             .flex()
             .items_center()
             .child(
-                icon_button("mono-settings", crate::i18n::t("monos.panels.mono_settings"), "settings")
-                    .debug_selector(|| "mono-settings".into())
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        this.settings = Some(SettingsSection::General);
-                        window.focus(&this.settings_focus, cx);
-                        this.reload_files(&id, cx);
-                        cx.notify();
-                    })),
+                icon_button(
+                    "mono-settings",
+                    crate::i18n::t("monos.panels.mono_settings"),
+                    "settings",
+                )
+                .debug_selector(|| "mono-settings".into())
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.settings = Some(SettingsSection::General);
+                    window.focus(&this.settings_focus, cx);
+                    this.reload_files(&id, cx);
+                    cx.notify();
+                })),
             )
             .into_any_element()
     }
@@ -1147,7 +1151,12 @@ impl Monos {
             .as_ref()
             .and_then(|r| r.progress(self.overview_tab, window, cx));
         let tabs = [
-            (OverviewTab::Overview, crate::i18n::t("monos.panels.tab_overview"), "dashboard", 0),
+            (
+                OverviewTab::Overview,
+                crate::i18n::t("monos.panels.tab_overview"),
+                "dashboard",
+                0,
+            ),
             (
                 OverviewTab::Sessions,
                 crate::i18n::t("monos.panels.tab_sub_agents"),
@@ -1160,7 +1169,12 @@ impl Monos {
                 "file",
                 mono.documents.len(),
             ),
-            (OverviewTab::Habits, crate::i18n::t("monos.panels.tab_habits"), "clock", self.habits.len()),
+            (
+                OverviewTab::Habits,
+                crate::i18n::t("monos.panels.tab_habits"),
+                "clock",
+                self.habits.len(),
+            ),
             (
                 OverviewTab::Changes,
                 crate::i18n::t("monos.panels.tab_changes"),
@@ -1210,29 +1224,37 @@ impl Monos {
             .child(crate::shell::titlebar_drag_area().flex_1().min_w_0())
             .when(self.overview_tab == OverviewTab::Habits, |d| {
                 d.child(
-                    icon_button("mono-new-habit", crate::i18n::t("monos.panels.new_habit"), "plus")
-                        .debug_selector(|| "mono-new-habit".into())
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.route = Some(Route::NewHabit);
-                            this.clear_habit_fields();
-                            cx.notify();
-                        })),
+                    icon_button(
+                        "mono-new-habit",
+                        crate::i18n::t("monos.panels.new_habit"),
+                        "plus",
+                    )
+                    .debug_selector(|| "mono-new-habit".into())
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.route = Some(Route::NewHabit);
+                        this.clear_habit_fields();
+                        cx.notify();
+                    })),
                 )
             })
             .child(
-                icon_button("mono-activity", crate::i18n::t("monos.panels.show_activity"), "list-bullet")
-                    .debug_selector(|| "mono-activity".into())
-                    .when(self.overview_tab == OverviewTab::Activity, |d| {
-                        d.bg(content(0.1))
-                    })
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        let tab = if this.overview_tab == OverviewTab::Activity {
-                            this.overview_previous
-                        } else {
-                            OverviewTab::Activity
-                        };
-                        this.select_overview(tab, cx);
-                    })),
+                icon_button(
+                    "mono-activity",
+                    crate::i18n::t("monos.panels.show_activity"),
+                    "list-bullet",
+                )
+                .debug_selector(|| "mono-activity".into())
+                .when(self.overview_tab == OverviewTab::Activity, |d| {
+                    d.bg(content(0.1))
+                })
+                .on_click(cx.listener(|this, _, _, cx| {
+                    let tab = if this.overview_tab == OverviewTab::Activity {
+                        this.overview_previous
+                    } else {
+                        OverviewTab::Activity
+                    };
+                    this.select_overview(tab, cx);
+                })),
             )
             .into_any_element()
     }
@@ -1319,44 +1341,90 @@ impl Monos {
                 crate::i18n::t("monos.panels.filter_sub_agents"),
                 "filter",
             )
-                .relative()
-                .child(self.session_filter_anchor.probe())
-                .on_click(cx.listener(|this, _, window, cx| this.filter_menu(window, cx))),
+            .relative()
+            .child(self.session_filter_anchor.probe())
+            .on_click(cx.listener(|this, _, window, cx| this.filter_menu(window, cx))),
         );
         let no_matches = launches.is_empty() && !mono.launches.is_empty();
-        div().size_full().flex().flex_col()
-            .when(!mono.launches.is_empty(),|d|d.child(search_bar))
-            .child(div().id("mono-session-list").debug_selector(|| "mono-session-list".into()).flex_1().min_h_0().overflow_y_scroll().p_2().flex().flex_col().gap_1p5()
-                .when(mono.launches.is_empty(),|d|d.child(empty_state("message-multiple",&crate::i18n::tf("monos.panels.sub_agents_empty",&[("name",&mono.label())]))))
-                .when(no_matches,|d|d.child(empty_state("search-01",if query.trim().is_empty(){crate::i18n::t("monos.panels.sub_agents_no_filter_match")}else{crate::i18n::t("monos.panels.sub_agents_no_search_match")})))
-                .children(launches.into_iter().map(|launch|{
-                    let id = launch.session_id;
-                    let state = views.iter().find(|v| v.id == id);
-                    let title = state.map(|s| s.title.clone()).unwrap_or(launch.title.clone());
-                    let cwd = state.map(|s| &s.cwd).unwrap_or(&launch.cwd);
-                    let project = mono.projects.iter().find(|p| monocode_core::files::path_key(p) == monocode_core::files::path_key(cwd)).unwrap_or(cwd);
-                    let project = std::path::Path::new(project).file_name().map_or(project.clone(), |n| n.to_string_lossy().to_string());
-                    let branch = state.and_then(|s| s.branch.clone());
-                    sub_agent_card(SubAgent {
-                        id,
-                        title,
-                        harness: &launch.harness,
-                        model: state.map(|s| s.model.clone()).filter(|m| !m.is_empty()),
-                        model_id: launch.model.as_deref(),
-                        place: match &branch { Some(b) => format!("{project} · {b}"), None => project },
-                        branch: branch.is_some(),
-                        state: match state {
-                            Some(s) if s.needs_input => AgentState::NeedsInput,
-                            Some(s) if s.busy => AgentState::Working,
-                            Some(s) => AgentState::Idle(s.updated_at),
-                            None => AgentState::Unavailable,
-                        },
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .when(!mono.launches.is_empty(), |d| d.child(search_bar))
+            .child(
+                div()
+                    .id("mono-session-list")
+                    .debug_selector(|| "mono-session-list".into())
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .p_2()
+                    .flex()
+                    .flex_col()
+                    .gap_1p5()
+                    .when(mono.launches.is_empty(), |d| {
+                        d.child(empty_state(
+                            "message-multiple",
+                            &crate::i18n::tf(
+                                "monos.panels.sub_agents_empty",
+                                &[("name", &mono.label())],
+                            ),
+                        ))
                     })
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.route = Some(Route::Session(id));
-                        cx.notify();
-                    }))
-}))).into_any_element()
+                    .when(no_matches, |d| {
+                        d.child(empty_state(
+                            "search-01",
+                            if query.trim().is_empty() {
+                                crate::i18n::t("monos.panels.sub_agents_no_filter_match")
+                            } else {
+                                crate::i18n::t("monos.panels.sub_agents_no_search_match")
+                            },
+                        ))
+                    })
+                    .children(launches.into_iter().map(|launch| {
+                        let id = launch.session_id;
+                        let state = views.iter().find(|v| v.id == id);
+                        let title = state
+                            .map(|s| s.title.clone())
+                            .unwrap_or(launch.title.clone());
+                        let cwd = state.map(|s| &s.cwd).unwrap_or(&launch.cwd);
+                        let project = mono
+                            .projects
+                            .iter()
+                            .find(|p| {
+                                monocode_core::files::path_key(p)
+                                    == monocode_core::files::path_key(cwd)
+                            })
+                            .unwrap_or(cwd);
+                        let project = std::path::Path::new(project)
+                            .file_name()
+                            .map_or(project.clone(), |n| n.to_string_lossy().to_string());
+                        let branch = state.and_then(|s| s.branch.clone());
+                        sub_agent_card(SubAgent {
+                            id,
+                            title,
+                            harness: &launch.harness,
+                            model: state.map(|s| s.model.clone()).filter(|m| !m.is_empty()),
+                            model_id: launch.model.as_deref(),
+                            place: match &branch {
+                                Some(b) => format!("{project} · {b}"),
+                                None => project,
+                            },
+                            branch: branch.is_some(),
+                            state: match state {
+                                Some(s) if s.needs_input => AgentState::NeedsInput,
+                                Some(s) if s.busy => AgentState::Working,
+                                Some(s) => AgentState::Idle(s.updated_at),
+                                None => AgentState::Unavailable,
+                            },
+                        })
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.route = Some(Route::Session(id));
+                            cx.notify();
+                        }))
+                    })),
+            )
+            .into_any_element()
     }
     fn document_list(&mut self, mono: &Mono, cx: &mut Context<Self>) -> AnyElement {
         let filter = self.field(
@@ -1432,7 +1500,7 @@ impl Monos {
                             .justify_center()
                             .child(
                                 icon(if visual { "chart-square" } else { "file" }, 14.)
-                                .text_color(content(0.6)),
+                                    .text_color(content(0.6)),
                             ),
                     )
                     .child(
@@ -1656,11 +1724,11 @@ impl Monos {
                                     crate::i18n::t("monos.panels.copy_document"),
                                     "response-copy",
                                 )
-                                    .on_click(move |_, _, cx| {
-                                        cx.write_to_clipboard(gpui::ClipboardItem::new_string(
-                                            document.body.clone(),
-                                        ))
-                                    }),
+                                .on_click(move |_, _, cx| {
+                                    cx.write_to_clipboard(gpui::ClipboardItem::new_string(
+                                        document.body.clone(),
+                                    ))
+                                }),
                             )
                         },
                     ))
@@ -1790,7 +1858,9 @@ impl Monos {
                                     .id("mono-settings-navigation")
                                     .debug_selector(|| "mono-settings-navigation".into())
                                     .role(Role::Navigation)
-                                    .aria_label(crate::i18n::t("monos.panels.settings_sections_aria"))
+                                    .aria_label(crate::i18n::t(
+                                        "monos.panels.settings_sections_aria",
+                                    ))
                                     .w(px(192.))
                                     .flex_shrink_0()
                                     .h_full()
@@ -1811,9 +1881,24 @@ impl Monos {
                                     )
                                     .children(
                                         [
-                                            (SettingsSection::General, "General", crate::i18n::t("monos.panels.general"), "settings"),
-                                            (SettingsSection::Soul, "Soul", crate::i18n::t("monos.files.soul"), "sparkles"),
-                                            (SettingsSection::Memory, "Memory", crate::i18n::t("monos.panels.tab_memory"), "sticky-note"),
+                                            (
+                                                SettingsSection::General,
+                                                "General",
+                                                crate::i18n::t("monos.panels.general"),
+                                                "settings",
+                                            ),
+                                            (
+                                                SettingsSection::Soul,
+                                                "Soul",
+                                                crate::i18n::t("monos.files.soul"),
+                                                "sparkles",
+                                            ),
+                                            (
+                                                SettingsSection::Memory,
+                                                "Memory",
+                                                crate::i18n::t("monos.panels.tab_memory"),
+                                                "sticky-note",
+                                            ),
                                         ]
                                         .into_iter()
                                         .map(
@@ -1988,105 +2073,465 @@ impl Monos {
                 .hover(|s| s.bg(content(0.06)))
                 .child(label)
         };
-        div().id("mono-general-settings").debug_selector(||"mono-general-settings".into())
-            .flex_1().min_h_0().overflow_y_scroll().px_8().pt_6().pb_8()
-            .child(div().text_size(px(14.)).font_weight(FontWeight::MEDIUM).child(crate::i18n::t("monos.panels.general")))
-            .child(div().flex().flex_col().items_center().pt_4().pb_6()
-                .child(div().id("mono-look").debug_selector(||"mono-look".into()).role(Role::Button)
-                    .aria_label(crate::i18n::t("monos.panels.change_mascot_and_color")).relative().size(px(80.)).flex_shrink_0()
-                    .flex().items_center().justify_center().rounded_2xl().border_1().border_color(content(0.04))
-                    .bg(content(0.04)).hover(|s|s.bg(content(0.08)))
-                    .child(self.settings_anchor.probe())
-                    .child(avatar::avatar(&mono.mascot, mono.color, "idle", 48., false))
-                    .on_click(cx.listener(move |this, _, w, cx|this.open_settings_look(&look,w,cx))))
-                .child(div().id("mono-name-field").debug_selector(||"mono-name-field".into()).mt_3().h(px(32.)).w(px(256.)).max_w_full().px_2().py_1p5()
-                    .rounded_md().font_weight(FontWeight::MEDIUM).hover(|s|s.bg(content(0.05))).child(name)))
+        div()
+            .id("mono-general-settings")
+            .debug_selector(|| "mono-general-settings".into())
+            .flex_1()
+            .min_h_0()
+            .overflow_y_scroll()
+            .px_8()
+            .pt_6()
+            .pb_8()
+            .child(
+                div()
+                    .text_size(px(14.))
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(crate::i18n::t("monos.panels.general")),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .pt_4()
+                    .pb_6()
+                    .child(
+                        div()
+                            .id("mono-look")
+                            .debug_selector(|| "mono-look".into())
+                            .role(Role::Button)
+                            .aria_label(crate::i18n::t("monos.panels.change_mascot_and_color"))
+                            .relative()
+                            .size(px(80.))
+                            .flex_shrink_0()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded_2xl()
+                            .border_1()
+                            .border_color(content(0.04))
+                            .bg(content(0.04))
+                            .hover(|s| s.bg(content(0.08)))
+                            .child(self.settings_anchor.probe())
+                            .child(avatar::avatar(&mono.mascot, mono.color, "idle", 48., false))
+                            .on_click(cx.listener(move |this, _, w, cx| {
+                                this.open_settings_look(&look, w, cx)
+                            })),
+                    )
+                    .child(
+                        div()
+                            .id("mono-name-field")
+                            .debug_selector(|| "mono-name-field".into())
+                            .mt_3()
+                            .h(px(32.))
+                            .w(px(256.))
+                            .max_w_full()
+                            .px_2()
+                            .py_1p5()
+                            .rounded_md()
+                            .font_weight(FontWeight::MEDIUM)
+                            .hover(|s| s.bg(content(0.05)))
+                            .child(name),
+                    ),
+            )
             .child(heading(crate::i18n::t("monos.panels.model"), None))
-            .child(card()
-                .child(setting(crate::i18n::t("monos.panels.model"),Some(crate::i18n::t("monos.panels.model_desc")),
-                    div().id("mono-settings-model").role(Role::Button).aria_label(crate::i18n::tf("monos.panels.choose_model_aria", &[("model", &model)]))
-                        .h(px(28.)).px_1p5().mx(px(-6.)).rounded_md().flex().items_center().gap_2()
-                        .text_size(px(12.)).text_color(content(0.85)).hover(|s|s.bg(content(0.06)))
-                        .child(self.model_anchor.probe()).child(provider_icon(&provider,14.)).child(model)
-                        .on_click(cx.listener(|this,_,w,cx|this.open_model_picker(w,cx))).into_any_element()))
-                .children(model_options.into_iter().filter_map(|item| {
-                    let MenuItem::Action(option)=item else { return None; };
-                    let label=option.label.clone();
-                    let value=option.value.clone().unwrap_or_else(||if option.checked {crate::i18n::t("monos.panels.on")}else{crate::i18n::t("monos.panels.off")}.into());
-                    let anchor=AnchorSlot::default(); let probe=anchor.probe();
-                    Some(setting(&label,None,
-                        plain(SharedString::from(format!("mono-option-{}",option.id)),value).child(probe)
-                            .on_click(cx.listener(move |this,_,w,cx| {
-                                if option.submenu.is_empty() {
-                                    if let Some(chat)=this.chat() && let Err(e)=chat.update(cx,|v,cx|v.mono_pick_model_option(&option.id,cx)) { this.error=Some(e); }
-                                    this.changed(cx);
-                                } else { this.open_model_option(option.label.clone(),option.submenu.clone(),anchor.clone(),w,cx); }
-                            })).into_any_element()).border_t_1().border_color(content(0.04)))
-                }))
-                .child(setting(crate::i18n::t("monos.panels.permissions"),Some(crate::i18n::t("monos.panels.permissions_desc")),
-                    div().id("mono-settings-access").role(Role::Button).aria_label(crate::i18n::tf("monos.panels.permissions_aria", &[("mode", mode.label())]))
-                        .h(px(28.)).max_w(px(208.)).px_1p5().mx(px(-6.)).rounded_md().flex().items_center().gap_2()
-                        .text_size(px(12.)).text_color(content(0.85)).hover(|s|s.bg(content(0.06)))
-                        .child(self.access_anchor.probe()).child(icon(access_icon,14.).when(mode==AccessMode::FullAccess,|i|i.text_color(rgb(0xffb900))))
-                        .child(mode.label()).child(icon("chevron-down",12.))
-                        .on_click(cx.listener(|this,_,w,cx|this.open_access_picker(w,cx))).into_any_element())
-                    .border_t_1().border_color(content(0.04))))
-            .child(heading(crate::i18n::t("monos.panels.projects"),Some(crate::i18n::t("monos.panels.projects_desc"))))
-            .child(card()
-                .children(mono.projects.iter().enumerate().map(|(ix,project)| {
-                    let remove=project.clone();
-                    let appearance=self.owner.upgrade().and_then(|o|o.read(cx).workspace.project_appearance.get(project).cloned()).unwrap_or_default();
-                    let label=appearance.label(project);
-                    let pretty=std::env::var("HOME").ok().and_then(|home|project.strip_prefix(&home).map(|rest|format!("~{rest}"))).unwrap_or_else(||project.clone());
-                    let group:SharedString=format!("mono-project-{ix}").into();
-                    div().id(("mono-project",ix)).group(group.clone()).min_h(px(48.)).flex().items_center().gap_3().px_3().py_2()
-                        .when(ix>0,|d|d.border_t_1().border_color(content(0.04)))
-                        .child(div().size(px(32.)).flex_shrink_0().rounded_lg().bg(content(0.05)).flex().items_center().justify_center()
-                            .child(crate::project_settings::project_icon(&appearance,project,16.)))
-                        .child(div().flex_1().min_w_0()
-                            .child(div().text_size(px(13.)).line_height(px(20.)).text_color(content(0.9)).truncate().child(label))
-                            .child(div().text_size(px(11.)).line_height(px(16.)).text_color(content(0.4)).truncate().child(pretty)))
-                        .child(icon_button("mono-remove-project",crate::i18n::t("monos.panels.remove_project"),"close").opacity(0.).group_hover(group,|s|s.opacity(1.))
-                            .on_click(cx.listener(move |this,_,_,cx| { if let Some(id)=this.active.clone() {
-                                if let Some(m)=this.roster.get_mut(&id) {m.projects.retain(|p|p!=&remove);}
-                                this.configure_chat(&id,cx);this.save(cx);
-                            }})))
-                }))
-                .child(div().id("mono-add-project").role(Role::Button).aria_label(crate::i18n::t("monos.panels.add_project")).h(px(44.)).px_3().flex().items_center().gap_3()
-                    .text_size(px(13.)).text_color(content(0.55)).hover(|s|s.bg(content(0.04)).text_color(content(1.)))
-                    .when(!mono.projects.is_empty(),|d|d.border_t_1().border_color(content(0.04)))
-                    .child(self.projects_anchor.probe())
-                    .child(div().size(px(32.)).rounded_lg().border_1().border_color(content(0.15)).flex().items_center().justify_center().child(icon("plus",14.)))
-                    .child(crate::i18n::t("monos.panels.add_project")).on_click(cx.listener(move |this,_,w,cx|this.pick_project(&add,w,cx)))))
-            .child(heading(crate::i18n::t("monos.panels.sessions_it_starts"),None))
-            .child(card()
-                .child(switch_setting(crate::i18n::t("monos.panels.show_sessions_in_sidebar"),crate::i18n::t("monos.panels.show_sessions_in_sidebar_desc"),false,
-                    self.switch("mono-show-started",mono.show_started_sessions_in_sidebar,false,|m,on|m.show_started_sessions_in_sidebar=on,cx)))
-                .child(switch_setting(crate::i18n::t("monos.panels.group_in_folder"),&crate::i18n::tf("monos.panels.group_in_folder_desc", &[("name", &mono.label())]),!mono.show_started_sessions_in_sidebar,
-                    self.switch("mono-group-started",mono.show_started_sessions_in_sidebar&&mono.use_sidebar_folders,!mono.show_started_sessions_in_sidebar,|m,on|m.use_sidebar_folders=on,cx))
-                    .border_t_1().border_color(content(0.04)))
-                .child(setting(crate::i18n::t("monos.panels.model"),Some(crate::i18n::t("monos.panels.subsession_model_desc")),
-                    div().id("mono-subsession-model").role(Role::Button).aria_label(crate::i18n::tf("monos.panels.subsession_model_aria", &[("model", &sub.model_label)]))
-                        .h(px(28.)).px_1p5().mx(px(-6.)).rounded_md().flex().items_center().gap_2()
-                        .text_size(px(12.)).text_color(content(0.85)).hover(|s|s.bg(content(0.06)))
-                        .child(self.subsession_model_anchor.probe())
-                        .when_some(sub.provider,|d,kind|d.child(provider_icon(kind.id(),14.))).child(sub.model_label.clone())
-                        .on_click(cx.listener(|this,_,w,cx|this.open_subsession_model_picker(w,cx))).into_any_element())
-                    .border_t_1().border_color(content(0.04)))
-                .when(!sub.efforts.is_empty(),|d|d.child(setting(crate::i18n::t("monos.panels.effort"),None,
-                    plain(SharedString::from("mono-subsession-effort"),sub.effort_label.clone()).child(self.subsession_effort_anchor.probe())
-                        .on_click(cx.listener(|this,_,w,cx|this.open_subsession_effort_picker(w,cx))).into_any_element())
-                    .border_t_1().border_color(content(0.04)))))
-            .child(heading(crate::i18n::t("monos.panels.heartbeat"),Some(crate::i18n::t("monos.panels.heartbeat_desc"))))
-            .child(card()
-                .child(switch_setting(crate::i18n::t("monos.panels.check_in_on_own"),crate::i18n::t("monos.panels.check_in_on_own_desc"),false,
-                    self.switch("mono-heartbeat",mono.heartbeat_minutes>0,false,|m,on|m.heartbeat_minutes=if on {heartbeat::DEFAULT_MINUTES} else {0},cx)))
-                .child(setting(crate::i18n::t("monos.panels.after_quiet_for"),None,self.heartbeat_intervals(mono,cx))
-                    .when(mono.heartbeat_minutes==0,|d|d.opacity(0.4)).border_t_1().border_color(content(0.04))))
-            .child(heading(crate::i18n::t("monos.panels.conversation"),None))
-            .child(card().child(setting(crate::i18n::t("monos.panels.reset_conversation"),Some(crate::i18n::t("monos.panels.reset_conversation_desc")),
-                div().id("mono-reset").role(Role::Button).aria_label(crate::i18n::t("monos.panels.reset")).flex().items_center().px_3().py_1p5().rounded_md().text_size(px(12.)).border_1().border_color(content(0.04)).text_color(rgb(0xff6467)).hover(|s|s.bg(rgb(0xfb2c36).opacity(0.1))).child(crate::i18n::t("monos.panels.reset"))
-                    .on_click(cx.listener(move |this,_,w,cx|this.reset_conversation(&reset,w,cx))).into_any_element())))
+            .child(
+                card()
+                    .child(setting(
+                        crate::i18n::t("monos.panels.model"),
+                        Some(crate::i18n::t("monos.panels.model_desc")),
+                        div()
+                            .id("mono-settings-model")
+                            .role(Role::Button)
+                            .aria_label(crate::i18n::tf(
+                                "monos.panels.choose_model_aria",
+                                &[("model", &model)],
+                            ))
+                            .h(px(28.))
+                            .px_1p5()
+                            .mx(px(-6.))
+                            .rounded_md()
+                            .flex()
+                            .items_center()
+                            .gap_2()
+                            .text_size(px(12.))
+                            .text_color(content(0.85))
+                            .hover(|s| s.bg(content(0.06)))
+                            .child(self.model_anchor.probe())
+                            .child(provider_icon(&provider, 14.))
+                            .child(model)
+                            .on_click(cx.listener(|this, _, w, cx| this.open_model_picker(w, cx)))
+                            .into_any_element(),
+                    ))
+                    .children(model_options.into_iter().filter_map(|item| {
+                        let MenuItem::Action(option) = item else {
+                            return None;
+                        };
+                        let label = option.label.clone();
+                        let value = option.value.clone().unwrap_or_else(|| {
+                            if option.checked {
+                                crate::i18n::t("monos.panels.on")
+                            } else {
+                                crate::i18n::t("monos.panels.off")
+                            }
+                            .into()
+                        });
+                        let anchor = AnchorSlot::default();
+                        let probe = anchor.probe();
+                        Some(
+                            setting(
+                                &label,
+                                None,
+                                plain(
+                                    SharedString::from(format!("mono-option-{}", option.id)),
+                                    value,
+                                )
+                                .child(probe)
+                                .on_click(cx.listener(move |this, _, w, cx| {
+                                    if option.submenu.is_empty() {
+                                        if let Some(chat) = this.chat()
+                                            && let Err(e) = chat.update(cx, |v, cx| {
+                                                v.mono_pick_model_option(&option.id, cx)
+                                            })
+                                        {
+                                            this.error = Some(e);
+                                        }
+                                        this.changed(cx);
+                                    } else {
+                                        this.open_model_option(
+                                            option.label.clone(),
+                                            option.submenu.clone(),
+                                            anchor.clone(),
+                                            w,
+                                            cx,
+                                        );
+                                    }
+                                }))
+                                .into_any_element(),
+                            )
+                            .border_t_1()
+                            .border_color(content(0.04)),
+                        )
+                    }))
+                    .child(
+                        setting(
+                            crate::i18n::t("monos.panels.permissions"),
+                            Some(crate::i18n::t("monos.panels.permissions_desc")),
+                            div()
+                                .id("mono-settings-access")
+                                .role(Role::Button)
+                                .aria_label(crate::i18n::tf(
+                                    "monos.panels.permissions_aria",
+                                    &[("mode", crate::i18n::access_label(mode))],
+                                ))
+                                .h(px(28.))
+                                .max_w(px(208.))
+                                .px_1p5()
+                                .mx(px(-6.))
+                                .rounded_md()
+                                .flex()
+                                .items_center()
+                                .gap_2()
+                                .text_size(px(12.))
+                                .text_color(content(0.85))
+                                .hover(|s| s.bg(content(0.06)))
+                                .child(self.access_anchor.probe())
+                                .child(
+                                    icon(access_icon, 14.)
+                                        .when(mode == AccessMode::FullAccess, |i| {
+                                            i.text_color(rgb(0xffb900))
+                                        }),
+                                )
+                                .child(crate::i18n::access_label(mode))
+                                .child(icon("chevron-down", 12.))
+                                .on_click(
+                                    cx.listener(|this, _, w, cx| this.open_access_picker(w, cx)),
+                                )
+                                .into_any_element(),
+                        )
+                        .border_t_1()
+                        .border_color(content(0.04)),
+                    ),
+            )
+            .child(heading(
+                crate::i18n::t("monos.panels.projects"),
+                Some(crate::i18n::t("monos.panels.projects_desc")),
+            ))
+            .child(
+                card()
+                    .children(mono.projects.iter().enumerate().map(|(ix, project)| {
+                        let remove = project.clone();
+                        let appearance = self
+                            .owner
+                            .upgrade()
+                            .and_then(|o| {
+                                o.read(cx)
+                                    .workspace
+                                    .project_appearance
+                                    .get(project)
+                                    .cloned()
+                            })
+                            .unwrap_or_default();
+                        let label = appearance.label(project);
+                        let pretty = std::env::var("HOME")
+                            .ok()
+                            .and_then(|home| {
+                                project.strip_prefix(&home).map(|rest| format!("~{rest}"))
+                            })
+                            .unwrap_or_else(|| project.clone());
+                        let group: SharedString = format!("mono-project-{ix}").into();
+                        div()
+                            .id(("mono-project", ix))
+                            .group(group.clone())
+                            .min_h(px(48.))
+                            .flex()
+                            .items_center()
+                            .gap_3()
+                            .px_3()
+                            .py_2()
+                            .when(ix > 0, |d| d.border_t_1().border_color(content(0.04)))
+                            .child(
+                                div()
+                                    .size(px(32.))
+                                    .flex_shrink_0()
+                                    .rounded_lg()
+                                    .bg(content(0.05))
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .child(crate::project_settings::project_icon(
+                                        &appearance,
+                                        project,
+                                        16.,
+                                    )),
+                            )
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .child(
+                                        div()
+                                            .text_size(px(13.))
+                                            .line_height(px(20.))
+                                            .text_color(content(0.9))
+                                            .truncate()
+                                            .child(label),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(px(11.))
+                                            .line_height(px(16.))
+                                            .text_color(content(0.4))
+                                            .truncate()
+                                            .child(pretty),
+                                    ),
+                            )
+                            .child(
+                                icon_button(
+                                    "mono-remove-project",
+                                    crate::i18n::t("monos.panels.remove_project"),
+                                    "close",
+                                )
+                                .opacity(0.)
+                                .group_hover(group, |s| s.opacity(1.))
+                                .on_click(cx.listener(
+                                    move |this, _, _, cx| {
+                                        if let Some(id) = this.active.clone() {
+                                            if let Some(m) = this.roster.get_mut(&id) {
+                                                m.projects.retain(|p| p != &remove);
+                                            }
+                                            this.configure_chat(&id, cx);
+                                            this.save(cx);
+                                        }
+                                    },
+                                )),
+                            )
+                    }))
+                    .child(
+                        div()
+                            .id("mono-add-project")
+                            .role(Role::Button)
+                            .aria_label(crate::i18n::t("monos.panels.add_project"))
+                            .h(px(44.))
+                            .px_3()
+                            .flex()
+                            .items_center()
+                            .gap_3()
+                            .text_size(px(13.))
+                            .text_color(content(0.55))
+                            .hover(|s| s.bg(content(0.04)).text_color(content(1.)))
+                            .when(!mono.projects.is_empty(), |d| {
+                                d.border_t_1().border_color(content(0.04))
+                            })
+                            .child(self.projects_anchor.probe())
+                            .child(
+                                div()
+                                    .size(px(32.))
+                                    .rounded_lg()
+                                    .border_1()
+                                    .border_color(content(0.15))
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .child(icon("plus", 14.)),
+                            )
+                            .child(crate::i18n::t("monos.panels.add_project"))
+                            .on_click(
+                                cx.listener(move |this, _, w, cx| this.pick_project(&add, w, cx)),
+                            ),
+                    ),
+            )
+            .child(heading(
+                crate::i18n::t("monos.panels.sessions_it_starts"),
+                None,
+            ))
+            .child(
+                card()
+                    .child(switch_setting(
+                        crate::i18n::t("monos.panels.show_sessions_in_sidebar"),
+                        crate::i18n::t("monos.panels.show_sessions_in_sidebar_desc"),
+                        false,
+                        self.switch(
+                            "mono-show-started",
+                            mono.show_started_sessions_in_sidebar,
+                            false,
+                            |m, on| m.show_started_sessions_in_sidebar = on,
+                            cx,
+                        ),
+                    ))
+                    .child(
+                        switch_setting(
+                            crate::i18n::t("monos.panels.group_in_folder"),
+                            &crate::i18n::tf(
+                                "monos.panels.group_in_folder_desc",
+                                &[("name", &mono.label())],
+                            ),
+                            !mono.show_started_sessions_in_sidebar,
+                            self.switch(
+                                "mono-group-started",
+                                mono.show_started_sessions_in_sidebar && mono.use_sidebar_folders,
+                                !mono.show_started_sessions_in_sidebar,
+                                |m, on| m.use_sidebar_folders = on,
+                                cx,
+                            ),
+                        )
+                        .border_t_1()
+                        .border_color(content(0.04)),
+                    )
+                    .child(
+                        setting(
+                            crate::i18n::t("monos.panels.model"),
+                            Some(crate::i18n::t("monos.panels.subsession_model_desc")),
+                            div()
+                                .id("mono-subsession-model")
+                                .role(Role::Button)
+                                .aria_label(crate::i18n::tf(
+                                    "monos.panels.subsession_model_aria",
+                                    &[("model", &sub.model_label)],
+                                ))
+                                .h(px(28.))
+                                .px_1p5()
+                                .mx(px(-6.))
+                                .rounded_md()
+                                .flex()
+                                .items_center()
+                                .gap_2()
+                                .text_size(px(12.))
+                                .text_color(content(0.85))
+                                .hover(|s| s.bg(content(0.06)))
+                                .child(self.subsession_model_anchor.probe())
+                                .when_some(sub.provider, |d, kind| {
+                                    d.child(provider_icon(kind.id(), 14.))
+                                })
+                                .child(sub.model_label.clone())
+                                .on_click(cx.listener(|this, _, w, cx| {
+                                    this.open_subsession_model_picker(w, cx)
+                                }))
+                                .into_any_element(),
+                        )
+                        .border_t_1()
+                        .border_color(content(0.04)),
+                    )
+                    .when(!sub.efforts.is_empty(), |d| {
+                        d.child(
+                            setting(
+                                crate::i18n::t("monos.panels.effort"),
+                                None,
+                                plain(
+                                    SharedString::from("mono-subsession-effort"),
+                                    sub.effort_label.clone(),
+                                )
+                                .child(self.subsession_effort_anchor.probe())
+                                .on_click(cx.listener(|this, _, w, cx| {
+                                    this.open_subsession_effort_picker(w, cx)
+                                }))
+                                .into_any_element(),
+                            )
+                            .border_t_1()
+                            .border_color(content(0.04)),
+                        )
+                    }),
+            )
+            .child(heading(
+                crate::i18n::t("monos.panels.heartbeat"),
+                Some(crate::i18n::t("monos.panels.heartbeat_desc")),
+            ))
+            .child(
+                card()
+                    .child(switch_setting(
+                        crate::i18n::t("monos.panels.check_in_on_own"),
+                        crate::i18n::t("monos.panels.check_in_on_own_desc"),
+                        false,
+                        self.switch(
+                            "mono-heartbeat",
+                            mono.heartbeat_minutes > 0,
+                            false,
+                            |m, on| {
+                                m.heartbeat_minutes =
+                                    if on { heartbeat::DEFAULT_MINUTES } else { 0 }
+                            },
+                            cx,
+                        ),
+                    ))
+                    .child(
+                        setting(
+                            crate::i18n::t("monos.panels.after_quiet_for"),
+                            None,
+                            self.heartbeat_intervals(mono, cx),
+                        )
+                        .when(mono.heartbeat_minutes == 0, |d| d.opacity(0.4))
+                        .border_t_1()
+                        .border_color(content(0.04)),
+                    ),
+            )
+            .child(heading(crate::i18n::t("monos.panels.conversation"), None))
+            .child(
+                card().child(setting(
+                    crate::i18n::t("monos.panels.reset_conversation"),
+                    Some(crate::i18n::t("monos.panels.reset_conversation_desc")),
+                    div()
+                        .id("mono-reset")
+                        .role(Role::Button)
+                        .aria_label(crate::i18n::t("monos.panels.reset"))
+                        .flex()
+                        .items_center()
+                        .px_3()
+                        .py_1p5()
+                        .rounded_md()
+                        .text_size(px(12.))
+                        .border_1()
+                        .border_color(content(0.04))
+                        .text_color(rgb(0xff6467))
+                        .hover(|s| s.bg(rgb(0xfb2c36).opacity(0.1)))
+                        .child(crate::i18n::t("monos.panels.reset"))
+                        .on_click(
+                            cx.listener(move |this, _, w, cx| {
+                                this.reset_conversation(&reset, w, cx)
+                            }),
+                        )
+                        .into_any_element(),
+                )),
+            )
             .into_any_element()
     }
     fn heartbeat_intervals(&self, mono: &Mono, cx: &mut Context<Self>) -> AnyElement {
@@ -2201,13 +2646,19 @@ impl Monos {
                 vec![
                     MenuItem::Custom(AnyView::from(editor), focus.clone()),
                     MenuItem::Separator,
-                    MenuAction::new("background", crate::i18n::t("monos.panels.background_image"))
-                        .icon("image-add")
-                        .into(),
-                    MenuAction::new("delete", crate::i18n::t("monos.panels.delete_mono_ellipsis"))
-                        .icon("trash")
-                        .danger()
-                        .into(),
+                    MenuAction::new(
+                        "background",
+                        crate::i18n::t("monos.panels.background_image"),
+                    )
+                    .icon("image-add")
+                    .into(),
+                    MenuAction::new(
+                        "delete",
+                        crate::i18n::t("monos.panels.delete_mono_ellipsis"),
+                    )
+                    .icon("trash")
+                    .danger()
+                    .into(),
                 ],
                 window,
                 cx,
@@ -2537,9 +2988,14 @@ impl Monos {
             .map(|chat| chat.read(cx).mono_access_options())
             .unwrap_or_default();
         let menu = cx.new(|cx| {
-            Menu::new("Permissions", options, window, cx)
-                .style(MenuStyle::Access)
-                .width(288.)
+            Menu::new(
+                crate::i18n::t("monos.panels.permissions"),
+                options,
+                window,
+                cx,
+            )
+            .style(MenuStyle::Access)
+            .width(288.)
         });
         let picked = cx.subscribe(&menu, |this, _, event: &MenuEvent, cx| {
             if let MenuEvent::Picked(id, _) = event
@@ -2578,7 +3034,13 @@ impl Monos {
             .map(|(ix, path)| MenuAction::new(format!("project:{ix}"), path).into())
             .collect();
         items.push(MenuItem::Separator);
-        items.push(MenuAction::new("browse", crate::i18n::t("monos.panels.open_project_ellipsis")).into());
+        items.push(
+            MenuAction::new(
+                "browse",
+                crate::i18n::t("monos.panels.open_project_ellipsis"),
+            )
+            .into(),
+        );
         let menu = cx.new(|cx| Menu::new("Add project", items, window, cx).width(300.));
         let picked = cx.subscribe(&menu, move |this, _, event: &MenuEvent, cx| {
             this.picker = None;

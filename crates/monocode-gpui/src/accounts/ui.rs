@@ -139,7 +139,7 @@ impl Accounts {
                         .text_size(px(10.))
                         .line_height(px(16.))
                         .text_color(gpui::rgb(0xf87171))
-                        .child(account_error(error).to_owned())
+                        .child(crate::i18n::usage::error(account_error(error)))
                 }))
                 .into_any_element();
         }
@@ -329,6 +329,7 @@ impl Accounts {
                     continue;
                 }
                 let id = account.id.clone();
+                let display_label = self.display_name(&account).to_owned();
                 let rename_id = id.clone();
                 let key = (kind, id.clone());
                 let identity = self.identities.get(&key);
@@ -369,7 +370,7 @@ impl Accounts {
                         SharedString::from(format!("rename-{id}-{}", kind.id())),
                         SharedString::from(tf(
                             "settings.accounts.rename",
-                            &[("name", &account.label)],
+                            &[("name", &display_label)],
                         )),
                         "pencil-edit-02",
                     )
@@ -391,7 +392,7 @@ impl Accounts {
                             SharedString::from(format!("remove-{id}-{}", kind.id())),
                             SharedString::from(tf(
                                 "settings.accounts.remove",
-                                &[("name", &account.label)],
+                                &[("name", &display_label)],
                             )),
                             "delete-02",
                         )
@@ -419,12 +420,7 @@ impl Accounts {
                                     .flex()
                                     .items_center()
                                     .gap(px(6.))
-                                    .child(
-                                        div()
-                                            .text_size(px(12.))
-                                            .truncate()
-                                            .child(account.label.clone()),
-                                    )
+                                    .child(div().text_size(px(12.)).truncate().child(display_label))
                                     .children(org.map(|org| {
                                         div()
                                             .px_1()
@@ -500,7 +496,7 @@ impl Accounts {
                     .py_2()
                     .text_size(px(11.))
                     .text_color(gpui::rgb(0xf87171))
-                    .child(account_error(error).to_owned())
+                    .child(crate::i18n::usage::error(account_error(error)))
                     .into_any_element(),
             );
         }
@@ -534,7 +530,7 @@ impl Accounts {
                             .justify_between()
                             .text_size(px(9.))
                             .text_color(content(0.4))
-                            .child(w.label())
+                            .child(crate::i18n::usage::compact(&w.label()))
                             .child(format!("{percent:.0}%")),
                     )
                     .child(
@@ -560,6 +556,21 @@ impl Accounts {
             }))
             .into_any_element()
     }
+    pub(crate) fn display_name<'a>(&self, account: &'a Account) -> &'a str {
+        if account.is_default()
+            && account.label == "Default account"
+            && !self.book.accounts.iter().any(|saved| {
+                saved.is_default()
+                    && saved.provider == account.provider
+                    && !saved.label.trim().is_empty()
+            })
+        {
+            t("usage.default_account")
+        } else {
+            &account.label
+        }
+    }
+
     /// ProviderAccountSubtitle: "Pro · email", the email blurred until clicked.
     pub(crate) fn subtitle(&self, kind: Kind, id: &str, cx: &mut Context<Self>) -> Option<Div> {
         let identity = self.identities.get(&(kind, id.to_owned()))?;
@@ -638,6 +649,7 @@ impl Accounts {
             .flex_col()
             .gap_1();
         for (index, account) in self.book.list(kind).into_iter().enumerate() {
+            let label = self.display_name(&account).to_owned();
             let status = self.status(kind, &account.id);
             let active = account.id == selected;
             let id = account.id.clone();
@@ -665,7 +677,7 @@ impl Accounts {
                 div()
                     .id(SharedString::from(format!("pick-account-{}", id)))
                     .role(Role::MenuItem)
-                    .aria_label(account.label.clone())
+                    .aria_label(label.clone())
                     .px(px(10.))
                     .py_2()
                     .rounded_lg()
@@ -690,7 +702,7 @@ impl Accounts {
                                     .items_baseline()
                                     .gap(px(6.))
                                     .min_w_0()
-                                    .child(div().flex_shrink_0().child(account.label))
+                                    .child(div().flex_shrink_0().child(label))
                                     .children(
                                         self.subtitle(kind, &id, cx).map(|d| {
                                             d.text_size(px(10.)).text_color(content(0.35))
@@ -902,7 +914,7 @@ pub(crate) fn status_label(status: &Status) -> Div {
                         d.flex_shrink_0()
                     }
                 })
-                .child(account_error(&status.label).to_owned()),
+                .child(crate::i18n::usage::error(account_error(&status.label))),
         )
         .children(status.detail.clone().map(|detail| {
             div().min_w_0().truncate().text_color(content(0.4)).child(
@@ -910,9 +922,12 @@ pub(crate) fn status_label(status: &Status) -> Div {
                     Tone::Low => detail
                         .strip_suffix("% left")
                         .map(|p| tf("settings.accounts.percent_left", &[("percent", p)])),
-                    Tone::Exhausted => detail
-                        .strip_prefix("back in ")
-                        .map(|d| tf("settings.accounts.reset_in", &[("duration", d)])),
+                    Tone::Exhausted => detail.strip_prefix("back in ").map(|d| {
+                        tf(
+                            "settings.accounts.reset_in",
+                            &[("duration", &crate::i18n::usage::compact(d))],
+                        )
+                    }),
                     _ => None,
                 }
                 .unwrap_or(detail),
@@ -927,9 +942,9 @@ fn meter(w: &usage::Window, now: i64, show_remaining: bool) -> Div {
     let shown = if show_remaining { remaining } else { used };
     let full = used >= 100. && w.resets_at.is_none_or(|at| at > now);
     let reset = match w.resets_at {
-        None => w.label(),
+        None => crate::i18n::usage::compact(&w.label()),
         Some(at) if at <= now => t("settings.accounts.reset_due").into(),
-        Some(at) => usage::duration(at - now),
+        Some(at) => crate::i18n::usage::compact(&usage::duration(at - now)),
     };
     div()
         .flex_1()
@@ -947,7 +962,10 @@ fn meter(w: &usage::Window, now: i64, show_remaining: bool) -> Div {
                         .min_w_0()
                         .truncate()
                         .text_color(content(0.4))
-                        .child(format!("{} · {reset}", w.label())),
+                        .child(format!(
+                            "{} · {reset}",
+                            crate::i18n::usage::compact(&w.label())
+                        )),
                 )
                 .child(
                     div()
@@ -1139,7 +1157,7 @@ impl Render for Accounts {
                             .mt_2()
                             .text_size(px(10.))
                             .text_color(gpui::rgb(0xf87171))
-                            .child(account_error(&error).to_owned())
+                            .child(crate::i18n::usage::error(account_error(&error)))
                     })),
             )
             .into_any_element()

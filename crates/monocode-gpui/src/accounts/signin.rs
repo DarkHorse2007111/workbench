@@ -84,7 +84,10 @@ impl Accounts {
                     .font_weight(FontWeight::MEDIUM)
                     .text_center()
                     .child(if complete {
-                        crate::i18n::tf("settings.accounts.signed_in", &[("provider", kind.label())])
+                        crate::i18n::tf(
+                            "settings.accounts.signed_in",
+                            &[("provider", kind.label())],
+                        )
                     } else {
                         crate::i18n::t("settings.accounts.auth_required").into()
                     }),
@@ -190,7 +193,7 @@ impl Accounts {
                     .line_height(px(16.))
                     .text_color(gpui::rgb(0xf87171))
                     .text_center()
-                    .child(error)
+                    .child(crate::i18n::usage::error(&error))
             }))
             .into_any_element()
     }

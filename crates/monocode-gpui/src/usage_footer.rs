@@ -1,3 +1,4 @@
+use crate::i18n::{t, tf, usage as display};
 use crate::{
     popover::{Anchor, AnchorSlot, Side, popover},
     theme::*,
@@ -170,13 +171,6 @@ impl UsageFooter {
             used
         }
     }
-    fn percent_label(&self, used: f64) -> String {
-        format!(
-            "{:.0}% {}",
-            self.display_percent(used),
-            if self.show_remaining { "left" } else { "used" }
-        )
-    }
     pub(crate) fn set_classic(&mut self, classic: bool, cx: &mut Context<Self>) {
         if self.classic != classic {
             self.classic = classic;
@@ -294,23 +288,26 @@ impl UsageFooter {
                         .has_footer_auth(self.kind, &self.key.profile.id)
                 }))
     }
-    /// React's AccountSwitchRow, above the sign-in panel.
-    fn account_row(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
-        let label = crate::accounts::get(cx)
+    fn account_label(&self, cx: &App) -> String {
+        crate::accounts::get(cx)
             .and_then(|center| {
-                center
-                    .read(cx)
+                let accounts = center.read(cx);
+                accounts
                     .book
                     .list(self.kind)
                     .into_iter()
                     .find(|a| a.id == self.key.profile.id)
+                    .map(|a| accounts.display_name(&a).to_owned())
             })
-            .map(|a| a.label)
-            .unwrap_or_else(|| "Removed account".into());
+            .unwrap_or_else(|| t("usage.removed_account").into())
+    }
+    /// React's AccountSwitchRow, above the sign-in panel.
+    fn account_row(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
+        let label = self.account_label(cx);
         div()
             .id("usage-switch-account")
             .role(Role::Button)
-            .aria_label(format!("Switch account from {label}"))
+            .aria_label(tf("usage.switch_from", &[("account", &label)]))
             .h_8()
             .px(px(10.))
             .rounded_lg()
@@ -328,7 +325,7 @@ impl UsageFooter {
                 div()
                     .text_size(px(10.))
                     .text_color(content(0.4))
-                    .child("Switch"),
+                    .child(t("usage.switch")),
             )
             .child(icon("chevron-right", 12.).text_color(content(0.35)))
             .on_click(cx.listener(|this, _, window, cx| this.open_accounts(window, cx)))
@@ -362,7 +359,7 @@ impl UsageFooter {
             return div()
                 .id("footer-account-picker")
                 .role(Role::Dialog)
-                .aria_label("Choose account")
+                .aria_label(t("usage.choose_account"))
                 .track_focus(&self.details)
                 .key_context("UsageDetails")
                 .on_action(
@@ -381,7 +378,7 @@ impl UsageFooter {
             return div()
                 .id("usage-details-content")
                 .role(Role::Dialog)
-                .aria_label(format!("{} usage details", self.kind.label()))
+                .aria_label(tf("usage.details", &[("provider", self.kind.label())]))
                 .track_focus(&self.details)
                 .key_context("UsageDetails")
                 .on_action(
@@ -400,12 +397,17 @@ impl UsageFooter {
         let updated = match &state.snapshot {
             Some(snapshot) if snapshot.updated_at > 0 => {
                 match (now - snapshot.updated_at).max(0) / 60_000 {
-                    0 => "Updated just now".to_owned(),
-                    minutes @ 1..60 => format!("Updated {minutes}m ago"),
-                    minutes => format!("Updated {}h ago", minutes / 60),
+                    0 => t("usage.updated_now").to_owned(),
+                    minutes @ 1..60 => {
+                        tf("usage.updated_minutes", &[("count", &minutes.to_string())])
+                    }
+                    minutes => tf(
+                        "usage.updated_hours",
+                        &[("count", &(minutes / 60).to_string())],
+                    ),
                 }
             }
-            _ => "Rate-limit details".into(),
+            _ => t("usage.rate_details").into(),
         };
         let windows = state.snapshot.iter().flat_map(|s| &s.windows);
         let has_windows = state
@@ -415,7 +417,7 @@ impl UsageFooter {
         div()
             .id("usage-details-content")
             .role(Role::Dialog)
-            .aria_label(format!("{} usage details", self.kind.label()))
+            .aria_label(tf("usage.details", &[("provider", self.kind.label())]))
             .track_focus(&self.details)
             .key_context("UsageDetails")
             .on_action(cx.listener(|this, _: &DismissUsage, window, cx| {
@@ -455,7 +457,7 @@ impl UsageFooter {
                                     .text_size(px(13.))
                                     .line_height(px(16.))
                                     .font_weight(FontWeight::MEDIUM)
-                                    .child(format!("{} usage", self.kind.label())),
+                                    .child(tf("usage.title", &[("provider", self.kind.label())])),
                             )
                             .child(
                                 div()
@@ -479,7 +481,7 @@ impl UsageFooter {
                                 .text_size(px(10.))
                                 .text_color(content(0.4))
                                 .child(icon("refresh", 10.).text_color(content(0.4)))
-                                .child("Updating"),
+                                .child(t("usage.updating")),
                         )
                     }),
             )
@@ -496,7 +498,7 @@ impl UsageFooter {
                             .text_size(px(10.))
                             .line_height(px(16.))
                             .text_color(rgb(0xfcd34d))
-                            .child("Couldn’t refresh. Showing the last available snapshot."),
+                            .child(t("usage.stale")),
                     )
                 },
             )
@@ -518,11 +520,11 @@ impl UsageFooter {
                                 .font_weight(FontWeight::MEDIUM)
                                 .text_color(content(0.65))
                                 .child(if loading {
-                                    "Loading usage…"
+                                    t("usage.loading")
                                 } else if state.error.as_ref().is_some_and(|e| e.unavailable) {
-                                    "Not connected"
+                                    t("inbox.status.not_connected")
                                 } else {
-                                    "Usage unavailable"
+                                    t("usage.unavailable")
                                 }),
                         )
                         .children(state.error.as_ref().map(|error| {
@@ -533,7 +535,7 @@ impl UsageFooter {
                                 .text_size(px(10.))
                                 .line_height(px(16.))
                                 .text_color(content(0.4))
-                                .child(error.message.clone())
+                                .child(display::error(&error.message))
                         })),
                 )
             })
@@ -566,7 +568,7 @@ impl UsageFooter {
                                 div()
                                     .font_weight(FontWeight::MEDIUM)
                                     .text_color(content(0.65))
-                                    .child("Extra usage balance"),
+                                    .child(t("usage.extra_balance")),
                             )
                             .child(
                                 div()
@@ -585,24 +587,13 @@ impl UsageFooter {
         let kind = self.kind;
         let id = self.key.profile.id.clone();
         let center = crate::accounts::get(cx);
-        let label = center
-            .as_ref()
-            .and_then(|center| {
-                center
-                    .read(cx)
-                    .book
-                    .list(kind)
-                    .into_iter()
-                    .find(|a| a.id == id)
-            })
-            .map(|a| a.label)
-            .unwrap_or_else(|| "Removed account".into());
+        let label = self.account_label(cx);
         let subtitle = center
             .and_then(|center| center.update(cx, |center, cx| center.subtitle(kind, &id, cx)));
         div()
             .id("usage-switch-account")
             .role(Role::Button)
-            .aria_label(format!("Switch {} account", kind.label()))
+            .aria_label(tf("usage.switch_provider", &[("provider", kind.label())]))
             .mt_1()
             .ml(px(-4.))
             .max_w_full()
@@ -649,10 +640,14 @@ impl UsageFooter {
         let used = w.used_percent.clamp(0., 100.);
         let shown = self.display_percent(used);
         let label = match w.minutes {
-            1_440 => "Daily limit",
-            10_080 => "Weekly limit",
-            43_200 => "Monthly limit",
-            _ => "5-hour limit",
+            1_440 => t("usage.daily").to_owned(),
+            10_080 => t("usage.weekly").to_owned(),
+            43_200 => t("usage.monthly").to_owned(),
+            300 => t("usage.five_hour").to_owned(),
+            _ => tf(
+                "usage.other_limit",
+                &[("period", &display::compact(&w.label()))],
+            ),
         };
         div()
             .rounded_lg()
@@ -677,14 +672,7 @@ impl UsageFooter {
                         div()
                             .flex_shrink_0()
                             .font_weight(FontWeight::MEDIUM)
-                            .child(format!(
-                                "{shown:.0}% {}",
-                                if self.show_remaining {
-                                    "remaining"
-                                } else {
-                                    "used"
-                                }
-                            )),
+                            .child(display::percent(shown, self.show_remaining)),
                     ),
             )
             .child(
@@ -712,16 +700,8 @@ impl UsageFooter {
                     .text_size(px(10.))
                     .line_height(px(16.))
                     .text_color(content(0.4))
-                    .child(format!(
-                        "{:.0}% {}",
-                        100. - shown,
-                        if self.show_remaining {
-                            "used"
-                        } else {
-                            "remaining"
-                        }
-                    ))
-                    .child(div().truncate().child(w.reset_label(now))),
+                    .child(display::percent(100. - shown, !self.show_remaining))
+                    .child(div().truncate().child(display::reset_label(w, now))),
             )
     }
     fn suggestion(&self, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
@@ -732,11 +712,12 @@ impl UsageFooter {
         let kind = self.kind;
         let project = self.project.clone();
         let session = self.session;
-        let (status, exhausted) = {
+        let (status, exhausted, label) = {
             let center = center.read(cx);
             (
                 center.status(kind, &account.id),
                 center.status(kind, &self.key.profile.id).tone == crate::accounts::Tone::Exhausted,
+                center.display_name(&account).to_owned(),
             )
         };
         Some(
@@ -760,14 +741,11 @@ impl UsageFooter {
                                 .text_size(px(10.))
                                 .line_height(px(16.))
                                 .text_color(content(0.45))
-                                .child(format!(
-                                    "{} · switch to",
-                                    if exhausted {
-                                        "Out of usage"
-                                    } else {
-                                        "Running low"
-                                    }
-                                )),
+                                .child(if exhausted {
+                                    t("usage.exhausted_switch")
+                                } else {
+                                    t("usage.low_switch")
+                                }),
                         )
                         .child(
                             div()
@@ -781,7 +759,7 @@ impl UsageFooter {
                                         .min_w_0()
                                         .truncate()
                                         .font_weight(FontWeight::MEDIUM)
-                                        .child(account.label.clone()),
+                                        .child(label),
                                 )
                                 .child(
                                     crate::accounts::ui::status_label(&status).text_size(px(10.)),
@@ -791,7 +769,7 @@ impl UsageFooter {
                 .child(
                     crate::settings::widgets::primary_button(
                         "switch-suggested-account",
-                        "Switch account",
+                        t("accounts.switch_account"),
                         false,
                     )
                     .h_7()
@@ -799,7 +777,7 @@ impl UsageFooter {
                     .px(px(10.))
                     .rounded_md()
                     .text_size(px(11.))
-                    .child("Switch")
+                    .child(t("usage.switch"))
                     .on_click(cx.listener(move |_, _, _, cx| {
                         center.update(cx, |center, cx| {
                             center.choose(kind, account.id.clone(), project.clone(), session, cx)
@@ -823,7 +801,7 @@ impl Render for UsageFooter {
                     format!(
                         "{:.0}% {}",
                         self.display_percent(w.used_percent),
-                        w.countdown(now)
+                        display::compact(&w.countdown(now))
                     )
                 })
                 .collect::<Vec<_>>()
@@ -831,9 +809,9 @@ impl Render for UsageFooter {
         } else if state.fetching || state.error.is_none() {
             "···".into()
         } else if state.error.as_ref().is_some_and(|e| e.unavailable) {
-            "not connected".into()
+            t("inbox.status.not_connected").into()
         } else {
-            "usage unavailable".into()
+            t("usage.unavailable").into()
         };
         let description = state
             .snapshot
@@ -844,15 +822,18 @@ impl Render for UsageFooter {
                     .map(|w| {
                         format!(
                             "{} · {}",
-                            self.percent_label(w.used_percent),
-                            w.reset_label(now)
+                            display::percent(
+                                self.display_percent(w.used_percent),
+                                self.show_remaining
+                            ),
+                            display::reset_label(w, now)
                         )
                     })
                     .collect::<Vec<_>>()
                     .join(" · ")
             })
-            .or_else(|| state.error.as_ref().map(|e| e.message.clone()))
-            .unwrap_or_else(|| "Loading usage".into());
+            .or_else(|| state.error.as_ref().map(|e| display::error(&e.message)))
+            .unwrap_or_else(|| t("usage.loading").into());
         let fetching = state.fetching;
         let tightest = state
             .snapshot
@@ -863,7 +844,7 @@ impl Render for UsageFooter {
         div()
             .id("usage-footer")
             .role(Role::Group)
-            .aria_label("Provider usage")
+            .aria_label(t("usage.provider_usage"))
             .h(px(if classic { 28. } else { 30. }))
             .w_full()
             .flex_shrink_0()
@@ -877,7 +858,7 @@ impl Render for UsageFooter {
                 div()
                     .id("usage-provider-chip")
                     .role(Role::Button)
-                    .aria_label(format!("{} usage details", self.kind.label()))
+                    .aria_label(tf("usage.details", &[("provider", self.kind.label())]))
                     .aria_description(description)
                     .track_focus(&self.trigger)
                     .key_context("UsageChip")
@@ -926,7 +907,7 @@ impl Render for UsageFooter {
                 div()
                     .id("refresh-usage")
                     .role(Role::Button)
-                    .aria_label("Refresh usage")
+                    .aria_label(t("usage.refresh"))
                     .track_focus(&self.refresh_focus)
                     .tab_index(0)
                     .key_context("UsageRefresh")

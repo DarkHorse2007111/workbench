@@ -353,31 +353,32 @@ impl Conversation {
     }
     pub(crate) fn mono_access_options(&self) -> Vec<MenuItem> {
         let provider = Kind::from_id(&self.summary.provider);
+        use crate::i18n::{access_label, t};
         let mut items = vec![
-            MenuAction::new("access:read-only", "Read-only")
+            MenuAction::new("access:read-only", access_label(AccessMode::ReadOnly))
                 .icon("square-lock")
-                .description("Inspect without changing files.")
+                .description(t("permissions.inspect"))
                 .checked(self.settings.access == AccessMode::ReadOnly)
                 .into(),
         ];
-        items.extend(ACCESS_MODES.iter().map(|(id, label, hint, glyph)| {
-                    let hint = match (provider,*id) {
-                        (Kind::Cursor,"supervised") => "Confirm commands using Cursor's permission policy; Cursor may accept edits automatically.",
-                        (Kind::Pi | Kind::Omp,_) => "Tool confirmations follow this provider's configured extensions.",
-                        _ => *hint,
-                    };
-                    let action = MenuAction::new(format!("access:{id}"), *label)
-                        .icon(glyph)
-                        .description(hint)
-                        .checked(self.settings.access.id() == *id);
-                    MenuItem::from(if *id == "full-access" {
-                        action.icon_color(tint(AMBER_400, 0.9))
-                    } else {
-                        action
-                    })
-                }));
+        items.extend(ACCESS_MODES.iter().map(|&(mode, hint, glyph)| {
+            let hint = match (provider, mode) {
+                (Kind::Cursor, AccessMode::Supervised) => "permissions.cursor_hint",
+                (Kind::Pi | Kind::Omp, _) => "permissions.extensions_hint",
+                _ => hint,
+            };
+            let action = MenuAction::new(format!("access:{}", mode.id()), access_label(mode))
+                .icon(glyph)
+                .description(t(hint))
+                .checked(self.settings.access == mode);
+            MenuItem::from(if mode == AccessMode::FullAccess {
+                action.icon_color(tint(AMBER_400, 0.9))
+            } else {
+                action
+            })
+        }));
         if self.busy {
-            items.push(MenuItem::Note("Changes apply to the next turn.".into()));
+            items.push(MenuItem::Note(t("permissions.next_turn").into()));
         }
         items
     }
@@ -1077,8 +1078,14 @@ impl Conversation {
                             )
                             .children(controls)
                             .child(
-                                tool_pill("mono-access", "Access")
-                                    .aria_label(format!("Access, {}", self.settings.access.label()))
+                                tool_pill("mono-access", crate::i18n::t("composer.access"))
+                                    .aria_label(crate::i18n::tf(
+                                        "composer.access_aria",
+                                        &[(
+                                            "value",
+                                            crate::i18n::access_label(self.settings.access),
+                                        )],
+                                    ))
                                     .aria_expanded(self.menu_is(ComposerMenu::Access))
                                     .child(self.access_anchor.probe())
                                     .on_click(cx.listener(|this, _, window, cx| {
@@ -1102,7 +1109,9 @@ impl Conversation {
                                             },
                                         ),
                                     )
-                                    .child(pill_label(self.settings.access.label()))
+                                    .child(pill_label(crate::i18n::access_label(
+                                        self.settings.access,
+                                    )))
                                     .child(icon("chevron-down", 12.)),
                             ),
                     )

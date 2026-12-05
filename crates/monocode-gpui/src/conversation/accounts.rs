@@ -638,12 +638,14 @@ pub(super) fn usage_reset_label(limit: &Limit, now: i64) -> Option<String> {
                     .to_string()
             })
             .unwrap_or_default();
-        let countdown = usage::Window {
-            used_percent: 100.,
-            minutes: 300,
-            resets_at: Some(at),
-        }
-        .countdown(now);
+        let countdown = crate::i18n::usage::compact(
+            &usage::Window {
+                used_percent: 100.,
+                minutes: 300,
+                resets_at: Some(at),
+            }
+            .countdown(now),
+        );
         crate::i18n::tf(
             "accounts.resets_at",
             &[("when", &when), ("countdown", &countdown)],

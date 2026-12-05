@@ -66,31 +66,19 @@ const COMPOSER_COLUMN: f32 = COLUMN;
 const COMPOSER_RADIUS: f32 = 12.;
 // RUNTIME_MODE_LABEL and RUNTIME_MODE_HINT from the React session model,
 // with AccessPicker's icons; Full access is amber.
-const ACCESS_MODES: &[(&str, &str, &str, &str)] = &[
+const ACCESS_MODES: &[(AccessMode, &str, &str)] = &[
     (
-        "supervised",
-        "Supervised",
-        "Ask before commands and file changes.",
+        AccessMode::Supervised,
+        "quick.perm.supervised",
         "square-lock",
     ),
     (
-        "auto-accept-edits",
-        "Auto-accept edits",
-        "Auto-approve edits, ask before other actions.",
+        AccessMode::AutoAcceptEdits,
+        "quick.perm.auto_edits",
         "pencil-edit",
     ),
-    (
-        "auto",
-        "Auto",
-        "An AI reviewer can approve or deny actions.",
-        "sparkles",
-    ),
-    (
-        "full-access",
-        "Full access",
-        "Allow commands, edits, and supported MCP confirmations in non-plan turns without prompts.",
-        "shield-alert",
-    ),
+    (AccessMode::Auto, "quick.perm.auto", "sparkles"),
+    (AccessMode::FullAccess, "quick.perm.full", "shield-alert"),
 ];
 // Tailwind v4 accents the composer menus tint their icons with.
 const YELLOW_300: u32 = 0xffdf20;
@@ -2465,15 +2453,15 @@ impl Conversation {
             ComposerMenu::Account => {
                 let items = crate::accounts::get(cx)
                     .map(|center| {
-                        center
-                            .read(cx)
+                        let accounts = center.read(cx);
+                        accounts
                             .book
                             .list(provider)
                             .into_iter()
                             .map(|account| {
                                 MenuAction::new(
                                     format!("usage-account:{}", account.id),
-                                    account.label,
+                                    accounts.display_name(&account).to_owned(),
                                 )
                                 .checked(account.id == self.settings.account.id)
                                 .into()
@@ -2481,7 +2469,12 @@ impl Conversation {
                             .collect()
                     })
                     .unwrap_or_default();
-                ("Switch account", items, 250., MenuStyle::Explorer)
+                (
+                    crate::i18n::t("accounts.switch_account"),
+                    items,
+                    250.,
+                    MenuStyle::Explorer,
+                )
             }
             ComposerMenu::Workspace => {
                 let picker = cx.new(|cx| {
@@ -3096,7 +3089,10 @@ impl Conversation {
                                         )
                                         .aria_label(crate::i18n::tf(
                                             "composer.access_aria",
-                                            &[("value", self.settings.access.label())],
+                                            &[(
+                                                "value",
+                                                crate::i18n::access_label(self.settings.access),
+                                            )],
                                         ))
                                         .aria_expanded(self.menu_is(ComposerMenu::Access))
                                         .child(self.access_anchor.probe())
@@ -3121,7 +3117,9 @@ impl Conversation {
                                                 },
                                             ),
                                         )
-                                        .child(pill_label(self.settings.access.label()))
+                                        .child(pill_label(crate::i18n::access_label(
+                                            self.settings.access,
+                                        )))
                                         .child(icon("chevron-down", 12.)),
                                     ),
                             )
