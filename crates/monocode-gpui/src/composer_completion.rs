@@ -243,6 +243,27 @@ impl Completion {
         self.dismissed = None;
         self.sync(cx);
     }
+    /// The project file list (up to `MAX_PROJECT_FILES` paths, each also kept
+    /// as a mention label) is the largest thing a composer holds, and every
+    /// materialized conversation keeps its own copy. An idle conversation that
+    /// unloads its history drops it; the next `@` or `/` token lists the
+    /// project again, as a fresh composer does.
+    pub(crate) fn release_files(&mut self) {
+        if self.loading || self.token.is_some() {
+            return;
+        }
+        for file in &self.files {
+            self.known.remove(&composer::mention_text(&file.relative));
+        }
+        for short in self.short_mentions.keys() {
+            self.known.remove(short);
+        }
+        self.known.shrink_to_fit();
+        self.files = Vec::new();
+        self.short_mentions = Default::default();
+        self.choices = Vec::new();
+        self.loaded = None;
+    }
     pub(crate) fn set_provider(&mut self, provider: &str, cx: &mut Context<Self>) {
         let provider = monocode_core::provider::Kind::from_id(provider);
         if self.provider != provider {

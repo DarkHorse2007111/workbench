@@ -102,6 +102,10 @@ impl Conversation {
         if suspended && self.is_remote() {
             self.release_remote_snapshot();
         }
+        if suspended {
+            self.completion
+                .update(cx, |completion, _| completion.release_files());
+        }
         suspended
     }
     /// Restore only the payload. A history cache miss must not replace live
