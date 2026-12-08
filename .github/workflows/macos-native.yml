@@ -77,7 +77,7 @@ jobs:
           P12="$RUNNER_TEMP/monocode-signing.p12"
           CERT="$RUNNER_TEMP/monocode-signing.pem"
           cleanup() {
-            security delete-keychain "$KEYCHAIN" || true
+            security delete-keychain "$KEYCHAIN" >/dev/null 2>&1 || true
             rm -f "$P12" "$CERT"
           }
           trap cleanup EXIT
@@ -95,7 +95,8 @@ jobs:
           REQUIREMENT="identifier \"dev.usemono.gpui\" and certificate leaf = H\"$FINGERPRINT\""
           # Trusting the certificate in the system store is not needed to sign
           # and prompts for authorization that hangs headless CI runners.
-          security find-identity -v -p codesigning "$KEYCHAIN" | grep -F "$FINGERPRINT"
+          # Omit -v because untrusted self-signed certs are filtered out as CSSMERR_TP_NOT_TRUSTED.
+          security find-identity -p codesigning "$KEYCHAIN" | grep -F "$FINGERPRINT"
           perl -e 'alarm shift; exec @ARGV' 900 \
             codesign --force --deep --options runtime --timestamp=none \
             --keychain "$KEYCHAIN" \
