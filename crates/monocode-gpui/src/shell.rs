@@ -1439,6 +1439,12 @@ impl Shell {
                 transcript.apply_preferences(&self.workspace.preferences, cx)
             });
         });
+        self.observations.push(cx.subscribe(
+            &view,
+            |this, view, notice: &crate::conversation::TurnRecoveryNotice, cx| {
+                this.deliver_recovery_notice(&view.read(cx).summary.clone(), &notice.0, cx);
+            },
+        ));
         self.observations
             .push(cx.subscribe(&view, move |this, _, _: &SessionChanged, cx| {
                 let Some(view) = this.sessions.get(&id) else {

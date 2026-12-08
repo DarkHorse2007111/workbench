@@ -23,17 +23,9 @@ impl Conversation {
         if self.busy || monocode_core::accounts::login_arguments(kind, action).is_none() {
             return None;
         }
-        let status = self.status.to_ascii_lowercase();
-        if ![
-            "not signed in",
-            "not authenticated",
-            "authentication required",
-            "please log in",
-            "please login",
-            "no longer signed in",
-        ]
-        .iter()
-        .any(|s| status.contains(s))
+        if !super::turn_recovery::auth_error(&self.status)
+            && !self.mono_ui.pending.first().and_then(|head| head.error.as_deref())
+                .is_some_and(super::turn_recovery::auth_error)
         {
             return None;
         }
@@ -217,7 +209,7 @@ impl Conversation {
         }
         self.save_settings(cx);
         self.save_follow_ups(cx);
-        if self.settings.mono.is_some() {
+        if self.settings.mono.is_some() && self.mono_ui.pending.is_empty() {
             cx.emit(UsageResumed);
         }
         cx.emit(SessionChanged);

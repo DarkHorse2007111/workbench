@@ -1631,6 +1631,55 @@ fn queued_messages_are_saved_before_dispatch_and_do_not_run_while_blocked(cx: &m
 }
 
 #[gpui::test]
+fn model_change_rearms_only_failed_head_and_skip_preserves_fifo(cx: &mut TestAppContext) {
+    let s = setup(cx);
+    s.manager.update(cx, |m, cx| {
+        let chat = m.chats[&s.id].clone();
+        chat.update(cx, |chat, _| chat.settings.usage_limit = Some(Default::default()));
+        for (id, error) in [("failed", Some("Token expired")), ("second", None), ("third", None)] {
+            m.roster.get_mut(&s.id).unwrap().outbox.push(Message {
+                id: id.into(),
+                text: id.into(),
+                sent_at: None,
+                internal: false,
+                error: error.map(str::to_owned),
+                attachments: Vec::new(),
+            });
+        }
+        m.save(cx);
+        m.configure_chat(&s.id, cx);
+    });
+    cx.run_until_parked();
+    let saved = Roster::load(&locked(&s.store).unwrap()).unwrap();
+    assert_eq!(saved.get(&s.id).unwrap().outbox[0].error.as_deref(), Some("Token expired"));
+
+    let chat = s.manager.read_with(cx, |m, _| m.chats[&s.id].clone());
+    chat.update(cx, |chat, cx| {
+        chat.mono_config(Kind::Codex, Some("another-model".into()), Default::default(), cx)
+            .unwrap();
+    });
+    cx.run_until_parked();
+    let saved = Roster::load(&locked(&s.store).unwrap()).unwrap();
+    let outbox = &saved.get(&s.id).unwrap().outbox;
+    assert_ne!(outbox[0].id, "failed");
+    assert!(outbox[0].error.is_none());
+    let retry_id = outbox[0].id.clone();
+    chat.update(cx, |chat, cx| {
+        chat.mono_config(Kind::Codex, Some("another-model".into()), Default::default(), cx)
+            .unwrap();
+    });
+    cx.run_until_parked();
+    s.manager.update(cx, |m, cx| {
+        assert_eq!(m.roster.get(&s.id).unwrap().outbox[0].id, retry_id);
+        m.queue_changed(&s.id, &retry_id, true, cx);
+    });
+    cx.run_until_parked();
+    let saved = Roster::load(&locked(&s.store).unwrap()).unwrap();
+    let ids: Vec<_> = saved.get(&s.id).unwrap().outbox.iter().map(|m| m.id.as_str()).collect();
+    assert_eq!(ids, ["second", "third"]);
+}
+
+#[gpui::test]
 fn chat_composer_matches_the_session_box_and_opens_the_model_list(cx: &mut TestAppContext) {
     let s = setup(cx);
     cx.update(|cx| cx.set_reduce_motion(true));

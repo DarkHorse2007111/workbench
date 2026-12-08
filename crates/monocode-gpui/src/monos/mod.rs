@@ -158,7 +158,8 @@ pub(crate) struct Monos {
     scheduling: bool,
     persisted_messages: HashSet<String>,
     failed_reports: HashSet<String>,
-    inflight: HashMap<String, Message>,
+    inflight: HashMap<String, (Message, u64)>,
+    auto_retries: HashSet<String>,
     card_refresh: HashMap<String, u64>,
     session_filters: filters::Filters,
     session_filter_anchor: AnchorSlot,
@@ -389,6 +390,7 @@ impl Monos {
             persisted_messages,
             failed_reports: HashSet::new(),
             inflight: HashMap::new(),
+            auto_retries: HashSet::new(),
             card_refresh: HashMap::new(),
             session_filters,
             session_filter_anchor: AnchorSlot::default(),
@@ -826,6 +828,19 @@ impl Monos {
                         this.queue_changed(&source, &event.id, event.remove, cx)
                     },
                 ));
+                let source = id.clone();
+                this.observations.push(cx.subscribe(
+                    &view,
+                    move |this, _, _: &crate::conversation::MonoModelChanged, cx| {
+                        this.retry_head_after_model_change(&source, cx);
+                    },
+                ));
+                this.observations.push(cx.subscribe(
+                    &view,
+                    |this, view, notice: &crate::conversation::TurnRecoveryNotice, cx| {
+                        this.recovery_notice(view.read(cx).summary.clone(), notice.0.clone(), cx);
+                    },
+                ));
                 let transcript = view.read(cx).transcript.clone();
                 let target = view.clone();
                 let source = id.clone();
@@ -884,10 +899,23 @@ impl Monos {
         })
         .detach();
     }
+    fn retry_head_after_model_change(&mut self, source: &str, cx: &mut Context<Self>) {
+        let Some(head) = self.roster.get_mut(source).and_then(|mono| mono.outbox.first_mut()) else {
+            return;
+        };
+        if head.error.take().is_some() {
+            // A fresh delivery ID waits for the updated roster to reach disk.
+            head.id = mono::new_id();
+            self.auto_retries.insert(head.id.clone());
+            self.save(cx);
+            self.configure_chat(source, cx);
+        }
+    }
     /// Retry clears a queued message's error; discard drops it.
     fn queue_changed(&mut self, source: &str, id: &str, remove: bool, cx: &mut Context<Self>) {
         if let Some(mono) = self.roster.get_mut(source) {
             if remove {
+                self.auto_retries.remove(id);
                 mono.outbox.retain(|m| m.id != id);
             } else if let Some(message) = mono.outbox.iter_mut().find(|m| m.id == id) {
                 message.error = None;
@@ -1017,18 +1045,35 @@ impl Monos {
             return;
         };
         let busy = view.read(cx).busy;
+        let model_revision = view.read(cx).mono_model_revision;
+        if self.inflight.get(id).is_some_and(|(sent, revision)| {
+            !busy || self.auto_retries.contains(&sent.id) || *revision != model_revision
+        }) {
+            return;
+        }
         let Some(message) = self
             .roster
             .get(id)
-            .and_then(|m| m.outbox.iter().find(|message| !busy || !message.internal))
+            .and_then(|m| {
+                if m.outbox.first().is_some_and(|head| head.error.is_some()) {
+                    return None;
+                }
+                m.outbox.iter().find(|message| !busy || !message.internal)
+            })
             .cloned()
             .filter(|m| m.error.is_none() && self.persisted_messages.contains(&m.id))
         else {
             return;
         };
         if view.update(cx, |v, cx| v.mono_dispatch(&message, cx)) && !busy {
-            self.inflight.insert(id.into(), message);
+            self.inflight.insert(id.into(), (message, model_revision));
         }
+    }
+    fn recovery_notice(&self, summary: monocode_core::store::Session, body: String, cx: &mut Context<Self>) {
+        let owner = self.owner.clone();
+        cx.defer(move |cx| {
+            let _ = owner.update(cx, |shell, cx| shell.deliver_recovery_notice(&summary, &body, cx));
+        });
     }
     fn chat_changed(&mut self, id: &str, cx: &mut Context<Self>) {
         let Some(view) = self.chats.get(id) else {
@@ -1036,15 +1081,20 @@ impl Monos {
         };
         let view = view.read(cx);
         let row_count = view.mono_rows(cx).len();
-        let finished = !view.busy;
-        let completion =
-            (finished && self.inflight.contains_key(id)).then(|| NotificationFinished {
-                summary: view.summary.clone(),
-                body: view.notification_reply_body(cx),
-                habit: false,
-                was_cancelled: view.notification_was_cancelled(),
-            });
+        let finished = !view.busy && !view.mono_stopping();
+        let completed = finished && self.inflight.contains_key(id);
+        let summary = view.summary.clone();
+        let recovery = completed.then(|| view.recovery_failure_notice()).flatten();
+        let completion = (completed && recovery.is_none()).then(|| NotificationFinished {
+            summary: summary.clone(),
+            body: view.notification_reply_body(cx),
+            habit: false,
+            was_cancelled: view.notification_was_cancelled(),
+        });
         cx.emit(NotificationChanged);
+        if let Some(body) = recovery {
+            self.recovery_notice(summary, body, cx);
+        }
         if let Some(completion) = completion {
             cx.emit(completion);
         }
@@ -1054,17 +1104,30 @@ impl Monos {
             mono.seen_rows = row_count;
         }
         if finished {
-            if let Some(mut sent) = self.inflight.remove(id) {
-                let (ok, status) = self.chats[id].read(cx).external_outcome(cx);
-                if !ok && !status.starts_with("Stopped") {
-                    if let Some(mono) = self.roster.get_mut(id) {
-                        if let Some(queued) = mono.outbox.iter_mut().find(|m| m.id == sent.id) {
-                            queued.error = Some(status);
-                        } else {
-                            sent.id = mono::new_id();
-                            sent.error = Some(status);
-                            mono.outbox.insert(0, sent);
+            if let Some((mut sent, model_revision)) = self.inflight.remove(id) {
+                self.auto_retries.remove(&sent.id);
+                let view = self.chats[id].read(cx);
+                let restart = view.mono_restart_requested();
+                let (ok, status) = view.external_outcome(cx);
+                let replayable = !ok
+                    && !status.starts_with("Stopped")
+                    && !status.starts_with(crate::runtime::PARTIAL_EXIT);
+                let retry_now = restart || replayable && view.mono_model_revision != model_revision;
+                if (restart || replayable) && let Some(mono) = self.roster.get_mut(id) {
+                    let error = (!retry_now).then(|| status.lines().next().unwrap_or(&status).to_owned());
+                    if retry_now {
+                        self.auto_retries.insert(sent.id.clone());
+                    }
+                    if let Some(queued) = mono.outbox.iter_mut().find(|m| m.id == sent.id) {
+                        queued.error = error;
+                    } else {
+                        self.auto_retries.remove(&sent.id);
+                        sent.id = mono::new_id();
+                        if retry_now {
+                            self.auto_retries.insert(sent.id.clone());
                         }
+                        sent.error = error;
+                        mono.outbox.insert(0, sent);
                     }
                     self.save(cx);
                     self.configure_chat(id, cx);
