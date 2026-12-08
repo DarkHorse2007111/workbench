@@ -9024,7 +9024,7 @@ impl Render for Shell {
                     let cwd = this.git.read(cx).project().to_owned();
                     let (path, location) = crate::file_editor::file_location(&event.0, &cwd);
                     if crate::file_editor::prefers_default_app(std::path::Path::new(&path)) {
-                        crate::file_editor::open_path_with_default_app(&path, &cwd, cx);
+                        crate::file_editor::open_path_with_default_app_or_search(&path, &cwd, cx);
                         return;
                     }
                     this.open_review(
@@ -9058,7 +9058,7 @@ impl Render for Shell {
             .on_action(cx.listener(
                 |this, event: &crate::file_editor::OpenPathWithDefaultApp, _, cx| {
                     let cwd = this.git.read(cx).project().to_owned();
-                    crate::file_editor::open_path_with_default_app(&event.0, &cwd, cx);
+                    crate::file_editor::open_path_with_default_app_or_search(&event.0, &cwd, cx);
                 },
             ))
             .on_action(

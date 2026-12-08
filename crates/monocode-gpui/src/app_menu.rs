@@ -25,10 +25,14 @@ pub(crate) fn bind(cx: &mut App) {
     cx.on_action(|_: &ShowAll, cx| cx.unhide_other_apps());
     cx.on_action(|action: &OpenUrl, cx| cx.open_url(action.0));
     cx.on_action(|action: &crate::file_editor::OpenPath, cx| {
-        crate::file_editor::open_path_with_default_app(&action.0, "", cx);
+        if crate::file_editor::prefers_default_app_raw(&action.0) {
+            crate::file_editor::open_path_with_default_app_or_search(&action.0, "", cx);
+        } else {
+            crate::file_editor::open_path_with_default_app(&action.0, "", cx);
+        }
     });
     cx.on_action(|action: &crate::file_editor::OpenPathWithDefaultApp, cx| {
-        crate::file_editor::open_path_with_default_app(&action.0, "", cx);
+        crate::file_editor::open_path_with_default_app_or_search(&action.0, "", cx);
     });
     if cfg!(target_os = "macos") {
         cx.bind_keys([

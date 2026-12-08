@@ -486,10 +486,10 @@ fn inline_selected(
                             selection.clear_selection(cx);
                         }
                         cx.stop_propagation();
-                        open_link_default_app(url, window, cx);
+                        open_link_default_app(url, clicked_selection.as_ref(), window, cx);
                     }
                 } else {
-                    open_link(url, window, cx);
+                    open_link(url, clicked_selection.as_ref(), window, cx);
                 }
             }
         })
@@ -585,10 +585,15 @@ fn rich_inline(
                                         selection.clear_selection(cx);
                                     }
                                     cx.stop_propagation();
-                                    open_link_default_app(&path, window, cx);
+                                    open_link_default_app(
+                                        &path,
+                                        clicked_selection.as_ref(),
+                                        window,
+                                        cx,
+                                    );
                                 } else if activate_link(event, clicked_selection.as_ref()) {
                                     cx.stop_propagation();
-                                    open_link(&path, window, cx);
+                                    open_link(&path, clicked_selection.as_ref(), window, cx);
                                 }
                             })
                             .on_mouse_down(MouseButton::Right, move |event, window, cx| {
@@ -678,9 +683,9 @@ fn rich_inline(
                                     selection.clear_selection(cx);
                                 }
                                 cx.stop_propagation();
-                                open_link_default_app(url, window, cx);
+                                open_link_default_app(url, clicked_selection.as_ref(), window, cx);
                             } else if activate_link(event, clicked_selection.as_ref()) {
-                                open_link(url, window, cx);
+                                open_link(url, clicked_selection.as_ref(), window, cx);
                             }
                         })
                         .on_mouse_down(MouseButton::Right, move |event, window, cx| {
@@ -818,9 +823,22 @@ pub(crate) fn open_web_url(url: &str, cx: &mut App) {
     cx.open_url(&encoded);
 }
 
-fn open_link_default_app(url: &str, window: &mut Window, cx: &mut App) {
+/// A file link opens through the transcript that rendered it when there is
+/// one: `window.dispatch_action` follows keyboard focus, which is usually still
+/// in the composer, and would skip the transcript's conversation-aware lookup.
+fn open_link_default_app(
+    url: &str,
+    selection: Option<&TextSelection>,
+    window: &mut Window,
+    cx: &mut App,
+) {
     let trimmed = url.trim();
-    if is_local_file_target(trimmed) {
+    if !is_local_file_target(trimmed) {
+        return;
+    }
+    if let Some(selection) = selection {
+        selection.open_file(trimmed, true, window, cx);
+    } else {
         window.dispatch_action(
             Box::new(crate::file_editor::OpenPathWithDefaultApp(trimmed.into())),
             cx,
@@ -828,15 +846,17 @@ fn open_link_default_app(url: &str, window: &mut Window, cx: &mut App) {
     }
 }
 
-fn open_link(url: &str, window: &mut Window, cx: &mut App) {
+fn open_link(url: &str, selection: Option<&TextSelection>, window: &mut Window, cx: &mut App) {
     let trimmed = url.trim();
     let lower = trimmed.to_ascii_lowercase();
     if lower.starts_with("https://") || lower.starts_with("http://") || lower.starts_with("mailto:")
     {
         open_web_url(trimmed, cx);
     } else if is_local_file_target(trimmed) {
-        if crate::file_editor::prefers_default_app_raw(trimmed) {
-            open_link_default_app(trimmed, window, cx);
+        if let Some(selection) = selection {
+            selection.open_file(trimmed, false, window, cx);
+        } else if crate::file_editor::prefers_default_app_raw(trimmed) {
+            open_link_default_app(trimmed, None, window, cx);
         } else {
             window.dispatch_action(Box::new(crate::file_editor::OpenPath(trimmed.into())), cx);
         }

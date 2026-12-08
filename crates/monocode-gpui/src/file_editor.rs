@@ -193,7 +193,17 @@ pub(crate) fn open_resolved_path_with_default_app(path: PathBuf, cx: &App) {
         })
         .detach();
     #[cfg(test)]
-    let _ = (path, cx);
+    {
+        let _ = cx;
+        TEST_DEFAULT_APP_OPENS.with(|opens| opens.borrow_mut().push(path));
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Default-app opens a test would have launched, in order.
+    pub(crate) static TEST_DEFAULT_APP_OPENS: std::cell::RefCell<Vec<PathBuf>> =
+        const { std::cell::RefCell::new(Vec::new()) };
 }
 
 pub(crate) fn open_path_with_default_app(raw: &str, cwd: &str, cx: &App) -> bool {
@@ -201,6 +211,192 @@ pub(crate) fn open_path_with_default_app(raw: &str, cwd: &str, cx: &App) -> bool
         return false;
     };
     open_resolved_path_with_default_app(path, cx);
+    true
+}
+
+/// Open a link with the default app; when nothing exists where the link
+/// points, ask Spotlight for the file by name off the UI thread instead of
+/// failing silently. Returns whether an open was started.
+pub(crate) fn open_path_with_default_app_or_search(raw: &str, cwd: &str, cx: &App) -> bool {
+    if open_path_with_default_app(raw, cwd, cx) {
+        return true;
+    }
+    let Some(name) = spotlight_file_name(raw) else {
+        return false;
+    };
+    if should_search_spotlight(&name) {
+        cx.background_executor()
+            .spawn(async move {
+                let _ = spotlight_open(&name);
+            })
+            .detach();
+    }
+    true
+}
+
+/// The leaf name of a local link worth asking Spotlight for. It must carry a
+/// real extension, so a bare `要項_2027.pdf` chip can still reach the original
+/// file when the conversation never said which folder holds it.
+pub(crate) fn spotlight_file_name(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if !crate::markdown::is_local_file_target(trimmed) {
+        return None;
+    }
+    let (resolved, _) = file_location(trimmed, "");
+    let path = std::path::Path::new(&resolved);
+    if monocode_core::files::remote::is_remote(path) {
+        return None;
+    }
+    let name = path.file_name()?.to_str()?;
+    if name.starts_with('.') || name.chars().any(char::is_control) {
+        return None;
+    }
+    let extension = std::path::Path::new(name).extension()?.to_str()?;
+    (!extension.is_empty()
+        && extension.len() <= 16
+        && extension.chars().all(|c| c.is_ascii_alphanumeric()))
+    .then(|| name.to_owned())
+}
+
+/// An exact file-name Spotlight query. Quotes, backslashes and wildcards are
+/// escaped so a name can neither end the string early nor widen the match.
+pub(crate) fn spotlight_query(name: &str) -> String {
+    let mut escaped = String::with_capacity(name.len() + 8);
+    for ch in name.chars() {
+        if matches!(ch, '"' | '\\' | '*') {
+            escaped.push('\\');
+        }
+        escaped.push(ch);
+    }
+    format!("kMDItemFSName == \"{escaped}\"")
+}
+
+/// Trash, caches, backups and hidden or build folders hold stale copies.
+fn spotlight_skipped(path: &std::path::Path) -> bool {
+    const SKIP: [&str; 10] = [
+        "/.Trash/",
+        "/.Trashes/",
+        "/Library/Caches/",
+        "/.TemporaryItems/",
+        "/Backups.backupdb/",
+        "/.MobileBackups/",
+        "/.DocumentRevisions-V100/",
+        "/private/var/folders/",
+        "/node_modules/",
+        "/target/release/",
+    ];
+    let text = path.to_string_lossy();
+    if SKIP.iter().any(|skip| text.contains(skip)) {
+        return true;
+    }
+    let Some(parent) = path.parent() else {
+        return true;
+    };
+    parent.components().any(|component| {
+        matches!(component, std::path::Component::Normal(part)
+            if part.to_str().is_some_and(|part| part.starts_with('.')))
+    })
+}
+
+fn spotlight_tier(path: &std::path::Path, home: Option<&std::path::Path>) -> u8 {
+    let text = path.to_string_lossy();
+    let in_home = home.is_some_and(|home| path.starts_with(home));
+    if text.contains("/Library/Mobile Documents/com~apple~CloudDocs/") {
+        0
+    } else if in_home && !text.contains("/Library/") {
+        1
+    } else if in_home {
+        2
+    } else {
+        3
+    }
+}
+
+/// Choose among existing Spotlight hits: exact names first, then iCloud
+/// Drive, then the rest of the home folder, newest first, shortest path last.
+pub(crate) fn rank_spotlight_matches(
+    name: &str,
+    home: Option<&std::path::Path>,
+    candidates: Vec<(PathBuf, Option<std::time::SystemTime>)>,
+) -> Option<PathBuf> {
+    let inexact = |path: &std::path::Path| path.file_name().and_then(|n| n.to_str()) != Some(name);
+    candidates
+        .into_iter()
+        .filter(|(path, _)| path.is_absolute() && !spotlight_skipped(path))
+        .min_by(|(a, a_time), (b, b_time)| {
+            inexact(a.as_path())
+                .cmp(&inexact(b.as_path()))
+                .then_with(|| spotlight_tier(a, home).cmp(&spotlight_tier(b, home)))
+                .then_with(|| b_time.cmp(a_time))
+                .then_with(|| a.as_os_str().len().cmp(&b.as_os_str().len()))
+                .then_with(|| a.cmp(b))
+        })
+        .map(|(path, _)| path)
+}
+
+/// Blocking Spotlight lookup by exact file name; run it off the UI thread.
+#[cfg(all(target_os = "macos", not(test)))]
+pub(crate) fn spotlight_find(name: &str) -> Option<PathBuf> {
+    use std::os::unix::ffi::OsStrExt;
+    let output = std::process::Command::new("/usr/bin/mdfind")
+        .arg("-0")
+        .arg(spotlight_query(name))
+        .stdin(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .output()
+        .ok()?;
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let candidates = output
+        .stdout
+        .split(|byte| *byte == 0)
+        .filter(|line| !line.is_empty())
+        .take(256)
+        .filter_map(|line| {
+            let path = PathBuf::from(std::ffi::OsStr::from_bytes(line));
+            let modified = std::fs::metadata(&path).ok()?.modified().ok();
+            Some((path, modified))
+        })
+        .collect();
+    rank_spotlight_matches(name, home.as_deref(), candidates)
+}
+
+/// Spotlight exists only on macOS, and tests must never launch real apps.
+#[cfg(any(not(target_os = "macos"), test))]
+pub(crate) fn spotlight_find(_: &str) -> Option<PathBuf> {
+    None
+}
+
+/// Find `name` with Spotlight and open it with the default app. Blocking.
+pub(crate) fn spotlight_open(name: &str) -> Result<PathBuf, String> {
+    let Some(found) = spotlight_find(name) else {
+        return Err(format!(
+            "{name}: {}",
+            std::io::Error::from(std::io::ErrorKind::NotFound)
+        ));
+    };
+    if should_launch_default_app(&found) {
+        monocode_core::files::open_path_with_default_app(&found)?;
+    }
+    Ok(found)
+}
+
+const SPOTLIGHT_DEDUP_WINDOW: Duration = Duration::from_millis(1500);
+
+/// A double-click delivers a single click first; search for the name once.
+pub(crate) fn should_search_spotlight(name: &str) -> bool {
+    static RECENT: std::sync::LazyLock<std::sync::Mutex<Option<(String, std::time::Instant)>>> =
+        std::sync::LazyLock::new(|| std::sync::Mutex::new(None));
+    let now = std::time::Instant::now();
+    let Ok(mut recent) = RECENT.lock() else {
+        return true;
+    };
+    if let Some((last_name, last_at)) = recent.as_ref()
+        && last_name == name
+        && now.saturating_duration_since(*last_at) < SPOTLIGHT_DEDUP_WINDOW
+    {
+        return false;
+    }
+    *recent = Some((name.to_owned(), now));
     true
 }
 

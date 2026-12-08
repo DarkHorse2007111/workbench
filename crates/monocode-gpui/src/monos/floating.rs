@@ -366,6 +366,8 @@ impl gpui::Render for Floating {
                                 cx.activate(true);
                             });
                         });
+                    } else if crate::file_editor::prefers_default_app_raw(&raw) {
+                        crate::file_editor::open_path_with_default_app_or_search(&raw, "", cx);
                     } else {
                         crate::file_editor::open_path_with_default_app(&raw, "", cx);
                     }
@@ -373,7 +375,7 @@ impl gpui::Render for Floating {
             )
             .on_action(cx.listener(
                 |_, event: &crate::file_editor::OpenPathWithDefaultApp, _, cx| {
-                    crate::file_editor::open_path_with_default_app(&event.0, "", cx);
+                    crate::file_editor::open_path_with_default_app_or_search(&event.0, "", cx);
                 },
             ))
             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {

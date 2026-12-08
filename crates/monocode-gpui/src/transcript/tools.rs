@@ -81,6 +81,7 @@ impl TranscriptView {
             return panel;
         }
         let identity = scope.map_or_else(|| start.to_string(), |scope| format!("{start}:{scope}"));
+        let view = cx.weak_entity();
         if tool.is_milestone() {
             let running = tool.state == ToolState::Running;
             let failed = tool.state == ToolState::Failed;
@@ -328,25 +329,20 @@ impl TranscriptView {
                             )
                         })
                         .when_some(target_path, |d, path| {
+                            let view = view.clone();
                             d.role(Role::Button)
                                 .aria_label(format!("Open {path}"))
                                 .cursor_pointer()
                                 .hover(|style| style.text_color(rgb(0x7dd3fc)))
                                 .on_click(move |event, window, cx| {
                                     cx.stop_propagation();
-                                    if event.click_count() >= 2 {
-                                        window.dispatch_action(
-                                            Box::new(crate::file_editor::OpenPathWithDefaultApp(
-                                                path.clone(),
-                                            )),
-                                            cx,
-                                        );
-                                    } else {
-                                        window.dispatch_action(
-                                            Box::new(crate::file_editor::OpenPath(path.clone())),
-                                            cx,
-                                        );
-                                    }
+                                    super::links::open_transcript_file(
+                                        &view,
+                                        &path,
+                                        event.click_count() >= 2,
+                                        window,
+                                        cx,
+                                    );
                                 })
                         })
                         .when(!is_search && !chain, |d| {
@@ -400,31 +396,20 @@ impl TranscriptView {
                                             })
                                             .child(div().min_w_0().truncate().child(label.clone()))
                                             .when_some(path, |d, path| {
+                                                let view = view.clone();
                                                 d.role(Role::Button)
                                                     .aria_label(format!("Open {path}"))
                                                     .cursor_pointer()
                                                     .hover(|style| style.text_color(rgb(0x7dd3fc)))
                                                     .on_click(move |event, window, cx| {
                                                         cx.stop_propagation();
-                                                        if event.click_count() >= 2 {
-                                                            window.dispatch_action(
-                                                                Box::new(
-                                                                    crate::file_editor::OpenPathWithDefaultApp(
-                                                                        path.clone(),
-                                                                    ),
-                                                                ),
-                                                                cx,
-                                                            );
-                                                        } else {
-                                                            window.dispatch_action(
-                                                                Box::new(
-                                                                    crate::file_editor::OpenPath(
-                                                                        path.clone(),
-                                                                    ),
-                                                                ),
-                                                                cx,
-                                                            );
-                                                        }
+                                                        super::links::open_transcript_file(
+                                                            &view,
+                                                            &path,
+                                                            event.click_count() >= 2,
+                                                            window,
+                                                            cx,
+                                                        );
                                                     })
                                             })
                                     },
@@ -538,29 +523,20 @@ impl TranscriptView {
                                             .child(command),
                                     )
                                     .when_some(path, |d, path| {
+                                        let view = view.clone();
                                         d.role(Role::Button)
                                             .aria_label(format!("Open {path}"))
                                             .cursor_pointer()
                                             .hover(|style| style.text_color(rgb(0x7dd3fc)))
                                             .on_click(move |event, window, cx| {
                                                 cx.stop_propagation();
-                                                if event.click_count() >= 2 {
-                                                    window.dispatch_action(
-                                                        Box::new(
-                                                            crate::file_editor::OpenPathWithDefaultApp(
-                                                                path.clone(),
-                                                            ),
-                                                        ),
-                                                        cx,
-                                                    );
-                                                } else {
-                                                    window.dispatch_action(
-                                                        Box::new(crate::file_editor::OpenPath(
-                                                            path.clone(),
-                                                        )),
-                                                        cx,
-                                                    );
-                                                }
+                                                super::links::open_transcript_file(
+                                                    &view,
+                                                    &path,
+                                                    event.click_count() >= 2,
+                                                    window,
+                                                    cx,
+                                                );
                                             })
                                     })
                             },

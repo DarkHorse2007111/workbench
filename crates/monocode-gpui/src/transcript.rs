@@ -4558,6 +4558,7 @@ impl TranscriptView {
         let key = fence.key;
         let code = fence.code.clone();
         let copied = self.copied == Some(key);
+        let view = cx.weak_entity();
         let file_link = fence.path.as_ref().map(|raw| {
             let (path, location) = crate::file_editor::file_location(
                 raw,
@@ -4622,20 +4623,12 @@ impl TranscriptView {
                                         .on_click(move |event, window, cx| {
                                             if event.click_count() >= 2 {
                                                 cx.stop_propagation();
-                                                window.dispatch_action(
-                                                    Box::new(
-                                                        crate::file_editor::OpenPathWithDefaultApp(
-                                                            path.clone(),
-                                                        ),
-                                                    ),
-                                                    cx,
+                                                links::open_transcript_file(
+                                                    &view, &path, true, window, cx,
                                                 );
                                             } else if event.click_count() == 1 {
-                                                window.dispatch_action(
-                                                    Box::new(crate::file_editor::OpenPath(
-                                                        path.clone(),
-                                                    )),
-                                                    cx,
+                                                links::open_transcript_file(
+                                                    &view, &path, false, window, cx,
                                                 );
                                             }
                                         })
@@ -6015,6 +6008,7 @@ impl Render for TranscriptView {
             .on_action(cx.listener(Self::copy_selection))
             .on_action(cx.listener(Self::open_link_menu))
             .on_action(cx.listener(Self::open_path_with_default_app))
+            .on_action(cx.listener(Self::open_path))
             .capture_any_mouse_down(cx.listener(
                 |this, event: &gpui::MouseDownEvent, window, cx| {
                     if event.button == gpui::MouseButton::Right && this.links.open.is_none() {

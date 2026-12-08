@@ -283,6 +283,7 @@ impl TranscriptView {
         key: &str,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let view = cx.weak_entity();
         div()
             .flex()
             .flex_wrap()
@@ -310,6 +311,7 @@ impl TranscriptView {
                         .bg(content(0.06))
                         .when_some(path, |d, path| {
                             let menu_path = path.clone();
+                            let view = view.clone();
                             d.role(Role::Button)
                                 .aria_label(crate::i18n::tf(
                                     "docs.open_file",
@@ -322,21 +324,15 @@ impl TranscriptView {
                                 })
                                 .on_click(move |event, window, cx| {
                                     cx.stop_propagation();
-                                    if event.click_count() >= 2
-                                        || crate::file_editor::prefers_default_app_raw(&path)
-                                    {
-                                        window.dispatch_action(
-                                            Box::new(crate::file_editor::OpenPathWithDefaultApp(
-                                                path.clone(),
-                                            )),
-                                            cx,
-                                        );
-                                    } else {
-                                        window.dispatch_action(
-                                            Box::new(crate::file_editor::OpenPath(path.clone())),
-                                            cx,
-                                        );
-                                    }
+                                    let default_app = event.click_count() >= 2
+                                        || crate::file_editor::prefers_default_app_raw(&path);
+                                    super::links::open_transcript_file(
+                                        &view,
+                                        &path,
+                                        default_app,
+                                        window,
+                                        cx,
+                                    );
                                 })
                                 .on_mouse_down(
                                     gpui::MouseButton::Right,

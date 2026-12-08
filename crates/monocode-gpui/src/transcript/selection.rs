@@ -202,6 +202,17 @@ impl TextSelection {
             .as_ref()
             .is_some_and(|drag| drag.moved)
     }
+    /// Open a file link through the transcript that rendered it, whatever
+    /// currently holds keyboard focus.
+    pub(crate) fn open_file(
+        &self,
+        raw: &str,
+        default_app: bool,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        super::links::open_transcript_file(&self.view, raw, default_app, window, cx);
+    }
     pub(crate) fn clear_selection(&self, cx: &mut App) {
         {
             let mut state = self.state.0.borrow_mut();

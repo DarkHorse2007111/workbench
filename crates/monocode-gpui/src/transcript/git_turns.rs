@@ -455,7 +455,9 @@ impl TranscriptView {
 
         let hidden = files.len().saturating_sub(FILES);
         let base = self.file_link_base.clone();
+        let view = cx.weak_entity();
         let rows = files.into_iter().take(FILES).enumerate().map(|(ix, file)| {
+            let view = view.clone();
             let name = std::path::Path::new(&file.path)
                 .file_name()
                 .map_or_else(|| file.path.clone(), |n| n.to_string_lossy().into_owned());
@@ -509,18 +511,11 @@ impl TranscriptView {
                 })
                 .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .on_click(move |event, window, cx| {
-                    if event.click_count() >= 2 {
+                    let default_app = event.click_count() >= 2;
+                    if default_app {
                         cx.stop_propagation();
-                        window.dispatch_action(
-                            Box::new(crate::file_editor::OpenPathWithDefaultApp(path.clone())),
-                            cx,
-                        );
-                    } else {
-                        window.dispatch_action(
-                            Box::new(crate::file_editor::OpenPath(path.clone())),
-                            cx,
-                        );
                     }
+                    super::links::open_transcript_file(&view, &path, default_app, window, cx);
                 })
         });
         let rows: Vec<_> = rows.collect();
