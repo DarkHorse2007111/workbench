@@ -367,20 +367,15 @@ impl gpui::Render for Floating {
                             });
                         });
                     } else {
-                        let (path, _) = crate::file_editor::file_location(&raw, "");
-                        #[cfg(not(test))]
-                        cx.background_executor()
-                            .spawn(async move {
-                                let _ = monocode_core::files::open_path_with_default_app(
-                                    std::path::Path::new(&path),
-                                );
-                            })
-                            .detach();
-                        #[cfg(test)]
-                        let _ = path;
+                        crate::file_editor::open_path_with_default_app(&raw, "", cx);
                     }
                 }),
             )
+            .on_action(cx.listener(
+                |_, event: &crate::file_editor::OpenPathWithDefaultApp, _, cx| {
+                    crate::file_editor::open_path_with_default_app(&event.0, "", cx);
+                },
+            ))
             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
                 if event.keystroke.key == "escape" {
                     this.stop(cx);

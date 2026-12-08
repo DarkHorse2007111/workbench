@@ -499,14 +499,9 @@ impl gpui::Render for MediaPreview {
                                 .bg(content(0.1))
                                 .child(crate::i18n::t("docs.open_externally"))
                                 .on_click(cx.listener(|this, _, _, cx| {
-                                    cx.open_url(&format!(
-                                        "file://{}",
-                                        this.path
-                                            .replace('%', "%25")
-                                            .replace(' ', "%20")
-                                            .replace('#', "%23")
-                                            .replace('?', "%3F")
-                                    ))
+                                    crate::file_editor::open_path_with_default_app(
+                                        &this.path, "", cx,
+                                    );
                                 })),
                         )
                         .child(

@@ -9023,18 +9023,8 @@ impl Render for Shell {
                 cx.listener(|this, event: &crate::file_editor::OpenPath, window, cx| {
                     let cwd = this.git.read(cx).project().to_owned();
                     let (path, location) = crate::file_editor::file_location(&event.0, &cwd);
-                    if std::path::Path::new(&path).is_dir() {
-                        #[cfg(not(test))]
-                        {
-                            let open_path = path.clone();
-                            cx.background_executor()
-                                .spawn(async move {
-                                    let _ = monocode_core::files::open_path_with_default_app(
-                                        std::path::Path::new(&open_path),
-                                    );
-                                })
-                                .detach();
-                        }
+                    if crate::file_editor::prefers_default_app(std::path::Path::new(&path)) {
+                        crate::file_editor::open_path_with_default_app(&path, &cwd, cx);
                         return;
                     }
                     this.open_review(
@@ -9046,17 +9036,7 @@ impl Render for Shell {
                         cx,
                     );
                     if this.workspace.active.is_none() {
-                        #[cfg(not(test))]
-                        {
-                            let open_path = path.clone();
-                            cx.background_executor()
-                                .spawn(async move {
-                                    let _ = monocode_core::files::open_path_with_default_app(
-                                        std::path::Path::new(&open_path),
-                                    );
-                                })
-                                .detach();
-                        }
+                        crate::file_editor::open_path_with_default_app(&path, "", cx);
                         return;
                     }
                     // Monos render above the session pane tree. Give its file
@@ -9075,6 +9055,12 @@ impl Render for Shell {
                     }
                 }),
             )
+            .on_action(cx.listener(
+                |this, event: &crate::file_editor::OpenPathWithDefaultApp, _, cx| {
+                    let cwd = this.git.read(cx).project().to_owned();
+                    crate::file_editor::open_path_with_default_app(&event.0, &cwd, cx);
+                },
+            ))
             .on_action(
                 cx.listener(|this, _: &crate::Quit, window, cx| this.request_quit(window, cx)),
             )

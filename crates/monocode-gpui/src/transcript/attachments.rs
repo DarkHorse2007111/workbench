@@ -53,6 +53,10 @@ impl Attachment {
         (&self.name, &self.path, &self.mime, self.image).hash(state);
     }
 
+    pub(super) fn path(&self) -> Option<&PathBuf> {
+        self.path.as_ref()
+    }
+
     pub(super) fn from_paths(paths: &[PathBuf]) -> Arc<[Self]> {
         let value = monocode_core::transcript::attachments::from_paths(paths);
         value
@@ -289,7 +293,13 @@ impl TranscriptView {
                         .size(px(36.))
                         .into_any_element()
                 } else {
+                    let path = file
+                        .path
+                        .as_ref()
+                        .map(|path| path.to_string_lossy().into_owned());
                     div()
+                        .id(SharedString::from(format!("attachment-file-{key}-{ix}")))
+                        .debug_selector(move || format!("transcript-attachment-file-{ix}"))
                         .min_w_0()
                         .flex()
                         .items_center()
@@ -298,6 +308,44 @@ impl TranscriptView {
                         .py_1()
                         .rounded_md()
                         .bg(content(0.06))
+                        .when_some(path, |d, path| {
+                            let menu_path = path.clone();
+                            d.role(Role::Button)
+                                .aria_label(crate::i18n::tf(
+                                    "docs.open_file",
+                                    &[("path", file.name.as_ref())],
+                                ))
+                                .cursor(gpui::CursorStyle::PointingHand)
+                                .hover(|s| s.bg(content(0.12)))
+                                .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| {
+                                    cx.stop_propagation()
+                                })
+                                .on_click(move |event, window, cx| {
+                                    cx.stop_propagation();
+                                    if event.click_count() >= 2
+                                        || crate::file_editor::prefers_default_app_raw(&path)
+                                    {
+                                        window.dispatch_action(
+                                            Box::new(crate::file_editor::OpenPathWithDefaultApp(
+                                                path.clone(),
+                                            )),
+                                            cx,
+                                        );
+                                    } else {
+                                        window.dispatch_action(
+                                            Box::new(crate::file_editor::OpenPath(path.clone())),
+                                            cx,
+                                        );
+                                    }
+                                })
+                                .on_mouse_down(
+                                    gpui::MouseButton::Right,
+                                    move |event, window, cx| {
+                                        markdown::link_menu(&menu_path, event.position, window, cx);
+                                        cx.stop_propagation();
+                                    },
+                                )
+                        })
                         .child(crate::file_icons::file_type_icon(
                             &file.name, false, false, 16.,
                         ))

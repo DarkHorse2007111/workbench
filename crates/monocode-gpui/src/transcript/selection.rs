@@ -194,6 +194,24 @@ impl TextSelection {
         let state = self.state.0.borrow();
         state.anchor != state.head || state.drag.as_ref().is_some_and(|drag| drag.moved)
     }
+    pub(crate) fn has_dragged(&self) -> bool {
+        self.state
+            .0
+            .borrow()
+            .drag
+            .as_ref()
+            .is_some_and(|drag| drag.moved)
+    }
+    pub(crate) fn clear_selection(&self, cx: &mut App) {
+        {
+            let mut state = self.state.0.borrow_mut();
+            state.anchor = None;
+            state.head = None;
+            state.drag = None;
+            state.menu = None;
+        }
+        let _ = self.view.update(cx, |_, cx| cx.notify());
+    }
     pub(crate) fn wrap(
         &self,
         text: SharedString,

@@ -386,6 +386,7 @@ impl Conversation {
                             .child(remove)
                             .into_any_element();
                     }
+                    let open_path = path.to_string_lossy().into_owned();
                     div()
                         .id(("attachment", ix))
                         .flex()
@@ -395,7 +396,20 @@ impl Conversation {
                         .py_1()
                         .rounded_md()
                         .bg(content(0.06))
+                        .hover(|s| s.bg(content(0.12)))
+                        .cursor(CursorStyle::PointingHand)
                         .text_size(px(11.))
+                        .on_click(move |event, window, cx| {
+                            if event.click_count() >= 2 {
+                                cx.stop_propagation();
+                                window.dispatch_action(
+                                    Box::new(crate::file_editor::OpenPathWithDefaultApp(
+                                        open_path.clone(),
+                                    )),
+                                    cx,
+                                );
+                            }
+                        })
                         .child(crate::file_icons::file_type_icon(&label, false, false, 14.))
                         .child(div().max_w(px(190.)).truncate().child(label))
                         .child(remove)

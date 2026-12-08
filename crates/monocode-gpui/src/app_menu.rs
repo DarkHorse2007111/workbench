@@ -25,19 +25,10 @@ pub(crate) fn bind(cx: &mut App) {
     cx.on_action(|_: &ShowAll, cx| cx.unhide_other_apps());
     cx.on_action(|action: &OpenUrl, cx| cx.open_url(action.0));
     cx.on_action(|action: &crate::file_editor::OpenPath, cx| {
-        let (path, _) = crate::file_editor::file_location(&action.0, "");
-        if std::path::Path::new(&path).is_absolute() {
-            #[cfg(not(test))]
-            cx.background_executor()
-                .spawn(async move {
-                    let _ = monocode_core::files::open_path_with_default_app(std::path::Path::new(
-                        &path,
-                    ));
-                })
-                .detach();
-            #[cfg(test)]
-            let _ = (path, cx);
-        }
+        crate::file_editor::open_path_with_default_app(&action.0, "", cx);
+    });
+    cx.on_action(|action: &crate::file_editor::OpenPathWithDefaultApp, cx| {
+        crate::file_editor::open_path_with_default_app(&action.0, "", cx);
     });
     if cfg!(target_os = "macos") {
         cx.bind_keys([

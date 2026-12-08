@@ -4620,7 +4620,17 @@ impl TranscriptView {
                                         .cursor_pointer()
                                         .hover(|s| s.text_color(rgb(0x7dd3fc)))
                                         .on_click(move |event, window, cx| {
-                                            if event.click_count() == 1 {
+                                            if event.click_count() >= 2 {
+                                                cx.stop_propagation();
+                                                window.dispatch_action(
+                                                    Box::new(
+                                                        crate::file_editor::OpenPathWithDefaultApp(
+                                                            path.clone(),
+                                                        ),
+                                                    ),
+                                                    cx,
+                                                );
+                                            } else if event.click_count() == 1 {
                                                 window.dispatch_action(
                                                     Box::new(crate::file_editor::OpenPath(
                                                         path.clone(),
@@ -6004,6 +6014,7 @@ impl Render for TranscriptView {
             .track_focus(self.selection_focus.as_ref().unwrap())
             .on_action(cx.listener(Self::copy_selection))
             .on_action(cx.listener(Self::open_link_menu))
+            .on_action(cx.listener(Self::open_path_with_default_app))
             .capture_any_mouse_down(cx.listener(
                 |this, event: &gpui::MouseDownEvent, window, cx| {
                     if event.button == gpui::MouseButton::Right && this.links.open.is_none() {

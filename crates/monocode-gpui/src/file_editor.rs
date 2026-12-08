@@ -73,14 +73,155 @@ pub(crate) fn bind(cx: &mut App) {
 #[action(namespace = file_editor, no_json)]
 pub(crate) struct OpenPath(pub String);
 
+#[derive(Clone, Debug, PartialEq, gpui::Action)]
+#[action(namespace = file_editor, no_json)]
+pub(crate) struct OpenPathWithDefaultApp(pub String);
+
+/// File types that the built-in editor cannot display or edit, so opening them
+/// goes straight to the system default application instead of an unsupported-file error pane.
+pub(crate) fn prefers_default_app_extension(path: &std::path::Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| {
+            matches!(
+                ext.to_ascii_lowercase().as_str(),
+                "pdf"
+                    | "doc"
+                    | "docx"
+                    | "docm"
+                    | "xls"
+                    | "xlsx"
+                    | "xlsm"
+                    | "xlsb"
+                    | "ppt"
+                    | "pptx"
+                    | "pptm"
+                    | "pages"
+                    | "numbers"
+                    | "key"
+                    | "odt"
+                    | "ods"
+                    | "odp"
+                    | "rtf"
+                    | "epub"
+                    | "wps"
+                    | "et"
+                    | "dps"
+                    | "zip"
+                    | "tar"
+                    | "gz"
+                    | "tgz"
+                    | "bz2"
+                    | "xz"
+                    | "7z"
+                    | "rar"
+                    | "dmg"
+                    | "pkg"
+                    | "iso"
+                    | "app"
+                    | "mp3"
+                    | "wav"
+                    | "m4a"
+                    | "flac"
+                    | "aac"
+                    | "ogg"
+                    | "aiff"
+                    | "psd"
+                    | "ai"
+                    | "sketch"
+                    | "eps"
+            )
+        })
+}
+
+pub(crate) fn prefers_default_app(path: &std::path::Path) -> bool {
+    path.is_dir() || prefers_default_app_extension(path)
+}
+
+pub(crate) fn prefers_default_app_raw(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    if !crate::markdown::is_local_file_target(trimmed) {
+        return false;
+    }
+    let (resolved, _) = file_location(trimmed, "");
+    prefers_default_app_extension(std::path::Path::new(&resolved))
+}
+
+/// Resolve a file link or path to an existing local path for opening with the
+/// system default application. Returns `None` for web URLs, remote paths,
+/// unresolved relative paths, or missing files.
+pub(crate) fn resolve_existing_local_path(raw: &str, cwd: &str) -> Option<PathBuf> {
+    let trimmed = raw.trim();
+    if !crate::markdown::is_local_file_target(trimmed) {
+        return None;
+    }
+    let (resolved, _) = file_location(trimmed, cwd);
+    let path = PathBuf::from(resolved);
+    if monocode_core::files::remote::is_remote(&path) || !path.is_absolute() {
+        return None;
+    }
+    path.exists().then_some(path)
+}
+
+const DEFAULT_APP_DEDUP_WINDOW: Duration = Duration::from_millis(450);
+
+fn should_launch_default_app(path: &std::path::Path) -> bool {
+    static RECENT: std::sync::LazyLock<std::sync::Mutex<Option<(PathBuf, std::time::Instant)>>> =
+        std::sync::LazyLock::new(|| std::sync::Mutex::new(None));
+    let now = std::time::Instant::now();
+    let Ok(mut recent) = RECENT.lock() else {
+        return true;
+    };
+    if let Some((last_path, last_at)) = recent.as_ref()
+        && last_path == path
+        && now.saturating_duration_since(*last_at) < DEFAULT_APP_DEDUP_WINDOW
+    {
+        return false;
+    }
+    *recent = Some((path.to_path_buf(), now));
+    true
+}
+
+pub(crate) fn open_resolved_path_with_default_app(path: PathBuf, cx: &App) {
+    if !should_launch_default_app(&path) {
+        return;
+    }
+    #[cfg(not(test))]
+    cx.background_executor()
+        .spawn(async move {
+            let _ = monocode_core::files::open_path_with_default_app(&path);
+        })
+        .detach();
+    #[cfg(test)]
+    let _ = (path, cx);
+}
+
+pub(crate) fn open_path_with_default_app(raw: &str, cwd: &str, cx: &App) -> bool {
+    let Some(path) = resolve_existing_local_path(raw, cwd) else {
+        return false;
+    };
+    open_resolved_path_with_default_app(path, cx);
+    true
+}
+
 /// File links may include a one-based line and column (`:12:4` or `#L12`).
 pub(crate) fn file_location(raw: &str, cwd: &str) -> (String, Option<(usize, usize)>) {
+    let raw = raw.trim();
     // `get` rather than a slice: byte 7 can fall inside a multibyte character.
     let is_file_url = raw
         .get(..7)
         .is_some_and(|scheme| scheme.eq_ignore_ascii_case("file://"));
     let mut path = if is_file_url {
-        raw[7..].to_owned()
+        let rest = raw.get(7..).unwrap_or("");
+        if rest
+            .get(..10)
+            .is_some_and(|host| host.eq_ignore_ascii_case("localhost/"))
+        {
+            // Keep the leading `/` so `/Users/...` remains absolute.
+            rest.get(9..).unwrap_or("").to_owned()
+        } else {
+            rest.to_owned()
+        }
     } else {
         raw.to_owned()
     };
@@ -103,14 +244,22 @@ pub(crate) fn file_location(raw: &str, cwd: &str) -> (String, Option<(usize, usi
             path = prefix.into();
         }
     }
+    if is_file_url {
+        if let Some((before, _)) = path.split_once('#') {
+            path = before.into();
+        }
+        if let Some((before, _)) = path.split_once('?') {
+            path = before.into();
+        }
+    }
     if is_file_url || raw.contains('%') {
         let bytes = path.as_bytes();
-        let mut decoded = Vec::new();
+        let mut decoded = Vec::with_capacity(bytes.len());
         let mut at = 0;
         while at < bytes.len() {
             if bytes[at] == b'%'
-                && at + 2 < bytes.len()
-                && let Ok(hex) = std::str::from_utf8(&bytes[at + 1..at + 3])
+                && let Some(pair) = bytes.get(at + 1..at + 3)
+                && let Ok(hex) = std::str::from_utf8(pair)
                 && let Ok(byte) = u8::from_str_radix(hex, 16)
             {
                 decoded.push(byte);
@@ -1104,14 +1253,7 @@ impl gpui::Render for FileEditor {
                             .hover(|s| s.bg(content(0.1)))
                             .child(crate::i18n::t("docs.open_externally"))
                             .on_click(cx.listener(|this, _, _, cx| {
-                                cx.open_url(&format!(
-                                    "file://{}",
-                                    this.path
-                                        .replace('%', "%25")
-                                        .replace(' ', "%20")
-                                        .replace('#', "%23")
-                                        .replace('?', "%3F")
-                                ))
+                                open_path_with_default_app(&this.path, &this.cwd, cx);
                             })),
                     )
                 })
@@ -1420,6 +1562,100 @@ mod tests {
             file_location("FILE:///project/面试题.md#L3", "/elsewhere"),
             ("/project/面试题.md".into(), Some((3, 1)))
         );
+    }
+
+    #[test]
+    fn file_location_decodes_pdf_cjk_spaces_and_icloud_paths() {
+        let encoded_icloud = "file:///Users/darkhorse/Library/Mobile%20Documents/com~apple~CloudDocs/2027/%E8%A6%81%E9%A0%85_2027_%E7%95%99%E5%AD%A6%E7%94%9F%E9%81%B8%E6%8A%9C.pdf";
+        assert_eq!(
+            file_location(encoded_icloud, "/elsewhere"),
+            (
+                "/Users/darkhorse/Library/Mobile Documents/com~apple~CloudDocs/2027/要項_2027_留学生選抜.pdf"
+                    .into(),
+                None
+            )
+        );
+        let localhost_url = "file://localhost/Users/darkhorse/Library/Mobile%20Documents/com~apple~CloudDocs/所定用紙_全9页_2027.pdf#page=2";
+        assert_eq!(
+            file_location(localhost_url, "/elsewhere"),
+            (
+                "/Users/darkhorse/Library/Mobile Documents/com~apple~CloudDocs/所定用紙_全9页_2027.pdf"
+                    .into(),
+                None
+            )
+        );
+        let tilde_icloud =
+            "~/Library/Mobile Documents/com~apple~CloudDocs/要項_2027_留学生選抜.pdf";
+        let (resolved, loc) = file_location(tilde_icloud, "/elsewhere");
+        assert_eq!(loc, None);
+        assert!(
+            resolved.ends_with(
+                "/Library/Mobile Documents/com~apple~CloudDocs/要項_2027_留学生選抜.pdf"
+            ),
+            "unexpected resolved iCloud path: {resolved}"
+        );
+        assert!(!resolved.starts_with('~'));
+    }
+
+    #[test]
+    fn resolve_existing_local_path_and_default_app_classification() {
+        let root = std::env::temp_dir().join(format!(
+            "monocode-icloud-test-{} Mobile Documents",
+            std::process::id()
+        ));
+        let docs = root.join("com~apple~CloudDocs");
+        std::fs::create_dir_all(&docs).unwrap();
+        let pdf_jp = docs.join("要項_2027_留学生選抜.pdf");
+        let pdf_zh = docs.join("所定用紙_全9页_2027.pdf");
+        let docx = docs.join("研究计划 2027.docx");
+        let markdown = docs.join("notes.md");
+        std::fs::write(&pdf_jp, b"%PDF-1.4\n").unwrap();
+        std::fs::write(&pdf_zh, b"%PDF-1.4\n").unwrap();
+        std::fs::write(&docx, b"PK\x03\x04").unwrap();
+        std::fs::write(&markdown, "# Notes\n").unwrap();
+
+        let encoded_url = format!(
+            "file://{}/%E8%A6%81%E9%A0%85_2027_%E7%95%99%E5%AD%A6%E7%94%9F%E9%81%B8%E6%8A%9C.pdf",
+            docs.to_string_lossy().replace(' ', "%20")
+        );
+        assert_eq!(
+            resolve_existing_local_path(&encoded_url, "/elsewhere"),
+            Some(pdf_jp.clone())
+        );
+        assert_eq!(
+            resolve_existing_local_path("所定用紙_全9页_2027.pdf", &docs.to_string_lossy()),
+            Some(pdf_zh.clone())
+        );
+        assert_eq!(
+            resolve_existing_local_path(
+                &format!(
+                    "file://localhost{}",
+                    docx.to_string_lossy().replace(' ', "%20")
+                ),
+                "/elsewhere"
+            ),
+            Some(docx.clone())
+        );
+        assert_eq!(
+            resolve_existing_local_path(
+                &docs.join("不存在_2027.pdf").to_string_lossy(),
+                "/elsewhere"
+            ),
+            None
+        );
+        assert_eq!(
+            resolve_existing_local_path("https://example.com/要項.pdf", "/elsewhere"),
+            None
+        );
+
+        assert!(prefers_default_app_raw(&encoded_url));
+        assert!(prefers_default_app_raw("所定用紙_全9页_2027.pdf"));
+        assert!(prefers_default_app_raw("研究计划 2027.docx"));
+        assert!(prefers_default_app(&root));
+        assert!(!prefers_default_app_raw(&markdown.to_string_lossy()));
+        assert!(!prefers_default_app_raw("src/main.rs:12:4"));
+
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[gpui::test]

@@ -332,12 +332,21 @@ impl TranscriptView {
                                 .aria_label(format!("Open {path}"))
                                 .cursor_pointer()
                                 .hover(|style| style.text_color(rgb(0x7dd3fc)))
-                                .on_click(move |_, window, cx| {
+                                .on_click(move |event, window, cx| {
                                     cx.stop_propagation();
-                                    window.dispatch_action(
-                                        Box::new(crate::file_editor::OpenPath(path.clone())),
-                                        cx,
-                                    );
+                                    if event.click_count() >= 2 {
+                                        window.dispatch_action(
+                                            Box::new(crate::file_editor::OpenPathWithDefaultApp(
+                                                path.clone(),
+                                            )),
+                                            cx,
+                                        );
+                                    } else {
+                                        window.dispatch_action(
+                                            Box::new(crate::file_editor::OpenPath(path.clone())),
+                                            cx,
+                                        );
+                                    }
                                 })
                         })
                         .when(!is_search && !chain, |d| {
@@ -395,14 +404,27 @@ impl TranscriptView {
                                                     .aria_label(format!("Open {path}"))
                                                     .cursor_pointer()
                                                     .hover(|style| style.text_color(rgb(0x7dd3fc)))
-                                                    .on_click(move |_, window, cx| {
+                                                    .on_click(move |event, window, cx| {
                                                         cx.stop_propagation();
-                                                        window.dispatch_action(
-                                                            Box::new(crate::file_editor::OpenPath(
-                                                                path.clone(),
-                                                            )),
-                                                            cx,
-                                                        );
+                                                        if event.click_count() >= 2 {
+                                                            window.dispatch_action(
+                                                                Box::new(
+                                                                    crate::file_editor::OpenPathWithDefaultApp(
+                                                                        path.clone(),
+                                                                    ),
+                                                                ),
+                                                                cx,
+                                                            );
+                                                        } else {
+                                                            window.dispatch_action(
+                                                                Box::new(
+                                                                    crate::file_editor::OpenPath(
+                                                                        path.clone(),
+                                                                    ),
+                                                                ),
+                                                                cx,
+                                                            );
+                                                        }
                                                     })
                                             })
                                     },
@@ -520,14 +542,25 @@ impl TranscriptView {
                                             .aria_label(format!("Open {path}"))
                                             .cursor_pointer()
                                             .hover(|style| style.text_color(rgb(0x7dd3fc)))
-                                            .on_click(move |_, window, cx| {
+                                            .on_click(move |event, window, cx| {
                                                 cx.stop_propagation();
-                                                window.dispatch_action(
-                                                    Box::new(crate::file_editor::OpenPath(
-                                                        path.clone(),
-                                                    )),
-                                                    cx,
-                                                );
+                                                if event.click_count() >= 2 {
+                                                    window.dispatch_action(
+                                                        Box::new(
+                                                            crate::file_editor::OpenPathWithDefaultApp(
+                                                                path.clone(),
+                                                            ),
+                                                        ),
+                                                        cx,
+                                                    );
+                                                } else {
+                                                    window.dispatch_action(
+                                                        Box::new(crate::file_editor::OpenPath(
+                                                            path.clone(),
+                                                        )),
+                                                        cx,
+                                                    );
+                                                }
                                             })
                                     })
                             },

@@ -37,6 +37,12 @@ fn activate_link(event: &ClickEvent, selection: Option<&TextSelection>) -> bool 
         && !event.modifiers().shift
         && !selection.is_some_and(TextSelection::has_selection)
 }
+
+fn activate_double_click(event: &ClickEvent, selection: Option<&TextSelection>) -> bool {
+    event.click_count() >= 2
+        && !event.modifiers().shift
+        && !selection.is_some_and(TextSelection::has_dragged)
+}
 use std::{
     hash::{DefaultHasher, Hash, Hasher},
     ops::Range,
@@ -455,7 +461,9 @@ fn inline_selected(
         .id(id)
         .child(InteractiveText::new(text_id, styled).on_click(links, |_, _, _| {}))
         .on_click(move |event, window, cx| {
-            if !activate_link(event, clicked_selection.as_ref()) {
+            let double_click = activate_double_click(event, clicked_selection.as_ref());
+            let single_click = activate_link(event, clicked_selection.as_ref());
+            if !single_click && !double_click {
                 return;
             }
             let Ok(byte) = clicked_layout.index_for_position(event.position()) else {
@@ -471,7 +479,18 @@ fn inline_selected(
                         return;
                     }
                 }
-                open_link(&clicked_urls[ix], window, cx);
+                let url = &clicked_urls[ix];
+                if double_click {
+                    if is_local_file_target(url) {
+                        if let Some(selection) = &clicked_selection {
+                            selection.clear_selection(cx);
+                        }
+                        cx.stop_propagation();
+                        open_link_default_app(url, window, cx);
+                    }
+                } else {
+                    open_link(url, window, cx);
+                }
             }
         })
         .on_mouse_down(MouseButton::Right, move |event, window, cx| {
@@ -506,7 +525,8 @@ fn rich_inline(
         let style = &run.style;
         if style.code {
             let text = run.text.clone();
-            let file = is_file_chip(&text);
+            let file =
+                is_file_chip(&text) || style.link.as_deref().is_some_and(is_local_file_target);
             let styled = StyledText::new(text.clone());
             let layout = styled.layout().clone();
             let selected = selection.as_ref().map(|s| {
@@ -545,18 +565,37 @@ fn rich_inline(
                     .when(file, |d| {
                         let path = style.link.clone().unwrap_or_else(|| text.clone());
                         let menu_path = path.clone();
-                        d.cursor(gpui::CursorStyle::PointingHand)
+                        let icon_target = if text
+                            .rsplit('/')
+                            .next()
+                            .is_some_and(|name| name.contains('.'))
+                        {
+                            text.clone()
+                        } else {
+                            path.clone()
+                        };
+                        d.debug_selector(move || format!("file-chip-{run_ix}"))
+                            .cursor(gpui::CursorStyle::PointingHand)
                             .hover(|s| s.bg(content(0.13)))
                             .on_click(move |event, window, cx| {
-                                if activate_link(event, clicked_selection.as_ref()) {
-                                    open_link(&path, window, cx)
+                                if activate_double_click(event, clicked_selection.as_ref())
+                                    && is_local_file_target(&path)
+                                {
+                                    if let Some(selection) = &clicked_selection {
+                                        selection.clear_selection(cx);
+                                    }
+                                    cx.stop_propagation();
+                                    open_link_default_app(&path, window, cx);
+                                } else if activate_link(event, clicked_selection.as_ref()) {
+                                    cx.stop_propagation();
+                                    open_link(&path, window, cx);
                                 }
                             })
                             .on_mouse_down(MouseButton::Right, move |event, window, cx| {
                                 link_menu(&menu_path, event.position, window, cx);
                                 cx.stop_propagation();
                             })
-                            .child(crate::activity::file_icon(&text, 14.))
+                            .child(crate::activity::file_icon(&icon_target, 14.))
                     })
                     .child(child)
                     .into_any_element(),
@@ -629,9 +668,18 @@ fn rich_inline(
                         })
                         .child(child)
                         .on_click(move |event, window, cx| {
-                            if let Some(url) = &link
-                                && activate_link(event, clicked_selection.as_ref())
+                            let Some(url) = &link else {
+                                return;
+                            };
+                            if activate_double_click(event, clicked_selection.as_ref())
+                                && is_local_file_target(url)
                             {
+                                if let Some(selection) = &clicked_selection {
+                                    selection.clear_selection(cx);
+                                }
+                                cx.stop_propagation();
+                                open_link_default_app(url, window, cx);
+                            } else if activate_link(event, clicked_selection.as_ref()) {
                                 open_link(url, window, cx);
                             }
                         })
@@ -663,13 +711,62 @@ fn rich_inline(
         .children(children)
         .into_any_element()
 }
+fn has_file_extension(name: &str) -> bool {
+    let base = name
+        .rsplit_once("#L")
+        .map_or(name, |(file, _)| file)
+        .split(':')
+        .next()
+        .unwrap_or(name);
+    base.rsplit_once('.').is_some_and(|(stem, ext)| {
+        !stem.is_empty()
+            && !ext.is_empty()
+            && ext.len() <= 16
+            && ext.bytes().all(|b| b.is_ascii_alphanumeric())
+    })
+}
+
 fn is_file_chip(text: &str) -> bool {
-    !text.chars().any(char::is_whitespace)
-        && text
+    let trimmed = text.trim();
+    if trimmed.is_empty() || trimmed.contains(['\n', '\r']) {
+        return false;
+    }
+    if !trimmed.chars().any(char::is_whitespace) {
+        return trimmed
             .rsplit('/')
             .next()
-            .is_some_and(|name| name.contains('.'))
+            .is_some_and(|name| name.contains('.'));
+    }
+    let is_file_url = trimmed
+        .get(..7)
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("file://"));
+    let is_explicit_path = is_file_url
+        || trimmed.starts_with("~/")
+        || trimmed.starts_with('/')
+        || trimmed.contains("/Mobile Documents/");
+    if !is_explicit_path {
+        return false;
+    }
+    if trimmed.contains([';', '|', '&', '<', '>', '$', '"', '\'', '`']) || trimmed.contains(" -") {
+        return false;
+    }
+    let leaf = trimmed.rsplit('/').next().unwrap_or("");
+    has_file_extension(leaf)
 }
+
+pub(crate) fn is_local_file_target(url: &str) -> bool {
+    let trimmed = url.trim();
+    if trimmed.is_empty() || trimmed.starts_with(['#', '?']) {
+        return false;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    if lower.starts_with("https://") || lower.starts_with("http://") || lower.starts_with("mailto:")
+    {
+        return false;
+    }
+    !trimmed.contains("://") || lower.starts_with("file://")
+}
+
 /// Bind preview links to their document, independent of the focused pane.
 pub(crate) fn resolve_file_links(row: &mut MarkdownRow, base: &str) {
     fn resolve(runs: &mut [InlineRun], base: &str) {
@@ -678,18 +775,14 @@ pub(crate) fn resolve_file_links(row: &mut MarkdownRow, base: &str) {
                 run.style.link.clone().or_else(|| {
                     (run.style.code && is_file_chip(&run.text)).then(|| run.text.clone())
                 });
-            if let Some(target) = target {
-                let lower = target.to_ascii_lowercase();
-                if !target.starts_with('#')
-                    && !lower.starts_with("mailto:")
-                    && (!target.contains("://") || lower.starts_with("file://"))
-                {
-                    let (path, location) = crate::file_editor::file_location(&target, base);
-                    run.style.link = Some(location.map_or_else(
-                        || path.clone(),
-                        |(line, col)| format!("{path}:{line}:{col}"),
-                    ));
-                }
+            if let Some(target) = target
+                && is_local_file_target(&target)
+            {
+                let (path, location) = crate::file_editor::file_location(&target, base);
+                run.style.link = Some(location.map_or_else(
+                    || path.clone(),
+                    |(line, col)| format!("{path}:{line}:{col}"),
+                ));
             }
         }
     }
@@ -725,17 +818,28 @@ pub(crate) fn open_web_url(url: &str, cx: &mut App) {
     cx.open_url(&encoded);
 }
 
+fn open_link_default_app(url: &str, window: &mut Window, cx: &mut App) {
+    let trimmed = url.trim();
+    if is_local_file_target(trimmed) {
+        window.dispatch_action(
+            Box::new(crate::file_editor::OpenPathWithDefaultApp(trimmed.into())),
+            cx,
+        );
+    }
+}
+
 fn open_link(url: &str, window: &mut Window, cx: &mut App) {
     let trimmed = url.trim();
     let lower = trimmed.to_ascii_lowercase();
     if lower.starts_with("https://") || lower.starts_with("http://") || lower.starts_with("mailto:")
     {
         open_web_url(trimmed, cx);
-    } else if !trimmed.is_empty()
-        && !trimmed.starts_with(['#', '?'])
-        && (!trimmed.contains("://") || lower.starts_with("file://"))
-    {
-        window.dispatch_action(Box::new(crate::file_editor::OpenPath(trimmed.into())), cx);
+    } else if is_local_file_target(trimmed) {
+        if crate::file_editor::prefers_default_app_raw(trimmed) {
+            open_link_default_app(trimmed, window, cx);
+        } else {
+            window.dispatch_action(Box::new(crate::file_editor::OpenPath(trimmed.into())), cx);
+        }
     }
 }
 
@@ -1104,6 +1208,59 @@ mod file_link_tests {
         );
         assert_eq!(runs[2].style.link.as_deref(), Some("https://example.com"));
     }
+
+    #[test]
+    fn file_chip_recognizes_icloud_spaces_and_encoded_cjk_pdfs() {
+        assert!(is_file_chip("要項_2027_留学生選抜.pdf"));
+        assert!(is_file_chip("所定用紙_全9页_2027.pdf"));
+        assert!(is_file_chip(
+            "~/Library/Mobile Documents/com~apple~CloudDocs/要項_2027_留学生選抜.pdf"
+        ));
+        assert!(is_file_chip(
+            "/Users/darkhorse/Library/Mobile Documents/com~apple~CloudDocs/所定用紙 全9页 2027.pdf"
+        ));
+        assert!(!is_file_chip("git commit -m foo.txt"));
+        assert!(!is_file_chip("/usr/bin/grep -n foo.rs"));
+
+        let runs = vec![
+            InlineRun {
+                text: "要項_2027_留学生選抜.pdf".into(),
+                style: InlineStyle {
+                    code: true,
+                    link: Some(
+                        "file:///Users/darkhorse/Library/Mobile%20Documents/com~apple~CloudDocs/%E8%A6%81%E9%A0%85_2027_%E7%95%99%E5%AD%A6%E7%94%9F%E9%81%B8%E6%8A%9C.pdf"
+                            .into(),
+                    ),
+                    ..Default::default()
+                },
+            },
+            InlineRun {
+                text: "/Users/darkhorse/Library/Mobile Documents/com~apple~CloudDocs/所定用紙_全9页_2027.pdf"
+                    .into(),
+                style: InlineStyle {
+                    code: true,
+                    ..Default::default()
+                },
+            },
+        ];
+        let mut row = rows(&Block::Paragraph { runs }).remove(0);
+        resolve_file_links(&mut row, "/project");
+        let Part::Text { runs, .. } = row.part else {
+            panic!()
+        };
+        assert_eq!(
+            runs[0].style.link.as_deref(),
+            Some(
+                "/Users/darkhorse/Library/Mobile Documents/com~apple~CloudDocs/要項_2027_留学生選抜.pdf"
+            )
+        );
+        assert_eq!(
+            runs[1].style.link.as_deref(),
+            Some(
+                "/Users/darkhorse/Library/Mobile Documents/com~apple~CloudDocs/所定用紙_全9页_2027.pdf"
+            )
+        );
+    }
 }
 
 #[cfg(test)]
@@ -1371,6 +1528,160 @@ mod link_click_tests {
         assert_eq!(
             global_paths.borrow().as_slice(),
             &["file:///Users/darkhorse/Developer/workbench/docs/usage.md"]
+        );
+    }
+
+    struct ChipFixture {
+        focus: gpui::FocusHandle,
+        opened_editor: Rc<RefCell<Vec<String>>>,
+        opened_default: Rc<RefCell<Vec<String>>>,
+    }
+
+    impl gpui::Render for ChipFixture {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let editor = self.opened_editor.clone();
+            let default_app = self.opened_default.clone();
+            let runs = vec![
+                InlineRun {
+                    text: "要項_2027_留学生選抜.pdf".into(),
+                    style: InlineStyle {
+                        code: true,
+                        link: Some(
+                            "file:///Users/darkhorse/Library/Mobile%20Documents/com~apple~CloudDocs/%E8%A6%81%E9%A0%85_2027_%E7%95%99%E5%AD%A6%E7%94%9F%E9%81%B8%E6%8A%9C.pdf"
+                                .into(),
+                        ),
+                        ..Default::default()
+                    },
+                },
+                InlineRun {
+                    text: " ".into(),
+                    style: InlineStyle::default(),
+                },
+                InlineRun {
+                    text: "usage.md".into(),
+                    style: InlineStyle {
+                        code: true,
+                        link: Some("file:///Users/darkhorse/Developer/workbench/docs/usage.md".into()),
+                        ..Default::default()
+                    },
+                },
+            ];
+            div()
+                .track_focus(&self.focus)
+                .w(px(480.))
+                .on_action(move |action: &crate::file_editor::OpenPath, _, _| {
+                    editor.borrow_mut().push(action.0.clone());
+                })
+                .on_action(
+                    move |action: &crate::file_editor::OpenPathWithDefaultApp, _, _| {
+                        default_app.borrow_mut().push(action.0.clone());
+                    },
+                )
+                .child(rich_inline(
+                    &runs,
+                    "chip-row".into(),
+                    Tone::Normal,
+                    None,
+                    Instant::now(),
+                    0,
+                    14.,
+                    None,
+                ))
+        }
+    }
+
+    #[gpui::test]
+    fn double_clicking_file_chips_opens_default_app_and_preserves_editor_single_click(
+        cx: &mut TestAppContext,
+    ) {
+        let opened_editor = Rc::new(RefCell::new(Vec::new()));
+        let opened_default = Rc::new(RefCell::new(Vec::new()));
+        let editor = opened_editor.clone();
+        let default_app = opened_default.clone();
+        let window = cx.update(|cx| {
+            cx.open_window(Default::default(), |window, cx| {
+                let focus = cx.focus_handle();
+                window.focus(&focus, cx);
+                cx.new(|_| ChipFixture {
+                    focus,
+                    opened_editor: editor,
+                    opened_default: default_app,
+                })
+            })
+            .unwrap()
+        });
+        let visual = &mut gpui::VisualTestContext::from_window(window.into(), cx);
+        visual.run_until_parked();
+        visual.refresh().unwrap();
+
+        let pdf_point = visual.debug_bounds("file-chip-0").unwrap().center();
+        for click_count in [1, 2] {
+            visual.simulate_event(gpui::MouseDownEvent {
+                position: pdf_point,
+                button: MouseButton::Left,
+                click_count,
+                first_mouse: false,
+                modifiers: Modifiers::default(),
+            });
+            visual.simulate_event(gpui::MouseUpEvent {
+                position: pdf_point,
+                button: MouseButton::Left,
+                click_count,
+                modifiers: Modifiers::default(),
+            });
+        }
+        visual.run_until_parked();
+        assert!(
+            opened_editor.borrow().is_empty(),
+            "PDF chip must not open built-in editor: {:?}",
+            opened_editor.borrow()
+        );
+        assert!(
+            opened_default
+                .borrow()
+                .iter()
+                .any(|path| path.contains("%E8%A6%81%E9%A0%85")),
+            "expected default-app dispatch for PDF chip, got {:?}",
+            opened_default.borrow()
+        );
+
+        let md_point = visual.debug_bounds("file-chip-2").unwrap().center();
+        visual.simulate_event(gpui::MouseDownEvent {
+            position: md_point,
+            button: MouseButton::Left,
+            click_count: 1,
+            first_mouse: false,
+            modifiers: Modifiers::default(),
+        });
+        visual.simulate_event(gpui::MouseUpEvent {
+            position: md_point,
+            button: MouseButton::Left,
+            click_count: 1,
+            modifiers: Modifiers::default(),
+        });
+        visual.run_until_parked();
+        assert_eq!(
+            opened_editor.borrow().as_slice(),
+            &["file:///Users/darkhorse/Developer/workbench/docs/usage.md"]
+        );
+
+        visual.simulate_event(gpui::MouseDownEvent {
+            position: md_point,
+            button: MouseButton::Left,
+            click_count: 2,
+            first_mouse: false,
+            modifiers: Modifiers::default(),
+        });
+        visual.simulate_event(gpui::MouseUpEvent {
+            position: md_point,
+            button: MouseButton::Left,
+            click_count: 2,
+            modifiers: Modifiers::default(),
+        });
+        visual.run_until_parked();
+        assert_eq!(
+            opened_default.borrow().last().map(String::as_str),
+            Some("file:///Users/darkhorse/Developer/workbench/docs/usage.md")
         );
     }
 }
