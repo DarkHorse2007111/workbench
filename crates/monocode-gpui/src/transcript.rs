@@ -967,6 +967,18 @@ impl TranscriptView {
             .map(|info| info.duration_ms);
         (tool, self.source[prompt].sent_at, duration)
     }
+    pub(crate) fn live_tool_running(&self) -> bool {
+        self.source[self.live_start.min(self.source.len())..].iter().any(|row| {
+            row.role == "tool" && serde_json::from_str::<ToolCall>(&row.text)
+                .is_ok_and(|tool| tool.state == ToolState::Running)
+        })
+    }
+
+    pub(crate) fn live_turn_has_output(&self) -> bool {
+        crate::runtime::turn_has_output(&self.source[self.live_start.min(self.source.len())..])
+            || self.live_tool_running()
+    }
+
     /// Follow-ups delivered during a provider run share its original receipt.
     pub(crate) fn active_turn(&self) -> Option<usize> {
         let start = self.live_start.min(self.source.len());
@@ -2049,6 +2061,10 @@ impl TranscriptView {
                             }))
                             .when(!message.text.is_empty(), |d| d.child(message.text.clone())),
                     )
+                    .when(ix > 0 && self.pending.first().is_some_and(|head| head.error.is_some()), |d| {
+                        d.child(div().px_3().text_size(px(12.)).text_color(content(0.6))
+                            .child(crate::i18n::t("run.queue_waiting")))
+                    })
                     .when_some(message.error.clone(), |d, error| {
                         d.child(
                             div()
@@ -2067,7 +2083,7 @@ impl TranscriptView {
                                             message.id
                                         )))
                                         .role(Role::Alert)
-                                        .child(format!("Not sent · {error}")),
+                                        .child(crate::i18n::tf("run.queue_failed_row", &[("error", crate::i18n::message_label(&error))])),
                                 )
                                 .child(
                                     div()

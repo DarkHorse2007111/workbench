@@ -20,6 +20,7 @@ mod response_menu;
 #[cfg(test)]
 mod submission_tests;
 mod title;
+mod turn_recovery;
 mod worktree_naming;
 use crate::{
     composer_motion::ComposerMotion,
@@ -45,6 +46,8 @@ use gpui::{
 pub(crate) use mobile::{
     Waiting as MobileWaiting, mobile_access_modes, usage_state as mobile_usage_state,
 };
+pub(crate) use mono::MonoModelChanged;
+pub(crate) use turn_recovery::TurnRecoveryNotice;
 pub(crate) use mono::QueueChanged as MonoQueueChanged;
 pub(crate) use mono::Submitted as MonoSubmitted;
 use monocode_core::{
@@ -175,6 +178,8 @@ pub(crate) struct Conversation {
     pub(crate) settings: Settings,
     pub(crate) mono_turn: u64,
     pub(crate) submission_generation: u64,
+    pub(crate) mono_model_revision: u64,
+    turn_recovery: turn_recovery::Recovery,
     mono_ui: mono::ChatState,
     project_appearance: monocode_core::project_appearance::ProjectAppearance,
     classic_layout: bool,
@@ -586,6 +591,8 @@ impl Conversation {
             store,
             mono_turn: 0,
             submission_generation: 0,
+            mono_model_revision: 0,
+            turn_recovery: Default::default(),
             mono_ui: mono::ChatState::default(),
             transcript,
             review,
@@ -1089,6 +1096,7 @@ impl Conversation {
         self.transcript
             .update(cx, |v, _| v.identity(&self.summary.provider, &model_label));
         self.begin_turn(cx);
+        self.start_turn_recovery(&prompt, cx);
         let generation = self.submission_generation;
         let source_provider = self.summary.provider.clone();
         let source_account = self.settings.account.id.clone();
@@ -1220,6 +1228,9 @@ impl Conversation {
                         // Ignore streaming notifications after the user stops.
                         if stopping && !finished {
                             return;
+                        }
+                        if !finished {
+                            this.record_turn_activity();
                         }
                         let source_selected = this.summary.provider == source_provider
                             && this.settings.account.id == source_account;
@@ -1450,6 +1461,15 @@ impl Conversation {
                             this.summary.updated_at = monocode_core::time::now_ms();
                             this.busy = false;
                             this.stopping = false;
+                            this.record_turn_activity();
+                            if !crate::runtime::interrupted(&this.status)
+                                && !this.turn_recovery.restart
+                                || this.status == crate::runtime::PARTIAL_EXIT
+                                || this.turn_recovery.restart && this.transcript.read(cx).live_turn_has_output()
+                            {
+                                this.turn_recovery.restart = false;
+                                this.turn_recovery.retry = None;
+                            }
                             this.clear_background();
                             if this.is_remote() {
                                 this.refresh_remote_snapshot(cx);
@@ -1513,6 +1533,9 @@ impl Conversation {
                             this.refresh_git(cx);
                             this.run_history_actions(cx);
                             this.mono_flush_external(cx);
+                            if this.turn_recovery.restart && this.settings.mono.is_none() && !this.busy {
+                                this.restart_recovered_turn(cx);
+                            }
                             cx.emit(SessionChanged);
                         } else if incoming_notification_input
                             || mono_queue_changed
@@ -2344,6 +2367,10 @@ impl Conversation {
         self.settings.thinking = None;
         self.settings.service_tier = None;
         self.settings.model_settings.clear();
+        if changed_model && self.settings.mono.is_some() {
+            self.mono_model_revision = self.mono_model_revision.wrapping_add(1);
+            cx.emit(mono::MonoModelChanged);
+        }
         if changed_model && self.settings.usage_limit.is_some() && !self.busy {
             self.recover_usage_after_model_change(cx);
         }
@@ -2863,6 +2890,7 @@ impl Conversation {
             .child(self.changes_shelf(window, cx))
             .child(self.background_shelf(window, cx))
             .child(self.message_queue(window, cx))
+            .children(self.turn_recovery_notice(cx))
             .children(if self.is_remote() {
                 None
             } else {

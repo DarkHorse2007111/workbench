@@ -10,6 +10,34 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use std::time::Duration;
+pub(crate) const EMPTY_TURN: &str = "The provider ended the turn without replying.";
+pub(crate) const EARLY_EXIT: &str = "The provider exited before completing the turn.";
+pub(crate) const PARTIAL_EXIT: &str = "The provider exited before completing the turn. The response so far is available above.";
+
+pub(crate) fn interrupted(status: &str) -> bool {
+    matches!(status, EMPTY_TURN | EARLY_EXIT | PARTIAL_EXIT)
+}
+
+pub(crate) fn turn_has_output(rows: &[Row]) -> bool {
+    rows.iter().any(|row| {
+        (row.role == "assistant" && !row.text.trim().is_empty())
+            || (row.role == "tool"
+                && serde_json::from_str::<monocode_core::tool::ToolCall>(&row.text).is_ok_and(|tool| {
+                    tool.name != monocode_core::tool::HANDOFF
+                        && tool.state == monocode_core::tool::ToolState::Completed
+                }))
+    })
+}
+
+fn settle_reply(result: Result<(), String>, rows: &[Row]) -> Result<(), String> {
+    match result {
+        Ok(()) if !turn_has_output(rows) => Err(EMPTY_TURN.into()),
+        Err(error) if error.starts_with("Provider exited before completing the turn.") => {
+            Err(if turn_has_output(rows) { PARTIAL_EXIT } else { EARLY_EXIT }.into())
+        }
+        result => result,
+    }
+}
 fn missing_binary_message(kind: Kind) -> String {
     // Core supplies the platform-specific binary name and install instructions.
     let hint = kind.unavailable_hint();
@@ -1027,6 +1055,11 @@ fn run_turn_using(
             store.finish_turn(&session, cwd, id)
         });
     }
+    let result = if history_loaded && !cancelled {
+        settle_reply(result, &transcript.rows[turn_start..])
+    } else {
+        result
+    };
     let (start, rows, mut status) = if !history_loaded {
         // A rejected preflight has no row baseline. Writing an error at row 0
         // would replace a real conversation's first saved message.
@@ -1045,7 +1078,7 @@ fn run_turn_using(
         && !cancelled
     {
         let start = final_start.min(transcript.begin("error"));
-        transcript.append(&error);
+        transcript.append(message_label(&error));
         pending.changed(start);
         let error = match pending.flush(
             &store,
@@ -1248,5 +1281,41 @@ mod edited_paths_tests {
             ),
         ];
         assert_eq!(edited_paths(&rows), ["/repo/a.rs", "relative.rs"]);
+    }
+}
+
+#[cfg(test)]
+mod recovery_tests {
+    use super::*;
+
+    #[test]
+    fn empty_and_interrupted_turns_distinguish_output_from_reasoning() {
+        let mut turn = Transcript::default();
+        turn.begin("user");
+        turn.append("prompt");
+        turn.begin("reasoning");
+        turn.append("internal reasoning");
+        assert_eq!(settle_reply(Ok(()), &turn.rows), Err(EMPTY_TURN.into()));
+        let exit = || Err("Provider exited before completing the turn. Closed pipe".into());
+        assert_eq!(settle_reply(exit(), &turn.rows), Err(EARLY_EXIT.into()));
+        turn.begin("assistant");
+        turn.append("visible reply");
+        assert_eq!(settle_reply(exit(), &turn.rows), Err(PARTIAL_EXIT.into()));
+        assert!(settle_reply(Ok(()), &turn.rows).is_ok());
+    }
+
+    #[test]
+    fn a_completed_tool_can_be_the_entire_reply() {
+        use monocode_core::tool::{ToolCall, ToolState};
+        let mut turn = Transcript::default();
+        turn.begin("user");
+        turn.append("run a command");
+        let row = turn.begin("tool");
+        let mut tool = ToolCall::new("command", "Bash");
+        turn.rows[row].text = serde_json::to_string(&tool).unwrap();
+        assert!(!turn_has_output(&turn.rows));
+        tool.state = ToolState::Completed;
+        turn.rows[row].text = serde_json::to_string(&tool).unwrap();
+        assert!(settle_reply(Ok(()), &turn.rows).is_ok());
     }
 }

@@ -200,6 +200,9 @@ pub(crate) fn tf(key: &'static str, args: &[(&str, &str)]) -> String {
 /// provider's or git's own message, passes through unchanged.
 pub(crate) fn message_label(status: &str) -> &str {
     let key = match status {
+        crate::runtime::EMPTY_TURN => "run.recovery_empty",
+        crate::runtime::EARLY_EXIT => "run.recovery_exit",
+        crate::runtime::PARTIAL_EXIT => "run.recovery_partial",
         "Ready" => "run.ready",
         "Stopped" => "run.stopped",
         "Connecting…" => "run.connecting",

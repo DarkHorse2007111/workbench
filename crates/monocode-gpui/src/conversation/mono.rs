@@ -28,6 +28,8 @@ pub(crate) struct QueueChanged {
     pub id: String,
     pub remove: bool,
 }
+pub(crate) struct MonoModelChanged;
+impl EventEmitter<MonoModelChanged> for Conversation {}
 impl EventEmitter<QueueChanged> for Conversation {}
 impl EventEmitter<Submitted> for Conversation {}
 impl Conversation {
@@ -541,6 +543,7 @@ impl Conversation {
         if self.busy || self.stopping {
             return Err("Wait for the current reply before changing models".into());
         }
+        let changed = self.summary.provider != provider.id() || self.model != model;
         if self.summary.provider != provider.id() {
             self.summary.provider = provider.id().into();
             self.summary.provider_id = None;
@@ -558,6 +561,10 @@ impl Conversation {
         self.resolved_model = None;
         self.refresh_catalog(cx);
         self.save_settings(cx);
+        if changed {
+            self.mono_model_revision = self.mono_model_revision.wrapping_add(1);
+            cx.emit(MonoModelChanged);
+        }
         cx.emit(SessionChanged);
         cx.notify();
         Ok(())
@@ -816,6 +823,8 @@ impl Conversation {
                     })
                     .children(self.usage_notice(true, cx))
                     .children(self.auth_notice(cx))
+                    .children(self.mono_queue_notice(cx))
+                    .children(self.turn_recovery_notice(cx))
                     .child(self.approval_shelf(window, cx))
                     .child({
                         let composer = div()
@@ -966,6 +975,38 @@ impl Conversation {
     }
     /// The session composer's box: the field, then a toolbar with the model
     /// picker, its settings, access and send.
+    fn mono_queue_notice(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        use crate::i18n::{t, tf};
+        let head = self.mono_ui.pending.first()?;
+        let error = head.error.as_deref()?;
+        let waiting = self.mono_ui.pending[1..].iter().filter(|m| !m.internal).count();
+        let retry = head.id.clone();
+        let skip = head.id.clone();
+        Some(div().mx_2().mb_2().p_3().rounded_lg().bg(content(0.08))
+            .text_size(px(13.))
+            .child(tf("run.queue_blocked", &[("count", &waiting.to_string())]))
+            .child(div().text_color(content(0.7)).child(super::turn_recovery::failure_message(
+                error, Kind::from_id(&self.summary.provider))))
+            .child(div().flex().gap_2()
+                .child(crate::settings::widgets::secondary_button(
+                    "mono-retry-head", t("run.recovery_retry"), true, false)
+                    .child(t("run.recovery_retry"))
+                    .on_click(cx.listener(move |_, _, _, cx| cx.emit(QueueChanged {
+                        id: retry.clone(), remove: false,
+                    }))))
+                .child(crate::settings::widgets::secondary_button(
+                    "mono-skip-head", t("run.queue_skip"), true, false)
+                    .child(t("run.queue_skip"))
+                    .on_click(cx.listener(move |_, _, _, cx| cx.emit(QueueChanged {
+                        id: skip.clone(), remove: true,
+                    }))))
+                .child(crate::settings::widgets::secondary_button(
+                    "mono-change-model", t("run.queue_model"), true, false)
+                    .child(t("run.queue_model"))
+                    .on_click(cx.listener(|this, _, window, cx| this.toggle_mono_models(window, cx)))))
+            .into_any_element())
+    }
+
     fn mono_composer_box(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let radius = COMPOSER_RADIUS;
         let has_value = self.input.read(cx).has_message_text() || !self.attachments.is_empty();

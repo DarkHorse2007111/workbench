@@ -142,6 +142,10 @@ impl Shell {
             return;
         }
         let summary = chat.summary.clone();
+        if let Some(body) = chat.recovery_failure_notice() {
+            self.deliver_recovery_notice(&summary, &body, cx);
+            return;
+        }
         let body = chat.notification_reply_body(cx);
         self.deliver_session_notice(
             &summary,
@@ -603,6 +607,12 @@ impl Shell {
                 cx,
             )
         });
+    }
+
+    pub(crate) fn deliver_recovery_notice(&mut self, summary: &Session, body: &str, cx: &mut Context<Self>) {
+        if !self.window_active && !summary.archived {
+            self.dispatch_notice(summary, "agentFinished", Target::Session(summary.id), body, None, cx);
+        }
     }
 
     pub(super) fn deliver_session_notice(
