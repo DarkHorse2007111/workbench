@@ -71,6 +71,9 @@ cat > "$native_bundle/Contents/Info.plist" <<PLIST
 <key>CFBundleIconName</key><string>AppIcon</string>
 <key>NSPrincipalClass</key><string>NSApplication</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>NSAppleEventsUsageDescription</key><string>Monocode Native and the agents it runs control other apps through Apple Events.</string>
+<key>NSMicrophoneUsageDescription</key><string>Monocode Native and the agents it runs record audio when you ask them to.</string>
+<key>NSCameraUsageDescription</key><string>Monocode Native and the agents it runs use the camera when you ask them to.</string>
 </dict></plist>
 PLIST
 native_identity="${MONOCODE_NATIVE_SIGNING_IDENTITY:--}"
