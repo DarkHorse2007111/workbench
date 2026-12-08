@@ -973,23 +973,23 @@ impl Conversation {
         }
         ("Model setting", items, 210., MenuStyle::Explorer)
     }
-    /// The session composer's box: the field, then a toolbar with the model
-    /// picker, its settings, access and send.
     fn mono_queue_notice(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         use crate::i18n::{t, tf};
         let head = self.mono_ui.pending.first()?;
-        let error = head.error.as_deref()?;
+        let error = super::turn_recovery::failure_message(
+            head.error.as_deref()?,
+            Kind::from_id(&self.summary.provider),
+        );
         let waiting = self.mono_ui.pending[1..].iter().filter(|m| !m.internal).count();
         let retry = head.id.clone();
         let skip = head.id.clone();
         Some(div().mx_2().mb_2().p_3().rounded_lg().bg(content(0.08))
             .text_size(px(13.))
             .child(tf("run.queue_blocked", &[("count", &waiting.to_string())]))
-            .child(div().text_color(content(0.7)).child(super::turn_recovery::failure_message(
-                error, Kind::from_id(&self.summary.provider))))
+            .child(div().text_color(content(0.7)).truncate().child(error))
             .child(div().flex().gap_2()
                 .child(crate::settings::widgets::secondary_button(
-                    "mono-retry-head", t("run.recovery_retry"), true, false)
+                    "mono-retry-head", t("run.recovery_retry"), false, false)
                     .child(t("run.recovery_retry"))
                     .on_click(cx.listener(move |_, _, _, cx| cx.emit(QueueChanged {
                         id: retry.clone(), remove: false,
@@ -1001,12 +1001,13 @@ impl Conversation {
                         id: skip.clone(), remove: true,
                     }))))
                 .child(crate::settings::widgets::secondary_button(
-                    "mono-change-model", t("run.queue_model"), true, false)
+                    "mono-change-model", t("run.queue_model"), false, false)
                     .child(t("run.queue_model"))
                     .on_click(cx.listener(|this, _, window, cx| this.toggle_mono_models(window, cx)))))
             .into_any_element())
     }
 
+    /// The composer field and its model, access, and send toolbar.
     fn mono_composer_box(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let radius = COMPOSER_RADIUS;
         let has_value = self.input.read(cx).has_message_text() || !self.attachments.is_empty();

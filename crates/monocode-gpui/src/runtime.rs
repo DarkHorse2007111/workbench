@@ -20,7 +20,8 @@ pub(crate) fn interrupted(status: &str) -> bool {
 
 pub(crate) fn turn_has_output(rows: &[Row]) -> bool {
     rows.iter().any(|row| {
-        (row.role == "assistant" && !row.text.trim().is_empty())
+        (matches!(row.role.as_str(), "assistant" | "visual" | "mono-card")
+            && !row.text.trim().is_empty())
             || (row.role == "tool"
                 && serde_json::from_str::<monocode_core::tool::ToolCall>(&row.text).is_ok_and(|tool| {
                     tool.name != monocode_core::tool::HANDOFF
