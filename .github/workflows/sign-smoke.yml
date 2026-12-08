@@ -1,0 +1,74 @@
+name: Sign smoke test
+
+# 只验证自签名流程本身：用假 App 走一遍 import → 选择身份 → 签名 → 验签。
+# 跑一次不到一分钟，不用等完整编译。
+on:
+  workflow_dispatch:
+
+jobs:
+  sign-smoke:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build dummy app
+        run: |
+          APP="$RUNNER_TEMP/Dummy.app"
+          mkdir -p "$APP/Contents/MacOS"
+          cp /bin/echo "$APP/Contents/MacOS/Dummy"
+          cat > "$APP/Contents/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleExecutable</key><string>Dummy</string>
+            <key>CFBundleIdentifier</key><string>dev.usemono.gpui</string>
+            <key>CFBundleName</key><string>Dummy</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+          </dict>
+          </plist>
+          PLIST
+          echo "dummy app ready"
+
+      - name: Sign dummy app (self-signed)
+        env:
+          P12_BASE64: ${{ secrets.MONOCODE_SELF_SIGNED_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.MONOCODE_SELF_SIGNED_P12_PASSWORD }}
+          IDENTITY: Monocode Native Self-Signed
+        run: |
+          set -euxo pipefail
+          APP="$RUNNER_TEMP/Dummy.app"
+          if [ -z "${P12_BASE64:-}" ] || [ -z "${P12_PASSWORD:-}" ]; then
+            echo "Signing secrets are missing" >&2
+            exit 1
+          fi
+          KEYCHAIN="$RUNNER_TEMP/sign.keychain-db"
+          KEYCHAIN_PASSWORD=$(openssl rand -hex 12)
+          P12="$RUNNER_TEMP/sign.p12"
+          printf '%s' "$P12_BASE64" | base64 --decode > "$P12"
+          ls -l "$P12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$P12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          echo "=== all identities in keychain ==="
+          security find-identity -v "$KEYCHAIN" || true
+          echo "=== codesigning identities ==="
+          security find-identity -v -p codesigning "$KEYCHAIN" || true
+          echo "=== certificates ==="
+          security find-certificate -a -p "$KEYCHAIN" | openssl x509 -noout -subject -fingerprint -sha1 || true
+          FINGERPRINT=$(security find-identity -v -p codesigning "$KEYCHAIN" | awk '/[0-9A-F]{40}/{print $2; exit}')
+          echo "FINGERPRINT=$FINGERPRINT"
+          REQUIREMENT="identifier \"dev.usemono.gpui\" and certificate leaf = H\"$FINGERPRINT\""
+          perl -e 'alarm shift; exec @ARGV' 600 \
+            codesign --force --options runtime --timestamp=none \
+            --keychain "$KEYCHAIN" \
+            --sign "$FINGERPRINT" \
+            --identifier dev.usemono.gpui \
+            --requirements "=designated => $REQUIREMENT" \
+            "$APP"
+          codesign -d -r- "$APP"
+          codesign --verify --strict -R="$REQUIREMENT" "$APP"
+          echo "SIGN OK"
