@@ -37,6 +37,10 @@ jobs:
       - name: Install JS deps
         run: npm ci
 
+      # Failing tests stop the run before the full release build and package.
+      - name: Run native tests
+        run: npm run native:test
+
       - name: Build native app
         run: npm run native:build
 
