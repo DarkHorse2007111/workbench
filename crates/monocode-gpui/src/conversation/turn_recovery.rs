@@ -149,9 +149,7 @@ impl Conversation {
                     if let Some(beat) = this.turn_recovery.heartbeat.as_mut() {
                         beat.tool = tool_running;
                     }
-                    if warn
-                        && let Some(minutes) = this.turn_recovery.waiting
-                    {
+                    if warn && let Some(minutes) = this.turn_recovery.waiting {
                         cx.emit(TurnRecoveryNotice(wait_message(minutes)));
                     }
                     if before != (this.turn_recovery.waiting, this.turn_recovery.heartbeat) {
@@ -315,7 +313,10 @@ mod tests {
         recovery.activity(start + Duration::from_secs(140));
         assert_eq!(recovery.heartbeat, None);
         recovery.poll(start + Duration::from_secs(165), false);
-        assert_eq!(recovery.heartbeat.map(|beat| (beat.elapsed, beat.quiet)), Some((165, 25)));
+        assert_eq!(
+            recovery.heartbeat.map(|beat| (beat.elapsed, beat.quiet)),
+            Some((165, 25))
+        );
     }
 
     #[test]

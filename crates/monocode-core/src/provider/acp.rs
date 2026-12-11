@@ -1749,10 +1749,7 @@ mod tests {
             p.acp_options(&setup).unwrap();
             assert_eq!(p.acp.mode.as_deref(), expected, "{access:?} plan={plan}");
             assert!(
-                !matches!(
-                    p.acp.mode.as_deref(),
-                    Some("yolo" | "auto_edit" | "default")
-                ),
+                !matches!(p.acp.mode.as_deref(), Some("yolo" | "auto_edit" | "default")),
                 "{access:?} plan={plan} produced an unadvertised mode"
             );
         }
