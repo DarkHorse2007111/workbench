@@ -98,28 +98,147 @@ fn a_reply_after_a_tool_call_and_before_a_trailing_step_shows_whole(cx: &mut Tes
 }
 
 #[gpui::test]
-fn interim_prose_before_later_words_still_folds_into_the_work(cx: &mut TestAppContext) {
+fn direct_reply_progress_updates_show_live_and_after_settle_while_work_stays_hidden(
+    cx: &mut TestAppContext,
+) {
     let view = mono(cx);
     view.update(cx, |view, cx| {
+        view.streaming(true, cx);
         view.patch(
             0,
             vec![
-                row("user", "查一下"),
+                row("user", "帮我装一下这个仓库"),
+                row("reasoning", "先看看仓库里有没有现成安装包"),
+                row(
+                    "assistant",
+                    "好，我先去看看这个仓库的内容和有没有现成的安装包。",
+                ),
+            ],
+            cx,
+        );
+        assert!(
+            view.mono_prose_hidden(2),
+            "a live direct message waits until it is whole"
+        );
+        assert!(prose(view, 2).is_empty());
+
+        view.patch(3, vec![row("tool", &handoff())], cx);
+        assert!(
+            !view.mono_prose_hidden(2),
+            "the opening sentence shows as soon as work begins"
+        );
+        assert!(prose(view, 2).contains("先去看看"));
+
+        // A blank placeholder between steps never renders.
+        view.patch(4, vec![row("assistant", "   ")], cx);
+        view.patch(
+            5,
+            vec![row(
+                "assistant",
+                "发现没有现成安装包，准备通过 GitHub Actions 云端构建。",
+            )],
+            cx,
+        );
+        assert!(
+            view.mono_prose_hidden(4),
+            "blank assistant rows stay hidden"
+        );
+        assert!(
+            view.mono_prose_hidden(5),
+            "the mid-turn progress update waits until it is whole"
+        );
+
+        view.patch(6, vec![row("tool", &handoff())], cx);
+        assert!(
+            !view.mono_prose_hidden(5),
+            "the completed progress update appears live while the next tool runs"
+        );
+        assert!(prose(view, 5).contains("GitHub Actions"));
+
+        view.patch(
+            7,
+            vec![row("assistant", "已经开始 fork 仓库并推送云端构建配置。")],
+            cx,
+        );
+        assert!(view.mono_prose_hidden(7));
+        view.patch(8, vec![row("tool", &handoff())], cx);
+        assert!(
+            !view.mono_prose_hidden(7),
+            "later progress updates also show live during the same turn"
+        );
+        assert!(prose(view, 7).contains("fork 仓库"));
+
+        view.patch(9, vec![row("assistant", "云端构建完成，已安装好。")], cx);
+        assert!(view.mono_prose_hidden(9));
+        view.streaming(false, cx);
+
+        assert!(
+            !view.mono_prose_hidden(2),
+            "the opening sentence stays visible"
+        );
+        assert!(
+            view.mono_prose_hidden(4),
+            "blank rows remain hidden after settle"
+        );
+        assert!(
+            !view.mono_prose_hidden(5),
+            "mid-turn progress updates stay visible after settle"
+        );
+        assert!(!view.mono_prose_hidden(7));
+        assert!(!view.mono_prose_hidden(9), "the final answer shows");
+        assert!(prose(view, 2).contains("先去看看"));
+        assert!(prose(view, 4).is_empty());
+        assert!(prose(view, 5).contains("GitHub Actions"));
+        assert!(prose(view, 7).contains("fork 仓库"));
+        assert!(prose(view, 9).contains("已安装好"));
+        assert!(
+            !view
+                .rows
+                .iter()
+                .any(|r| matches!(r.body, Body::Tool { .. } | Body::Reasoning)),
+            "tool and reasoning rows stay out of the chat"
+        );
+    });
+}
+
+#[gpui::test]
+fn internal_notification_interim_prose_still_folds_into_the_work(cx: &mut TestAppContext) {
+    let view = mono(cx);
+    view.update(cx, |view, cx| {
+        view.streaming(true, cx);
+        view.patch(
+            0,
+            vec![
+                row("mono-system", "[Scheduled Mono report]"),
                 row("reasoning", "想一想"),
                 row("assistant", "先看看文件。"),
                 row("tool", &handoff()),
                 row("assistant", "中间的话。"),
                 row("tool", &handoff()),
-                row("assistant", "最终答案。"),
+                row("assistant", "最终结论。"),
             ],
             cx,
         );
-        assert!(!view.mono_prose_hidden(2), "the opening sentence shows");
+        assert!(view.mono_prose_hidden(2));
+        assert!(view.mono_prose_hidden(4));
+        assert!(view.mono_prose_hidden(6));
+
+        view.streaming(false, cx);
+        assert!(
+            view.mono_prose_hidden(2),
+            "internal notification opening commentary stays hidden"
+        );
         assert!(
             view.mono_prose_hidden(4),
-            "commentary between steps stays in the trail"
+            "internal notification interim commentary stays hidden"
         );
-        assert!(!view.mono_prose_hidden(6), "the final answer shows");
+        assert!(
+            !view.mono_prose_hidden(6),
+            "internal notification shows only its final report"
+        );
+        assert!(prose(view, 2).is_empty());
+        assert!(prose(view, 4).is_empty());
+        assert!(prose(view, 6).contains("最终结论"));
     });
 }
 

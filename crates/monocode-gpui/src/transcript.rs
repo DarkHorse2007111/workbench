@@ -432,28 +432,30 @@ pub(crate) fn run_launches(
     found
 }
 
-/// Whether the Mono has said something the user can read in `from..to`: the
-/// opening sentence of any run there. A message the user sends after it reads
+/// Whether the Mono has said something the user can read in `from..to`: any
+/// non-blank reply in a direct turn. A message the user sends after it reads
 /// as the next line of the chat, not as part of the prompt above.
 pub(crate) fn mono_spoke(source: &[Row], from: usize, to: usize) -> bool {
-    let mut working = false;
-    for (at, row) in source[from.min(to)..to].iter().enumerate() {
+    let to = to.min(source.len());
+    let start = from.min(to);
+    let mut internal = source[..start]
+        .iter()
+        .rposition(Row::is_prompt)
+        .is_some_and(|prompt| source[prompt].role == "mono-system");
+    for (at, row) in source[start..to].iter().enumerate() {
         if row.is_prompt() {
-            working = false;
-        } else if row.first && row.role != "reasoning" {
-            if !working && row.role == "assistant" {
-                // One message spans its first row and the continuations after it.
-                let at = from.min(to) + at;
-                let text: String = std::iter::once(row)
-                    .chain(source[at + 1..to].iter().take_while(|r| !r.first))
-                    .map(|r| r.text.as_str())
-                    .collect();
-                let text = text.trim();
-                if !text.is_empty() && !text.starts_with("<reaction>") {
-                    return true;
-                }
+            internal = row.role == "mono-system";
+        } else if !internal && row.first && row.role == "assistant" {
+            // One message spans its first row and the continuations after it.
+            let at = start + at;
+            let text: String = std::iter::once(row)
+                .chain(source[at + 1..to].iter().take_while(|r| !r.first))
+                .map(|r| r.text.as_str())
+                .collect();
+            let text = text.trim();
+            if !text.is_empty() && !text.starts_with("<reaction>") {
+                return true;
             }
-            working = true;
         }
     }
     false
@@ -1841,8 +1843,9 @@ impl TranscriptView {
     fn prompt_start(&self, turn: usize) -> usize {
         prompt_start(&self.source, turn)
     }
-    /// groupMonoTurnItems: prose stays in the activity trail while its run is
-    /// live, and when later work in the run follows it.
+    /// groupMonoTurnItems: direct replies keep every completed assistant
+    /// message in the conversation; notification runs keep their commentary in
+    /// the activity trail while live and when later prose follows.
     fn mono_prose_hidden(&self, at: usize) -> bool {
         let end = (at + 1..self.source.len())
             .find(|&i| self.source[i].is_prompt())
@@ -1852,24 +1855,23 @@ impl TranscriptView {
             .rposition(Row::is_prompt)
             .map_or(0, |prompt| prompt + 1);
         let internal = turn > 0 && self.source[turn - 1].role == "mono-system";
-        // A direct reply keeps its opening sentence for the conversation.
-        // Notification runs keep all commentary in activity and show only
-        // their final message. Every Mono message appears whole.
+        // Every Mono message appears whole: hold the live tail until the next
+        // block begins or the run finishes. Direct replies keep each completed
+        // assistant message (opening and mid-turn progress updates) in the
+        // conversation; notification runs keep all commentary in activity and
+        // show only their final message.
         let start = self.source[..=at]
             .iter()
             .rposition(|r| r.first)
             .unwrap_or(at);
+        // An empty assistant row (such as a provider handoff placeholder) says
+        // nothing and never renders in the conversation.
+        if self.blank_assistant(start) {
+            return true;
+        }
         let complete = (start + 1..self.source.len()).any(|i| self.source[i].first)
             || !(self.streaming && start >= self.live_start);
-        // An empty assistant row (a provider handoff opens one before its
-        // transfer step) says nothing, so it is neither the opening sentence
-        // nor a later message.
-        if !internal
-            && (turn..start).all(|i| {
-                let r = &self.source[i];
-                !r.first || r.role == "reasoning" || self.blank_assistant(i)
-            })
-        {
+        if !internal {
             return !complete;
         }
         // Starting a request precedes delivery of its prompt. History remains
@@ -1880,18 +1882,10 @@ impl TranscriptView {
         {
             return true;
         }
-        // A settled run's last words are its answer, even when the provider
-        // reports a step after them: hiding them left the turn blank.
-        let later_words = (at + 1..end).any(|i| {
+        // A settled notification run's last non-blank words are its answer,
+        // even when the provider reports a trailing step after them.
+        (at + 1..end).any(|i| {
             self.source[i].first && self.source[i].role == "assistant" && !self.blank_assistant(i)
-        });
-        if !later_words {
-            return false;
-        }
-        self.source[at + 1..end].iter().any(|r| {
-            r.first
-                && (matches!(r.role.as_str(), "tool" | "reasoning")
-                    || (internal && r.role == "assistant"))
         })
     }
     /// An assistant message with no text in any of its chunks.

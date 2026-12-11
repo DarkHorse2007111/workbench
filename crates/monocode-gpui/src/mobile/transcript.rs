@@ -720,21 +720,16 @@ fn mono_turn(source: &Source, turn: &Turn, live: bool, name: &str) -> Value {
                     continue;
                 }
                 // groupMonoTurnItems (mono_prose_hidden on the desktop): a
-                // direct reply keeps its opening sentence once it's whole;
-                // other prose said while working stays in the activity
-                // trail, as does all of it while the run is live.
-                let opening = !internal
-                    && rows[run.key..at]
-                        .iter()
-                        .all(|r| !r.first || r.role == "reasoning");
-                let hidden = if opening {
+                // direct reply keeps every completed assistant message in the
+                // conversation once it is whole; notification runs keep
+                // commentary in the activity trail while live and when later
+                // prose follows.
+                let hidden = if !internal {
                     run_live && end == rows.len()
                 } else {
                     run_live
-                        || rows[at + 1..run.end].iter().any(|r| {
-                            r.first
-                                && (matches!(r.role.as_str(), "tool" | "reasoning")
-                                    || (internal && r.role == "assistant"))
+                        || messages_in(rows, end, run.end).any(|(next, next_end)| {
+                            rows[next].role == "assistant" && readable(&rows[next..next_end])
                         })
                 };
                 if hidden {
@@ -1289,6 +1284,84 @@ mod tests {
         live.mono = Some("Ada");
         let turn = &all(&live)[0];
         assert_eq!(types(turn), ["user", "text", "header"]);
+    }
+
+    #[test]
+    fn a_monos_direct_progress_updates_show_live_and_after_settling() {
+        let rows = [
+            sent("user", "Build and install the app", 1_000),
+            row("assistant", "Checking the repository first."),
+            tool(
+                "Bash",
+                json!({"command": "gh release list"}),
+                ToolState::Completed,
+            ),
+            row(
+                "assistant",
+                "No prebuilt package; building on GitHub Actions.",
+            ),
+            tool(
+                "Bash",
+                json!({"command": "gh repo fork"}),
+                ToolState::Running,
+            ),
+            row("assistant", "Forked and pushed the workflow."),
+            tool(
+                "Bash",
+                json!({"command": "gh run watch"}),
+                ToolState::Completed,
+            ),
+            row("assistant", "Build finished and installed."),
+        ];
+        let infos = HashMap::new();
+        let text_items = |turn: &Value| {
+            turn["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|item| item["type"] == "text")
+                .map(|item| item["text"].as_str().unwrap().to_owned())
+                .collect::<Vec<_>>()
+        };
+
+        // While typing the second update, only the finished opening shows.
+        let mut typing = source(&rows[..4], &infos, true);
+        typing.mono = Some("Ada");
+        assert_eq!(
+            text_items(&all(&typing)[0]),
+            ["Checking the repository first."]
+        );
+
+        // Once the next tool starts, the completed progress update shows live.
+        let mut mid = source(&rows[..5], &infos, true);
+        mid.mono = Some("Ada");
+        let mid_turn = &all(&mid)[0];
+        assert_eq!(types(mid_turn), ["user", "text", "text", "header"]);
+        assert_eq!(
+            text_items(mid_turn),
+            [
+                "Checking the repository first.",
+                "No prebuilt package; building on GitHub Actions.",
+            ]
+        );
+
+        // After settling, every direct progress update and the final answer stay visible.
+        let mut settled = source(&rows, &infos, false);
+        settled.mono = Some("Ada");
+        let settled_turn = &all(&settled)[0];
+        assert_eq!(
+            types(settled_turn),
+            ["user", "header", "text", "text", "text", "text"]
+        );
+        assert_eq!(
+            text_items(settled_turn),
+            [
+                "Checking the repository first.",
+                "No prebuilt package; building on GitHub Actions.",
+                "Forked and pushed the workflow.",
+                "Build finished and installed.",
+            ]
+        );
     }
 
     #[test]
