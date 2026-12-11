@@ -273,6 +273,8 @@ pub(crate) fn message_label(status: &str) -> &str {
         "GitHub CLI (`gh`) is not installed." => "error.gh_missing",
         "gh returned no output" => "error.gh_no_output",
         "This mode is not available on remote projects." => "run.mode_remote",
+        // monocode-core's ACP idle watchdog: "<Provider>: no output for 10 minutes …".
+        _ if status.contains("no output for 10 minutes") => "run.recovery_idle",
         _ => return status,
     };
     t(key)

@@ -4,6 +4,15 @@
 use super::*;
 use std::collections::VecDeque;
 
+/// A prompt that has sent nothing at all (no thought, text, tool call, usage
+/// or permission request) for this long, while no tool is running and nothing
+/// waits on the user, is treated as stuck: an agent that is still working
+/// streams something long before this, and provider SDKs time out idle model
+/// streams sooner (DeepSeek Harness: 5 minutes).
+pub(super) const PROMPT_IDLE: Duration = Duration::from_secs(10 * 60);
+/// Marker the UI translates; keep in sync with `monocode-gpui` i18n.
+pub(super) const PROMPT_IDLE_ERROR: &str = "no output for 10 minutes";
+
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 enum Stage {
     #[default]
@@ -37,6 +46,8 @@ pub(super) struct State {
     pending_method: &'static str,
     pending_params: Value,
     deadline: Option<Instant>,
+    /// The last frame of any kind from the agent while a prompt runs.
+    last_frame: Option<Instant>,
     cancelling: bool,
     background: HashMap<String, BackgroundDispatch>,
     background_poll: Option<Instant>,
@@ -163,6 +174,16 @@ impl Protocol {
                 stdin,
             )?;
         }
+        if self.prompt_idle(Instant::now()) {
+            self.acp.last_frame = None;
+            // Ask the agent to stop before the transport is retired, so a
+            // wedged model request does not keep running server-side.
+            let _ = self.acp_cancel(stdin);
+            return Err(format!(
+                "{}: {PROMPT_IDLE_ERROR} (no thinking, tool call or text); the turn was stopped as stuck",
+                self.request.kind.label()
+            ));
+        }
         if self.acp.stage == Stage::Background
             && self
                 .acp
@@ -175,6 +196,26 @@ impl Protocol {
             return Ok(events);
         }
         Ok(std::mem::take(&mut self.acp.notices))
+    }
+
+    /// Whether a running prompt has gone silent for [`PROMPT_IDLE`]. A running
+    /// tool, a pending approval or question, and Cursor (whose prompts are
+    /// deliberately unbounded) never count as stuck.
+    fn prompt_idle(&self, now: Instant) -> bool {
+        self.acp.stage == Stage::Prompt
+            && !self.acp.cancelling
+            && !self.probe
+            && self.request.kind != Kind::Cursor
+            && self.approvals.is_empty()
+            && self.questions.is_empty()
+            && !self
+                .tools
+                .values()
+                .any(|tool| tool.state == ToolState::Running)
+            && self
+                .acp
+                .last_frame
+                .is_some_and(|at| now.saturating_duration_since(at) >= PROMPT_IDLE)
     }
 
     pub(super) fn acp_active_session(&self) -> Option<&str> {
@@ -226,6 +267,7 @@ impl Protocol {
             }
         };
         self.acp.deadline = seconds.map(|seconds| Instant::now() + Duration::from_secs(seconds));
+        self.acp.last_frame = (stage == Stage::Prompt).then(Instant::now);
         write_json(
             stdin,
             json!({"jsonrpc":"2.0","id":self.acp.sequence,"method":method,"params":params}),
@@ -620,6 +662,9 @@ impl Protocol {
         stdin: &mut impl Write,
     ) -> Result<Vec<Event>, String> {
         let mut events = Vec::new();
+        if self.acp.last_frame.is_some() {
+            self.acp.last_frame = Some(Instant::now());
+        }
         if let Some(method) = v["method"].as_str() {
             if v.get("id").is_some() {
                 if method == "cursor/ask_question"
@@ -1704,7 +1749,10 @@ mod tests {
             p.acp_options(&setup).unwrap();
             assert_eq!(p.acp.mode.as_deref(), expected, "{access:?} plan={plan}");
             assert!(
-                !matches!(p.acp.mode.as_deref(), Some("yolo" | "auto_edit" | "default")),
+                !matches!(
+                    p.acp.mode.as_deref(),
+                    Some("yolo" | "auto_edit" | "default")
+                ),
                 "{access:?} plan={plan} produced an unadvertised mode"
             );
         }
@@ -1745,5 +1793,42 @@ mod tests {
             assert!(events.is_empty());
             assert_eq!(last(&mut out)["result"]["outcome"]["optionId"], "no");
         }
+    }
+
+    #[test]
+    fn a_silent_prompt_is_stuck_but_a_running_tool_or_any_frame_is_not() {
+        let mut p = protocol(Kind::Hermes);
+        p.acp.session = "s".into();
+        p.acp_send(Stage::Prompt, "session/prompt", json!({}), &mut Vec::new())
+            .unwrap();
+        let sent = p.acp.last_frame.unwrap();
+        assert!(!p.prompt_idle(sent + PROMPT_IDLE - Duration::from_secs(1)));
+        assert!(p.prompt_idle(sent + PROMPT_IDLE));
+        // Any frame, here a thought chunk, restarts the clock.
+        p.frame(
+            json!({"method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"agent_thought_chunk","content":{"type":"text","text":"hm"}}}}),
+            &mut Vec::new(),
+        )
+        .unwrap();
+        let heard = p.acp.last_frame.unwrap();
+        assert!(heard >= sent);
+        assert!(!p.prompt_idle(heard + PROMPT_IDLE - Duration::from_secs(1)));
+        // A tool still running (a long command, a subagent) is not silence.
+        p.frame(
+            json!({"method":"session/update","params":{"sessionId":"s","update":{"sessionUpdate":"tool_call","toolCallId":"t","title":"bash","status":"in_progress"}}}),
+            &mut Vec::new(),
+        )
+        .unwrap();
+        assert!(!p.prompt_idle(Instant::now() + PROMPT_IDLE * 2));
+        let mut out = Vec::new();
+        let error = p.acp_tick(&mut out).err();
+        assert!(error.is_none());
+        // Cursor prompts stay unbounded, as before.
+        let mut cursor = protocol(Kind::Cursor);
+        cursor.acp.session = "s".into();
+        cursor
+            .acp_send(Stage::Prompt, "session/prompt", json!({}), &mut Vec::new())
+            .unwrap();
+        assert!(!cursor.prompt_idle(Instant::now() + PROMPT_IDLE * 2));
     }
 }
