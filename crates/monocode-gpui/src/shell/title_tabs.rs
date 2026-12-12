@@ -352,6 +352,7 @@ impl Shell {
         self.tab_scroll_task = None;
         self.cancel_pane_drag(cx);
         let session_active = self.workspace.active;
+        let mut closed_panes = Vec::new();
         for tab in &closing {
             if let TitleTab::App(view) = tab
                 && self.active_app_view == Some(*view)
@@ -363,6 +364,7 @@ impl Shell {
                 self.saved_search = None;
             }
             if let TitleTab::Session(id) = tab {
+                closed_panes.extend(self.workspace.layout(*id).leaf_ids());
                 self.workspace.close(*id);
             }
         }
@@ -397,6 +399,22 @@ impl Shell {
             self.focus_active(window, cx);
         }
         self.persist(cx);
+        // persist() has settled the replacement tab and updated visibility.
+        // Only explicit closes bypass the warm history cache. Keep the live
+        // conversation and use the same save/draft guards as cache eviction.
+        let preview = self.session_preview.as_ref().map(|p| p.id);
+        for id in closed_panes {
+            if preview != Some(id)
+                && self.workspace.tab_of(id).is_none()
+                && let Some(view) = self.sessions.get(&id)
+            {
+                view.update(cx, |chat, cx| {
+                    if chat.summary.has_messages && !chat.summary.cwd.starts_with("remote://") {
+                        chat.unload_history(cx);
+                    }
+                });
+            }
+        }
         cx.notify();
     }
 
@@ -455,6 +473,38 @@ mod tests {
         window
             .update(cx, |shell, _, cx| shell.active_title_tab(cx).unwrap())
             .unwrap()
+    }
+
+    #[gpui::test]
+    fn closing_a_saved_tab_releases_history_and_reopening_restores_it(cx: &mut TestAppContext) {
+        let (window, saved, other) = window(cx);
+        window
+            .update(cx, |shell, w, cx| shell.open(saved, w, cx))
+            .unwrap();
+        cx.run_until_parked();
+        window
+            .update(cx, |shell, w, cx| {
+                shell.open(other, w, cx);
+                assert!(shell.sessions[&saved].read(cx).history_weight(cx) > 0);
+                shell.close(saved, w, cx);
+                assert_eq!(shell.workspace.active, Some(other));
+                let chat = shell.sessions[&saved].read(cx);
+                assert!(!chat.history_loaded());
+                assert_eq!(chat.history_weight(cx), 0);
+                shell.open(saved, w, cx);
+            })
+            .unwrap();
+        cx.run_until_parked();
+        window
+            .update(cx, |shell, _, cx| {
+                let chat = shell.sessions[&saved].read(cx);
+                assert!(chat.history_loaded());
+                assert_eq!(
+                    chat.transcript.read(cx).source_rows()[0].text,
+                    "History loaded when the adjacent tab becomes active"
+                );
+            })
+            .unwrap();
     }
 
     #[gpui::test]
