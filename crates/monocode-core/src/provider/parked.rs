@@ -311,7 +311,8 @@ pub(super) fn key(request: &Request) -> String {
             .as_ref()
             .map(|mono| (&mono.root, &mono.mono.id)),
         request.settings.disable_claude_hooks,
-        crate::accounts::claude_entrypoint()
+        crate::accounts::claude_entrypoint(),
+        pi::claude_code_model(request) && pi::mcp_command(&request.prompt)
     ])
     .to_string()
 }

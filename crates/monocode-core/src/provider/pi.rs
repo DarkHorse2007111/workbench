@@ -1,6 +1,10 @@
 //! Pi/omp's NDJSON RPC. Kept separate from JSON-RPC: acknowledgements are not
 //! turn completion, and retries/compaction can outlive an individual agent_end.
 use super::*;
+use std::ffi::OsStr;
+
+/// The Claude Code provider extension, relative to Pi's agent directory.
+const CLAUDE_BRIDGE: &str = "extensions/claude-code-provider/lean.ts";
 
 #[derive(Default)]
 pub(super) struct State {
@@ -22,8 +26,44 @@ pub(super) struct State {
     catalog_models: HashMap<String, Value>,
 }
 
+pub(super) fn claude_code_model(request: &Request) -> bool {
+    request.kind == Kind::Pi
+        && request
+            .model
+            .as_deref()
+            .is_some_and(|model| model.starts_with("claude-code/"))
+}
+
+pub(super) fn mcp_command(prompt: &str) -> bool {
+    prompt.split_whitespace().next() == Some("/mcp")
+}
+
+/// That extension hands its models to `claude --safe-mode`, which receives none
+/// of Pi's tools, so MCP servers Pi starts for them can never be called. Keep
+/// MCP for `/mcp` itself and whenever the installed bridge is anything else.
+fn unreachable_mcp(command: &Command, request: &Request) -> bool {
+    if !claude_code_model(request) || mcp_command(&request.prompt) {
+        return false;
+    }
+    let env = |name: &str| {
+        command
+            .get_envs()
+            .find(|(key, _)| *key == name)
+            .map(|(_, value)| value.map(OsStr::to_owned))
+            .unwrap_or_else(|| std::env::var_os(name))
+    };
+    env("PI_CODING_AGENT_DIR")
+        .map(PathBuf::from)
+        .or_else(|| env("HOME").map(|home| PathBuf::from(home).join(".pi/agent")))
+        .and_then(|agent| std::fs::read_to_string(agent.join(CLAUDE_BRIDGE)).ok())
+        .is_some_and(|source| source.contains("\"--safe-mode\""))
+}
+
 pub(super) fn configure(command: &mut Command, request: &Request, probe: bool) {
     command.args(["--mode", "rpc"]);
+    if unreachable_mcp(command, request) {
+        command.arg("--no-mcp");
+    }
     if probe || request.settings.text_only {
         command.arg("--no-session");
     }
@@ -760,6 +800,50 @@ fn custom_message_text(content: &Value) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn skips_only_mcp_that_the_claude_code_bridge_cannot_reach() {
+        let agent = tempfile::tempdir().unwrap();
+        let mut request = Request {
+            kind: Kind::Pi,
+            binary: "pi".into(),
+            cwd: "/tmp".into(),
+            prompt: "hello".into(),
+            provider_id: None,
+            model: Some("claude-code/sonnet".into()),
+            settings: Default::default(),
+        };
+        let skipped = |request: &Request| {
+            let mut command = Command::new("pi");
+            command.env("PI_CODING_AGENT_DIR", agent.path());
+            configure(&mut command, request, false);
+            command.get_args().any(|arg| arg == "--no-mcp")
+        };
+        // No bridge installed: leave Pi's defaults alone.
+        assert!(!skipped(&request));
+        let bridge = agent.path().join(CLAUDE_BRIDGE);
+        std::fs::create_dir_all(bridge.parent().unwrap()).unwrap();
+        std::fs::write(&bridge, r#"const args = ["--safe-mode"];"#).unwrap();
+        assert!(skipped(&request));
+
+        let lean = parked::key(&request);
+        request.prompt = " /mcp".into();
+        assert!(!skipped(&request));
+        // A backend started without MCP must not be reused to manage it.
+        assert_ne!(lean, parked::key(&request));
+        request.prompt = "explain /mcp".into();
+        assert!(skipped(&request));
+        assert_eq!(lean, parked::key(&request));
+
+        request.model = Some("openai/gpt-6".into());
+        assert!(!skipped(&request));
+        request.model = None;
+        assert!(!skipped(&request));
+        request.model = Some("claude-code/sonnet".into());
+        request.kind = Kind::Omp;
+        assert!(!skipped(&request));
+    }
+
     fn protocol(kind: Kind) -> Protocol {
         Protocol::new(Request {
             kind,
